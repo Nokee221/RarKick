@@ -119,6 +119,8 @@ inače                                  → editorial_tier
 ```
 Kad se snapshot kreira za dan, više se ne mijenja.
 
+**Kalibracija (prije lansiranja):** način ankete prikazuje odobrena pitanja bez bodova i tajmera. Prepoznati odgovori povećavaju `answer_stats.count`, a svaki odgovor povećava `question_totals.total_answers`, isto kao kod utakmica. Neprepoznati odgovori idu u red za admina. Anketa koristi isto prepoznavanje odgovora (`src/domain/matchAnswer.ts`). Za kalibraciju se `stats_min_answers` spušta na oko 50, kao promjena u `app_config` bez novog koda. Pristup anketi ima samo onaj ko ima link s pozivnim kodom; ne treba poseban nalog za svakoga.
+
 ## 6. Dnevni job
 
 pg_cron svakih 10 min šalje `POST /api/cron/daily` s tajnim ključem. Job je **idempotentan**: kad je dan već pripremljen, ne radi ništa.

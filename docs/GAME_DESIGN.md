@@ -53,6 +53,15 @@ Izvor nivoa:
 
 Pragovi procenata, pomaci i udaljenost gola su **konfiguracija**, ne vrijednosti fiksirane u kodu.
 
+### Kalibracija prije lansiranja (odluka iz Faze 4)
+
+Urednička procjena je samo pretpostavka, a pitanje se ponavlja tek nakon 60 dana. Zato bi uz malo igrača većina pitanja prvih mjeseci radila bez prave statistike. Da nivoi od prvog dana dolaze od stvarnih ljudi iz regije:
+
+- Prije lansiranja **30–50 ljudi** (prijatelji, porodica, grupa na društvenim mrežama) odgovara na odobrena pitanja u posebnom **načinu ankete**: bez bodova, bez tajmera i bez prikaza nivoa.
+- Njihovi odgovori ulaze u istu statistiku kao odgovori iz utakmica.
+- Prag za prelazak na statistiku spušta se sa 200 na **oko 50 odgovora** (podesivo).
+- Odgovori iz ankete koje sistem ne prepozna idu adminu kao prijedlozi novih tačnih odgovora ili sinonima. Tako lista odgovora postaje potpunija prije prve prave utakmice.
+
 ## 5. Mehanika utakmice
 
 - Teren ima pozicije od −3 (tvoj gol) do +3 (protivnički gol). Lopta kreće sa centra (0).

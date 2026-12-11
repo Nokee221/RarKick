@@ -19,6 +19,7 @@ npm run dev        # razvojni server na http://localhost:3000
 npm test           # svi testovi (Vitest), jednom
 npm run test:watch # testovi u watch modu
 npm run typecheck  # TypeScript provjera
+npm run simulate   # simulacija balansa (100.000 utakmica po profilu igrača)
 npm run lint       # ESLint
 npm run build      # produkcijski build
 ```

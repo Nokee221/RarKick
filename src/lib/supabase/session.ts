@@ -26,10 +26,22 @@ export async function supabaseSession() {
   });
 }
 
-/** The signed-in user's id, verified from the session token, or null. */
-export async function currentUserId(): Promise<string | null> {
+export interface SessionUser {
+  id: string;
+  /** Name from the sign-in provider, to pre-fill "Ime na tabeli". */
+  name: string | null;
+}
+
+/** The signed-in user, verified from the session token, or null. */
+export async function currentUser(): Promise<SessionUser | null> {
   const supabase = await supabaseSession();
   const { data, error } = await supabase.auth.getClaims();
   if (error || !data?.claims?.sub) return null;
-  return data.claims.sub;
+  const meta = (data.claims.user_metadata ?? {}) as Record<string, unknown>;
+  const name = typeof meta.full_name === "string" ? meta.full_name : typeof meta.name === "string" ? meta.name : null;
+  return { id: data.claims.sub, name };
+}
+
+export async function currentUserId(): Promise<string | null> {
+  return (await currentUser())?.id ?? null;
 }

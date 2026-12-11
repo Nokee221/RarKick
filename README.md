@@ -22,10 +22,19 @@ npm run typecheck  # TypeScript provjera
 npm run simulate   # simulacija balansa (100.000 utakmica po profilu igrača)
 npm run db:verify  # provjera baze u oblaku (samo čita)
 npm run db:smoke   # provjera serverskog koda prema bazi (samo čita)
-npm run db:seed-demo # 8 demo pitanja u TESTNU bazu
+npm run db:seed-demo # 8 demo pitanja i 4 privremena grba u TESTNU bazu
+npm run db:demo-user # demo igrač u TESTNOJ bazi (lozinka ide u .env.local)
 npm run lint       # ESLint
 npm run build      # produkcijski build
 ```
+
+## Demo igrač (dok Google prijava ne bude gotova)
+
+1. `npm run db:demo-user` (jednom; upisuje `DEMO_EMAIL` i `DEMO_PASSWORD` u `.env.local`)
+2. `npm run dev` i otvori http://localhost:3000
+3. „Uđi kao demo igrač". Nakon utakmice, „Resetuj demo dan" briše današnju utakmicu pa možeš igrati ponovo.
+
+Demo prijava i reset postoje samo u `npm run dev`. U produkcijskom buildu ih nema (rute vraćaju 404).
 
 ## Struktura
 
@@ -35,6 +44,7 @@ src/
   domain/   pravila igre: čist TypeScript, bez baze i HTTP-a, pokriven testovima
   server/   servisi utakmice i pristup bazi
   lib/      Supabase klijenti (samo server) i pomoćne funkcije
+  ui/       ekrani igre (React, klijent)
 supabase/migrations/  šema baze (pokreće se u SQL Editoru, redom)
 docs/       dizajn i arhitektura
 ```

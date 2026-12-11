@@ -52,3 +52,12 @@ for (const q of DEMO_QUESTIONS) {
   must(await db.from("answer_aliases").insert(aliases));
   console.log(`+ ${q.prompt}: ${answers.length} odgovora, ${aliases.length} zapisa`);
 }
+
+// Four placeholder crest shapes until the ComfyUI set arrives. The UI draws
+// them by position (src/ui/crest.ts); deactivate them when real crests land.
+const PLACEHOLDER_CRESTS = ["placeholder/shield", "placeholder/circle", "placeholder/flat-shield", "placeholder/hexagon"];
+const crests = must(await db.from("crests").select("file_path")) ?? [];
+const have = new Set(crests.map((c) => c.file_path as string));
+const missing = PLACEHOLDER_CRESTS.filter((p) => !have.has(p));
+if (missing.length) must(await db.from("crests").insert(missing.map((file_path) => ({ file_path }))));
+console.log(missing.length ? `+ privremeni grbovi: ${missing.length}` : "= privremeni grbovi već postoje");

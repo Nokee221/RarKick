@@ -1,0 +1,113 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { MatchView } from "@/server/game";
+import type { Club } from "@/server/repo";
+import type { Opponent } from "@/domain/opponent";
+import { Crest, ErrorText, PitchLines } from "../parts";
+import { OUTCOME } from "../theme";
+import { dateLabel, untilMidnight } from "../time";
+import { serverNow } from "../api";
+
+export function Countdown() {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(serverNow());
+    tick();
+    const t = setInterval(tick, 1000);
+    return () => clearInterval(t);
+  }, []);
+  return <span className="font-semibold text-white tabular-nums">{now === null ? "--:--:--" : untilMidnight(now)}</span>;
+}
+
+interface Props {
+  date: string;
+  club: Club;
+  opponent: Opponent;
+  match: MatchView | null;
+  busy: boolean;
+  error: string;
+  demo: boolean;
+  onPlay: () => void;
+  onShowResult: () => void;
+  onDemoReset: () => void;
+}
+
+export function Today({ date, club, opponent, match, busy, error, demo, onPlay, onShowResult, onDemoReset }: Props) {
+  const finished = match?.status === "finished";
+  const inProgress = match?.status === "in_progress";
+  const outcome = finished && match.result ? OUTCOME[match.result.outcome] : null;
+
+  return (
+    <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 pt-1 pb-5">
+      <span className="text-xs font-semibold tracking-[2px] text-gold">{dateLabel(date)}</span>
+
+      <div className="overflow-hidden rounded-[22px] border border-line bg-surface shadow-[0_18px_40px_rgba(0,0,0,0.35)]">
+        <div className="pitch relative px-[18px] pt-[26px] pb-[22px]">
+          <PitchLines />
+          <div className="relative flex items-center justify-between">
+            <Team name={club.name} crestId={club.crestId} color={club.crestColor} />
+            <span className={`font-display font-bold tracking-[1px] ${finished ? "text-[44px]" : "text-[26px]"}`}>
+              {finished ? `${match.goalsFor}:${match.goalsAgainst}` : "VS"}
+            </span>
+            <Team name={opponent.name} crestId={opponent.crestId} color={opponent.color} />
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3.5 p-[18px]">
+          {!finished && (
+            <>
+              <div className="flex justify-between text-xs font-semibold tracking-[1px] text-text-2">
+                <span>8 PITANJA</span>
+                <span>25 S PO PITANJU</span>
+                <span>~4 MINUTE</span>
+              </div>
+              <ErrorText>{error}</ErrorText>
+              <button
+                type="button"
+                onClick={onPlay}
+                disabled={busy}
+                className="h-[58px] rounded-2xl bg-accent text-lg font-bold tracking-[0.5px] text-bg disabled:opacity-60"
+              >
+                {busy ? "Učitavam…" : inProgress ? "Nastavi utakmicu" : "Igraj utakmicu"}
+              </button>
+            </>
+          )}
+          {finished && outcome && (
+            <>
+              <div className="flex items-center justify-between">
+                <span className="rounded-full px-3 py-1.5 text-[13px] font-semibold" style={{ background: outcome.bg, color: outcome.fg }}>
+                  {outcome.label} · {match.result!.points} {match.result!.points === 1 ? "bod" : "boda"}
+                </span>
+                <span className="text-[13px] text-text-2">
+                  Sljedeća za <Countdown />
+                </span>
+              </div>
+              <button type="button" onClick={onShowResult} className="h-[52px] rounded-2xl border border-accent bg-transparent text-base font-semibold text-accent">
+                Pogledaj svoje odgovore
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {demo && finished && (
+        <div className="flex flex-col gap-2 rounded-[18px] border border-dashed border-line p-4">
+          <span className="label text-text-3">Samo za testiranje</span>
+          <button type="button" onClick={onDemoReset} disabled={busy} className="h-11 rounded-xl border border-line bg-surface text-sm font-semibold text-text-2 disabled:opacity-60">
+            Resetuj demo dan i igraj ponovo
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Team({ name, crestId, color }: { name: string; crestId: number | null; color: number }) {
+  return (
+    <div className="flex w-28 flex-col items-center gap-2 text-center">
+      <Crest crestId={crestId} color={color} size={60} />
+      <span className="font-display text-lg leading-[1.05] font-bold tracking-[0.5px] break-words">{name.toUpperCase()}</span>
+    </div>
+  );
+}

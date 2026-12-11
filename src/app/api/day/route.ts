@@ -1,8 +1,12 @@
 import { getToday } from "@/server/game";
 import { handle, repo } from "@/server/http";
-import { currentUserId } from "@/lib/supabase/session";
+import { currentUser } from "@/lib/supabase/session";
 
 /** Today's opponent, and the player's club and match if signed in. */
 export async function GET() {
-  return handle(async () => getToday(repo(), await currentUserId(), Date.now()));
+  return handle(async () => {
+    const user = await currentUser();
+    const today = await getToday(repo(), user?.id ?? null, Date.now());
+    return { ...today, signedIn: user !== null, suggestedName: user?.name ?? null };
+  });
 }

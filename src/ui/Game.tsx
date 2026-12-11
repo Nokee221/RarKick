@@ -1,0 +1,208 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import type { MatchView } from "@/server/game";
+import type { Club } from "@/server/repo";
+import { ApiError, api, errorMessage, type TodayView } from "./api";
+import { Crest } from "./parts";
+import { CreateClub } from "./screens/CreateClub";
+import { HowTo } from "./screens/HowTo";
+import { Login } from "./screens/Login";
+import { Match } from "./screens/Match";
+import { Result } from "./screens/Result";
+import { Today } from "./screens/Today";
+
+type Screen = "loading" | "login" | "club" | "today" | "match" | "result" | "error";
+const SEEN_HOWTO = "du:seen-howto";
+
+export function Game({ demo }: { demo: boolean }) {
+  const [screen, setScreen] = useState<Screen>("loading");
+  const [today, setToday] = useState<TodayView | null>(null);
+  const [match, setMatch] = useState<MatchView | null>(null);
+  const [howto, setHowto] = useState<"closed" | "info" | "before-play">("closed");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const apply = useCallback((t: TodayView) => {
+    setError("");
+    setToday(t);
+    setMatch(t.match);
+    if (!t.signedIn) setScreen("login");
+    else if (!t.club) setScreen("club");
+    else if (t.match?.status === "in_progress") setScreen("match");
+    else setScreen("today");
+  }, []);
+
+  const fail = useCallback((e: unknown) => {
+    setError(errorMessage(e));
+    setScreen("error");
+  }, []);
+
+  const load = useCallback(() => api.today().then(apply, fail), [apply, fail]);
+
+  useEffect(() => {
+    api.today().then(apply, fail);
+  }, [apply, fail]);
+
+  async function run(fn: () => Promise<void>) {
+    setBusy(true);
+    setError("");
+    try {
+      await fn();
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "unauthorized") return void load();
+      if (e instanceof ApiError && e.code === "already_played") return void load();
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const demoLogin = () =>
+    run(async () => {
+      await api.demoLogin();
+      await load();
+    });
+
+  const startPlaying = () =>
+    run(async () => {
+      const m = await api.start();
+      setMatch(m);
+      setScreen(m.status === "finished" ? "result" : "match");
+    });
+
+  function play() {
+    if (match?.status === "in_progress") return setScreen("match");
+    if (!localStorage.getItem(SEEN_HOWTO)) return setHowto("before-play");
+    void startPlaying();
+  }
+
+  function closeHowto() {
+    const before = howto === "before-play";
+    localStorage.setItem(SEEN_HOWTO, "1");
+    setHowto("closed");
+    if (before) void startPlaying();
+  }
+
+  const onMatch = useCallback((m: MatchView) => setMatch(m), []);
+  const onFinished = useCallback((m: MatchView) => {
+    setMatch(m);
+    setScreen("result");
+  }, []);
+
+  const demoReset = () =>
+    run(async () => {
+      await api.demoReset();
+      await load();
+    });
+
+  const logout = () =>
+    run(async () => {
+      await api.logout();
+      await load();
+    });
+
+  const club = today?.club ?? null;
+  const inMatch = screen === "match";
+
+  return (
+    <Shell club={club} inMatch={inMatch} onLogout={screen === "today" ? logout : undefined}>
+      {(screen === "today" || screen === "result") && (
+        <div className="flex h-16 flex-none items-center justify-between px-5">
+          <span className="font-display text-[28px] font-bold tracking-[1px]">{screen === "result" ? "REZULTAT" : "DANAS"}</span>
+          <button
+            type="button"
+            onClick={() => setHowto("info")}
+            aria-label="Kako se igra"
+            className="h-10 w-10 rounded-full border border-line bg-surface text-[17px] font-semibold text-white"
+          >
+            ?
+          </button>
+        </div>
+      )}
+
+      {screen === "loading" && <div className="flex flex-1 items-center justify-center text-text-3">Učitavam…</div>}
+      {screen === "error" && (
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
+          <p className="m-0 text-text-2">{error}</p>
+          <button type="button" onClick={() => void load()} className="h-12 rounded-2xl bg-accent px-6 font-bold text-bg">
+            Pokušaj ponovo
+          </button>
+        </div>
+      )}
+      {screen === "login" && <Login demo={demo} busy={busy} error={error} onDemo={demoLogin} />}
+      {screen === "club" && today && (
+        <CreateClub crestIds={today.crestIds} suggestedName={today.suggestedName} onCreated={(c: Club) => {
+          setToday({ ...today, club: c });
+          setScreen("today");
+        }} />
+      )}
+      {screen === "today" && today && club && (
+        <Today
+          date={today.date}
+          club={club}
+          opponent={today.opponent}
+          match={match}
+          busy={busy}
+          error={error}
+          demo={demo}
+          onPlay={play}
+          onShowResult={() => setScreen("result")}
+          onDemoReset={demoReset}
+        />
+      )}
+      {screen === "match" && club && match && <Match club={club} match={match} onMatch={onMatch} onFinished={onFinished} />}
+      {screen === "result" && club && match && <Result club={club} match={match} onBack={() => setScreen("today")} />}
+
+      {howto !== "closed" && <HowTo cta={howto === "before-play" ? "Kreni na utakmicu" : "Razumijem"} onClose={closeHowto} />}
+    </Shell>
+  );
+}
+
+/** Mobile: full screen. Desktop (≥1024 px): top bar and a centred 460 px column. */
+function Shell({ club, inMatch, onLogout, children }: { club: Club | null; inMatch: boolean; onLogout?: () => void; children: React.ReactNode }) {
+  return (
+    <div className="relative flex min-h-dvh flex-col items-center lg:pb-8">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden overflow-hidden lg:block">
+        <div className="absolute top-[130px] left-1/2 -ml-[620px] h-[700px] w-[1240px] rounded-lg border-2 border-white/5" />
+        <div className="absolute top-[130px] left-1/2 h-[700px] border-l-2 border-white/5" />
+        <div className="absolute top-[480px] left-1/2 -mt-[130px] -ml-[130px] h-[260px] w-[260px] rounded-full border-2 border-white/5" />
+      </div>
+
+      <header className="relative hidden h-[72px] w-full flex-none items-center justify-between border-b border-[#1C2F23] px-10 lg:flex">
+        <div className="flex w-[300px] items-center gap-3">
+          <svg width="44" height="28" viewBox="0 0 72 44" aria-hidden="true">
+            <rect x="1" y="1" width="70" height="42" rx="6" fill="#1E7A44" />
+            <g stroke="#FFFFFF" strokeOpacity="0.7" strokeWidth="2" fill="none">
+              <rect x="6" y="6" width="60" height="32" rx="2" />
+              <line x1="36" y1="6" x2="36" y2="38" />
+            </g>
+            <circle cx="52" cy="22" r="5" fill="#FFFFFF" />
+          </svg>
+          <span className="font-display text-2xl font-bold tracking-[1.5px]">DNEVNA UTAKMICA</span>
+        </div>
+        {inMatch && <span className="text-xs font-semibold tracking-[2px] text-gold">UTAKMICA U TOKU</span>}
+        <div className="flex w-[300px] items-center justify-end gap-3">
+          {club && (
+            <div className="flex items-center gap-2.5 rounded-full border border-line bg-surface py-1.5 pr-3.5 pl-2">
+              <Crest crestId={club.crestId} color={club.crestColor} size={26} />
+              <div className="flex flex-col">
+                <span className="text-[13px] font-semibold">{club.name}</span>
+                <span className="text-[11px] text-text-3">{club.displayName}</span>
+              </div>
+            </div>
+          )}
+          {onLogout && (
+            <button type="button" onClick={onLogout} className="text-xs font-semibold text-text-3 hover:text-white">
+              Odjava
+            </button>
+          )}
+        </div>
+      </header>
+
+      <main className="relative flex w-full flex-1 flex-col overflow-hidden bg-bg lg:mt-6 lg:h-[min(860px,calc(100dvh-140px))] lg:w-[460px] lg:flex-none lg:rounded-[28px] lg:border lg:border-line lg:shadow-[0_30px_80px_rgba(0,0,0,0.5)]">
+        {children}
+      </main>
+    </div>
+  );
+}

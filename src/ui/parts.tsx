@@ -1,0 +1,65 @@
+import type { ReactNode } from "react";
+import type { Tier } from "@/domain/config";
+import { TIER_STYLES, crestColor, crestShape } from "./theme";
+
+export function Crest({ crestId, color, size = 44 }: { crestId: number | null; color: number; size?: number }) {
+  return (
+    <svg width={size} height={(size * 52) / 44} viewBox="0 0 44 52" aria-hidden="true" className="flex-none">
+      <path d={crestShape(crestId)} fill={crestColor(color)} stroke="#E7C873" strokeWidth={size < 30 ? 2 : 1.5} />
+      <circle cx="22" cy="27" r="6" fill="#FFFFFF" />
+    </svg>
+  );
+}
+
+export function TierBadge({ tier, small = false }: { tier: Tier; small?: boolean }) {
+  const s = TIER_STYLES[tier];
+  return (
+    <span
+      className={`inline-block flex-none rounded-full font-bold uppercase ${small ? "px-2 py-1 text-[10px] tracking-[0.5px]" : "px-2.5 py-1 text-[11px] tracking-[1px]"}`}
+      style={{ background: s.bg, color: s.fg }}
+    >
+      {s.label}
+    </span>
+  );
+}
+
+export function PrimaryButton({ children, onClick, disabled, className = "" }: { children: ReactNode; onClick?: () => void; disabled?: boolean; className?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`h-14 flex-none rounded-2xl bg-accent px-5 text-[17px] font-bold text-bg transition-opacity disabled:opacity-60 ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function OutlineButton({ children, onClick, className = "" }: { children: ReactNode; onClick?: () => void; className?: string }) {
+  return (
+    <button type="button" onClick={onClick} className={`h-[52px] flex-none rounded-2xl border border-accent bg-transparent text-base font-semibold text-accent ${className}`}>
+      {children}
+    </button>
+  );
+}
+
+export function ErrorText({ children }: { children: ReactNode }) {
+  if (!children) return null;
+  return (
+    <p role="alert" className="m-0 text-sm text-danger">
+      {children}
+    </p>
+  );
+}
+
+/** Field markings drawn over a `.pitch` box. */
+export function PitchLines({ opacity = 0.35, inset = 10 }: { opacity?: number; inset?: number }) {
+  const border = `1.5px solid rgba(255,255,255,${opacity})`;
+  return (
+    <div aria-hidden="true">
+      <div className="absolute rounded" style={{ inset, border }} />
+      <div className="absolute left-1/2" style={{ top: inset, bottom: inset, borderLeft: border }} />
+    </div>
+  );
+}

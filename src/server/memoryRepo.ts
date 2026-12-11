@@ -15,6 +15,7 @@ export interface SeedQuestion {
   categoryId: number;
   category: string;
   prompt: string;
+  shortLabel?: string;
   lastUsedOn?: string | null;
   status?: "draft" | "approved" | "archived";
   answers: Array<{ id: string; canonical: string; aliases?: string[]; editorialTier: AnswerTier; count?: number }>;
@@ -89,7 +90,7 @@ export class MemoryRepo implements GameRepo {
   async getDayQuestion(date: string, locale: string, position: number): Promise<DayQuestion> {
     const id = this.days.get(`${date}:${locale}`)!.questionIds[position];
     const q = this.questions.get(id)!;
-    return { questionId: id, prompt: q.prompt, shortLabel: q.prompt.slice(0, 20), category: q.category };
+    return { questionId: id, prompt: q.prompt, shortLabel: q.shortLabel ?? q.prompt.slice(0, 20), category: q.category };
   }
 
   async getSnapshotAnswers(date: string, locale: string, questionId: string) {

@@ -1,0 +1,85 @@
+/** Browser-side calls to the game API. */
+
+import type { AnswerResultView, MatchView } from "@/server/game";
+import type { Club } from "@/server/repo";
+import type { Opponent } from "@/domain/opponent";
+
+export interface TodayView {
+  date: string;
+  opponent: Opponent;
+  club: Club | null;
+  match: MatchView | null;
+  crestIds: number[];
+  signedIn: boolean;
+  suggestedName: string | null;
+}
+
+export class ApiError extends Error {
+  constructor(
+    public readonly code: string,
+    public readonly status: number,
+    public readonly details: Record<string, unknown> | null,
+  ) {
+    super(code);
+  }
+}
+
+/** Server clock minus browser clock, in ms (0 unless the browser is clearly off). */
+let clockOffset = 0;
+
+export function serverNow(): number {
+  return Date.now() + clockOffset;
+}
+
+async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+  const sent = Date.now();
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method,
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError("network", 0, null);
+  }
+  const received = Date.now();
+  const serverDate = Date.parse(res.headers.get("Date") ?? "");
+  if (!Number.isNaN(serverDate)) {
+    // The Date header has 1 s resolution: only correct clearly wrong clocks.
+    const offset = serverDate + 500 - (sent + received) / 2;
+    clockOffset = Math.abs(offset) > 2000 ? offset : 0;
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data.error ?? "server_error", res.status, data.details ?? null);
+  return data as T;
+}
+
+export const api = {
+  today: () => call<TodayView>("GET", "/api/day"),
+  createClub: (input: { name: string; displayName: string; crestId: number | null; crestColor: number }) =>
+    call<Club>("POST", "/api/club", input),
+  start: () => call<MatchView>("POST", "/api/match/start"),
+  next: () => call<MatchView>("POST", "/api/match/next"),
+  current: () => call<MatchView>("GET", "/api/match/current"),
+  answer: (position: number, answer: string) => call<AnswerResultView>("POST", "/api/match/answer", { position, answer }),
+  demoLogin: () => call<{ ok: true }>("POST", "/api/dev/login"),
+  demoReset: () => call<{ ok: true }>("POST", "/api/dev/reset"),
+  logout: () => call<{ ok: true }>("POST", "/api/auth/logout"),
+};
+
+const MESSAGES: Record<string, string> = {
+  network: "Nema veze sa serverom. Provjeri internet i pokušaj ponovo.",
+  unauthorized: "Prijava je istekla. Prijavi se ponovo.",
+  name_taken: "Taj naziv kluba je zauzet. Izaberi drugi.",
+  club_exists: "Već imaš klub.",
+  already_played: "Današnja utakmica je već odigrana.",
+  day_unavailable: "Današnja utakmica još nije spremna. Pokušaj malo kasnije.",
+  server_error: "Nešto nije u redu na serveru. Pokušaj ponovo.",
+};
+
+export function errorMessage(e: unknown): string {
+  if (e instanceof ApiError) return MESSAGES[e.code] ?? MESSAGES.server_error;
+  return MESSAGES.server_error;
+}

@@ -36,7 +36,8 @@ export type GameErrorCode =
   | "wrong_position"
   | "invalid_input"
   | "day_unavailable"
-  | "conflict";
+  | "conflict"
+  | "not_found";
 
 export class GameError extends Error {
   constructor(
@@ -57,8 +58,10 @@ export interface QuestionView {
   total: number;
   category: string;
   prompt: string;
-  /** ms since epoch; the visible countdown ends `graceSeconds` earlier. */
+  /** ms since epoch: last moment the server accepts an answer (includes grace). */
   deadline: number;
+  /** ms since epoch: when the visible countdown reaches zero. */
+  endsAt: number;
   answerSeconds: number;
 }
 
@@ -75,6 +78,19 @@ export interface MatchView {
   /** Present while a question's timer is running. */
   question: QuestionView | null;
   result: { outcome: Outcome; points: number } | null;
+  /** Every question with the player's answer; only once the match is finished. */
+  review: ReviewItem[] | null;
+}
+
+export interface ReviewItem {
+  position: number;
+  shortLabel: string;
+  input: string;
+  /** Canonical name of the recognised answer, null if wrong or timed out. */
+  answer: string | null;
+  tier: Tier;
+  delta: number;
+  timedOut: boolean;
 }
 
 export interface AnswerResultView {
@@ -198,6 +214,7 @@ function toState(row: MatchRow, answers: AnswerRow[], goalDistance: number): Mat
 
 interface Loaded {
   row: MatchRow;
+  answers: AnswerRow[];
   state: MatchState;
   day: DayInfo;
   config: GameConfig;
@@ -210,7 +227,7 @@ async function load(repo: GameRepo, row: MatchRow): Promise<Loaded> {
     repo.getConfig(),
   ]);
   if (!day) throw new Error(`Match ${row.id} has no daily set`);
-  return { row, state: toState(row, answers, config.goalDistance), day, config };
+  return { row, answers, state: toState(row, answers, config.goalDistance), day, config };
 }
 
 async function view(repo: GameRepo, m: Loaded): Promise<MatchView> {
@@ -224,6 +241,7 @@ async function view(repo: GameRepo, m: Loaded): Promise<MatchView> {
       category: q.category,
       prompt: q.prompt,
       deadline: answerDeadline(state, config)!,
+      endsAt: state.questionStartedAt + config.answerSeconds * 1000,
       answerSeconds: config.answerSeconds,
     };
   }
@@ -239,7 +257,21 @@ async function view(repo: GameRepo, m: Loaded): Promise<MatchView> {
     history: state.answers.map((a) => ({ tier: a.tier, goal: a.goal })),
     question,
     result: state.status === "finished" ? matchOutcome(state) : null,
+    review: state.status === "finished" ? await review(repo, m) : null,
   };
+}
+
+async function review(repo: GameRepo, m: Loaded): Promise<ReviewItem[]> {
+  const { date, locale } = m.day;
+  return Promise.all(
+    m.answers.map(async (a) => {
+      const q = await repo.getDayQuestion(date, locale, a.position);
+      const answer = a.answerId
+        ? ((await repo.getSnapshotAnswers(date, locale, q.questionId)).find((s) => s.answerId === a.answerId)?.canonical ?? null)
+        : null;
+      return { position: a.position, shortLabel: q.shortLabel, input: a.rawInput, answer, tier: a.tier, delta: a.delta, timedOut: a.timedOut };
+    }),
+  );
 }
 
 /** Stores the domain's new state; throws "conflict" if another request got there first. */
@@ -252,7 +284,12 @@ async function persist(repo: GameRepo, m: Loaded, next: MatchState, answers: Ans
     goalsAgainst: next.goalsAgainst,
   });
   if (!ok) throw new GameError("conflict", 409);
-  return { ...m, state: next, row: { ...m.row, currentPosition: next.currentPosition, questionStartedAt: null } };
+  return {
+    ...m,
+    answers: [...m.answers, ...answers],
+    state: next,
+    row: { ...m.row, currentPosition: next.currentPosition, questionStartedAt: null },
+  };
 }
 
 /** If the running question's time is up, records it as a timeout. */
@@ -284,7 +321,7 @@ export async function getToday(repo: GameRepo, userId: string | null, now: numbe
     const row = (await repo.getOpenMatch(userId)) ?? (await repo.getMatch(userId, date));
     if (row) match = await view(repo, await settleExpired(repo, await load(repo, row), now));
   }
-  return { date, opponent: day.opponent, club, match };
+  return { date, opponent: day.opponent, club, match, crestIds: await repo.listActiveCrestIds() };
 }
 
 /** "Igraj": creates today's match and starts the first question. Resumes an open match. */

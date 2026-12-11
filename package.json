@@ -15,6 +15,7 @@
     "db:check": "node --env-file=.env.local scripts/check-db-target.mjs",
     "db:verify": "node --env-file=.env.local scripts/verify-db.mjs",
     "db:seed-demo": "tsx --env-file=.env.local scripts/seed-demo.mts",
+    "db:demo-user": "tsx --env-file=.env.local scripts/create-demo-user.mts",
     "db:smoke": "tsx --env-file=.env.local scripts/smoke-db.mts"
   },
   "dependencies": {

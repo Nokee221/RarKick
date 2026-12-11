@@ -1,0 +1,287 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { AnswerResultView, MatchView } from "@/server/game";
+import type { Club } from "@/server/repo";
+import { ApiError, api, errorMessage, serverNow } from "../api";
+import { Crest, ErrorText, PrimaryButton, TierBadge } from "../parts";
+import { TIER_STYLES, shortClub, signed } from "../theme";
+
+const GOAL = 3;
+const ballLeft = (pos: number) => `${8 + ((Math.max(-GOAL, Math.min(GOAL, pos)) + GOAL) / (2 * GOAL)) * 84}%`;
+const MARKS = [-3, -2, -1, 0, 1, 2, 3];
+
+interface Props {
+  club: Club;
+  match: MatchView;
+  onMatch: (m: MatchView) => void;
+  onFinished: (m: MatchView) => void;
+}
+
+export function Match({ club, match, onMatch, onFinished }: Props) {
+  const [answer, setAnswer] = useState("");
+  const [result, setResult] = useState<AnswerResultView | null>(null);
+  /** The question just answered, kept on screen during the reveal. */
+  const [asked, setAsked] = useState<{ category: string; prompt: string } | null>(null);
+  const [ball, setBall] = useState(match.ball);
+  const [goal, setGoal] = useState<"for" | "against" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [now, setNow] = useState(() => serverNow());
+  const sending = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const q = match.question;
+  const phase: "question" | "reveal" | "ready" = result ? "reveal" : q ? "question" : "ready";
+
+  /** Something got out of step (another tab, a refresh): take the server's state. */
+  const resync = useCallback(async () => {
+    try {
+      const m = await api.current();
+      setResult(null);
+      setBall(m.ball);
+      if (m.status === "finished") onFinished(m);
+      else onMatch(m);
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  }, [onFinished, onMatch]);
+
+  const submit = useCallback(
+    async (text: string) => {
+      if (!q || sending.current) return;
+      sending.current = true;
+      setBusy(true);
+      setError("");
+      try {
+        const r = await api.answer(q.position, text);
+        setAsked({ category: q.category, prompt: q.prompt });
+        setResult(r);
+        setBall(r.displayBall);
+        onMatch(r.match);
+        if (r.goal) {
+          setGoal(r.goal);
+          setTimeout(() => setBall(r.match.ball), 1400);
+        }
+      } catch (e) {
+        if (e instanceof ApiError && ["conflict", "wrong_position", "question_not_started", "no_open_match"].includes(e.code)) await resync();
+        else setError(errorMessage(e));
+      } finally {
+        sending.current = false;
+        setBusy(false);
+      }
+    },
+    [q, onMatch, resync],
+  );
+
+  // Countdown; when it reaches zero, send whatever is typed.
+  useEffect(() => {
+    if (phase !== "question" || !q) return;
+    const t = setInterval(() => {
+      const n = serverNow();
+      setNow(n);
+      if (n >= q.endsAt) void submit(inputRef.current?.value ?? "");
+    }, 200);
+    return () => clearInterval(t);
+  }, [phase, q, submit]);
+
+  useEffect(() => {
+    if (phase === "question") inputRef.current?.focus();
+  }, [phase, q?.position]);
+
+  async function next() {
+    if (match.status === "finished") return onFinished(match);
+    setBusy(true);
+    setError("");
+    try {
+      const m = await api.next();
+      setResult(null);
+      setGoal(null);
+      setAnswer("");
+      setBall(m.ball);
+      setNow(serverNow());
+      if (m.status === "finished") onFinished(m);
+      else onMatch(m);
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "no_open_match") await resync();
+      else setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const left = q ? Math.max(0, q.endsAt - now) : 0;
+  const seconds = Math.ceil(left / 1000);
+  const timerColor = seconds <= 5 ? "#FF8A80" : "#3FBF6E";
+  const shownPosition = result ? result.match.position : match.position; // 0-based index of the question on screen
+  const questionNumber = Math.min((result ? shownPosition - 1 : shownPosition) + 1, match.total);
+
+  return (
+    <div className="flex flex-1 flex-col overflow-hidden">
+      {/* Scoreboard */}
+      <div className="flex flex-none flex-col gap-3.5 px-[18px] pt-5 pb-3.5">
+        <div className="flex items-center justify-between">
+          <div className="flex w-[104px] flex-col items-center gap-[5px]">
+            <Crest crestId={club.crestId} color={club.crestColor} size={36} />
+            <span className="max-w-[104px] truncate font-display text-sm font-semibold tracking-[1px]">{shortClub(club.name)}</span>
+          </div>
+          <div className="flex flex-col items-center gap-1">
+            <span className="font-display text-[52px] leading-none font-bold tracking-[2px] tabular-nums" aria-label={`Rezultat ${match.goalsFor} : ${match.goalsAgainst}`}>
+              {match.goalsFor} : {match.goalsAgainst}
+            </span>
+            <span className="text-[11px] font-semibold tracking-[2px] text-gold">
+              PITANJE {questionNumber} / {match.total}
+            </span>
+          </div>
+          <div className="flex w-[104px] flex-col items-center gap-[5px]">
+            <Crest crestId={match.opponent.crestId} color={match.opponent.color} size={36} />
+            <span className="max-w-[104px] truncate font-display text-sm font-semibold tracking-[1px]">{shortClub(match.opponent.name)}</span>
+          </div>
+        </div>
+        <div className="grid grid-cols-8 gap-[5px]" aria-hidden="true">
+          {Array.from({ length: match.total }, (_, i) => {
+            const h = match.history[i];
+            const bg = h ? TIER_STYLES[h.tier].square : i === match.position && phase === "question" ? "#E7C873" : "#24392B";
+            return <div key={i} className="h-[5px] rounded-[3px]" style={{ background: bg }} />;
+          })}
+        </div>
+      </div>
+
+      {/* Pitch */}
+      <div className="flex-none px-4">
+        <div className="pitch relative h-[108px] overflow-hidden rounded-2xl shadow-[0_14px_30px_rgba(0,0,0,0.4)]" role="img" aria-label={`Lopta je na poziciji ${signed(ball)}`}>
+          <div className="absolute inset-2 rounded-[3px] border-[1.5px] border-white/55" />
+          <div className="absolute top-2 bottom-2 left-1/2 border-l-[1.5px] border-white/55" />
+          <div className="absolute top-1/2 left-1/2 -mt-[17px] -ml-[17px] h-[34px] w-[34px] rounded-full border-[1.5px] border-white/55" />
+          <div className="absolute top-[31px] left-2 h-[46px] w-[26px] border-[1.5px] border-l-0 border-white/55" />
+          <div className="absolute top-[31px] right-2 h-[46px] w-[26px] border-[1.5px] border-r-0 border-white/55" />
+          <div className="absolute top-[42px] left-0 h-6 w-1.5 bg-white/85" />
+          <div className="absolute top-[42px] right-0 h-6 w-1.5 bg-white/85" />
+          {MARKS.map((m) => (
+            <div key={m} className="absolute top-1/2 -mt-0.5 -ml-0.5 h-1 w-1 rounded-full bg-white/40" style={{ left: ballLeft(m) }} />
+          ))}
+          <div
+            className="ball absolute top-1/2 -mt-[9px] -ml-[9px] h-[18px] w-[18px] rounded-full bg-white shadow-[0_0_0_4px_rgba(255,255,255,0.18),0_0_16px_rgba(255,255,255,0.45)]"
+            style={{ left: ballLeft(ball) }}
+          />
+          {goal && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-[rgba(13,26,18,0.72)]">
+              <span className="font-display text-5xl leading-none font-bold tracking-[3px]" style={{ color: goal === "for" ? "#E7C873" : "#FF8A80" }}>
+                {goal === "for" ? "GOL!" : "GOL PROTIVNIKA"}
+              </span>
+              <span className="text-[11px] font-semibold tracking-[2px] text-white">
+                {match.goalsFor} : {match.goalsAgainst}
+              </span>
+            </div>
+          )}
+        </div>
+        {/* The player attacks to the right: the left goal is theirs. */}
+        <div className="flex justify-between px-0.5 pt-2 text-[11px] font-semibold tracking-[1px] text-text-4">
+          <span>TVOJ GOL</span>
+          <span>PROTIVNIČKI GOL</span>
+        </div>
+      </div>
+
+      {/* Question area */}
+      <div className="flex flex-1 flex-col gap-3.5 overflow-y-auto px-5 pt-[18px] pb-[22px]">
+        {phase === "question" && q && (
+          <>
+            <div className="flex items-center justify-between text-xs font-semibold tracking-[1.5px]">
+              <span className="text-text-3">{q.category.toUpperCase()}</span>
+              <span className="text-[15px] tracking-normal tabular-nums" style={{ color: timerColor }} aria-live="off">
+                0:{String(seconds).padStart(2, "0")}
+              </span>
+            </div>
+            <div className="h-1 overflow-hidden rounded-sm bg-track" aria-hidden="true">
+              <div className="h-1 rounded-sm" style={{ width: `${(left / (q.answerSeconds * 1000)) * 100}%`, background: timerColor }} />
+            </div>
+            <h2 className="mt-1 mb-0 text-[25px] leading-[1.25] font-semibold">{q.prompt}</h2>
+            <form
+              className="flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submit(answer);
+              }}
+            >
+              <label htmlFor="answer" className="sr-only">
+                Tvoj odgovor
+              </label>
+              <input
+                id="answer"
+                ref={inputRef}
+                value={answer}
+                onChange={(e) => setAnswer(e.target.value)}
+                placeholder="Upiši odgovor"
+                maxLength={60}
+                autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                disabled={busy}
+                className="h-[54px] min-w-0 flex-1 rounded-2xl border-[1.5px] border-accent bg-surface px-4 text-[17px] text-white"
+              />
+              <button type="submit" disabled={busy} className="h-[54px] rounded-2xl bg-accent px-[18px] text-base font-bold text-bg disabled:opacity-60">
+                Pošalji
+              </button>
+            </form>
+            <ErrorText>{error}</ErrorText>
+            <span className="text-[13px] text-text-3">Jedan pokušaj. Što rjeđi tačan odgovor, to lopta ide dalje.</span>
+          </>
+        )}
+
+        {phase === "reveal" && result && (
+          <>
+            {asked && (
+              <>
+                <span className="text-xs font-semibold tracking-[1.5px] text-text-3">{asked.category.toUpperCase()}</span>
+                <h2 className="m-0 text-[22px] leading-[1.25] font-semibold text-text-2">{asked.prompt}</h2>
+              </>
+            )}
+            <div className="flex items-center justify-between gap-3 rounded-[18px] border border-line bg-surface px-[18px] py-4" aria-live="polite">
+              <div className="flex min-w-0 flex-col gap-2">
+                <span className="text-xl font-semibold [overflow-wrap:anywhere]">{revealTitle(result, answer)}</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <TierBadge tier={result.tier} />
+                  <span className="text-[13px] text-text-2">{revealMessage(result)}</span>
+                </div>
+              </div>
+              <span className="font-display text-[38px] font-bold" style={{ color: result.delta > 0 ? "#3FBF6E" : "#FF8A80" }}>
+                {signed(result.delta)}
+              </span>
+            </div>
+            <ErrorText>{error}</ErrorText>
+            <PrimaryButton onClick={next} disabled={busy}>
+              {result.match.status === "finished" ? "Pogledaj rezultat" : "Sljedeće pitanje"}
+            </PrimaryButton>
+          </>
+        )}
+
+        {phase === "ready" && (
+          <>
+            <p className="m-0 text-base leading-normal text-text-2">
+              {match.history.length === 0 ? "Utakmica počinje kad klikneš. Tajmer kreće tek tada." : "Spreman za sljedeće pitanje? Tajmer kreće tek kad klikneš."}
+            </p>
+            <ErrorText>{error}</ErrorText>
+            <PrimaryButton onClick={next} disabled={busy}>
+              {match.history.length === 0 ? "Prvo pitanje" : "Sljedeće pitanje"}
+            </PrimaryButton>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function revealTitle(r: AnswerResultView, typed: string): string {
+  if (r.answer) return r.answer;
+  if (r.reason === "timeout") return "Isteklo vrijeme";
+  if (r.reason === "empty" || !typed.trim()) return "Bez odgovora";
+  return typed.trim();
+}
+
+function revealMessage(r: AnswerResultView): string {
+  if (r.goal === "for") return "Gol za tvoj klub!";
+  if (r.goal === "against") return "Protivnik je postigao gol";
+  if (r.reason === "ambiguous") return "Nije jasno koji odgovor si mislio";
+  if (r.reason === "no_match") return "Nije među tačnim odgovorima";
+  return TIER_STYLES[r.tier].msg;
+}

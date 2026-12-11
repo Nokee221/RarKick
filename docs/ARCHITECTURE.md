@@ -142,6 +142,8 @@ Admin ekran upozorava kad su ručni setovi pripremljeni za manje od 3 dana unapr
 - Ograničenja u bazi: `unique(user_id, date)`, `PK(match_id, position)`, upis samo za `position = current_position` (provjereno u transakciji).
 - Unos: odgovor najviše 60 znakova, filter za psovke za naziv kluba i ime na tabeli.
 - **Admin:** jedna uloga, `app_metadata.role = 'admin'`, dodjeljuje se u Supabase-u i provjerava se u svakoj `/admin` i `/api/admin` ruti.
+- **Demo prijava** (`/api/dev/login`, `/api/dev/reset`) radi samo kad je `NODE_ENV=development` i postoji `DEMO_EMAIL`; inače 404. Služi za testiranje dok Google prijava nije podešena.
+- `src/proxy.ts` osvježava Supabase sesiju na svakom zahtjevu; ne štiti rute, svaka API ruta sama provjerava korisnika.
 - Svjesno van MVP-a: više naloga jedne osobe, guglanje tokom utakmice, napredna zaštita od botova.
 
 ## 8. Leaderboard

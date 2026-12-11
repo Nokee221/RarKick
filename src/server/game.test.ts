@@ -26,6 +26,7 @@ function seed(): SeedQuestion[] {
     categoryId: qi,
     category: CATEGORY_NAMES[qi],
     prompt: q.prompt,
+    shortLabel: q.shortLabel,
     answers: q.answers.map((a, ai) => ({ id: `q${qi}a${ai}`, ...a })),
   }));
 }
@@ -92,6 +93,21 @@ describe("a full match through the services", () => {
     // Same answers as the prototype, so the same tiers, in the day's question order.
     expect([...tiers].sort()).toEqual([0, 1, 1, 1, 2, 4, 4, 4]);
     expect(view.result?.points).toBe(view.goalsFor > view.goalsAgainst ? 3 : view.goalsFor === view.goalsAgainst ? 1 : 0);
+
+    // The finished match lists every question with the player's answer.
+    expect(view.review).toHaveLength(8);
+    expect(view.review!.map((r) => r.tier)).toEqual(view.history.map((h) => h.tier));
+    const wrong = view.review!.find((r) => r.tier === 0)!;
+    expect(wrong.answer).toBeNull();
+    expect(wrong.input).toBe("Hrvatska");
+    const lazenby = view.review!.find((r) => r.input === "Lazenby")!;
+    expect(lazenby).toMatchObject({ answer: "George Lazenby", shortLabel: "James Bond glumac", tier: 4, delta: 3 });
+  });
+
+  it("sends no review while the match is running", async () => {
+    const view = await startMatch(repo, USER, NOW);
+    expect(view.review).toBeNull();
+    expect(view.question!.endsAt).toBe(view.question!.deadline - 2_000);
   });
 
   it("recognises typos and tells why an answer was rejected", async () => {

@@ -32,20 +32,24 @@ export function crestColor(color: number): string {
 }
 
 export interface TierStyle {
+  /** Football-slang name of the move, shown on the badge. */
+  move: string;
+  /** Rarity of the answer, shown in smaller text. */
   label: string;
+  /** Rarity explained for "Kako se igra". */
+  hint: string;
   bg: string;
   fg: string;
-  msg: string;
   square: string;
   emoji: string;
 }
 
 export const TIER_STYLES: Record<Tier, TierStyle> = {
-  4: { label: "Vrlo rijedak", bg: "rgba(155,120,220,0.2)", fg: "#C9B4F2", msg: "Snažan prodor", square: "#8B5FD0", emoji: "🟪" },
-  3: { label: "Rijedak", bg: "rgba(58,143,209,0.2)", fg: "#9CCBF2", msg: "Napredovanje", square: "#3A8FD1", emoji: "🟦" },
-  2: { label: "Srednji", bg: "rgba(63,191,110,0.18)", fg: "#8FE0AB", msg: "Korak naprijed", square: "#3FBF6E", emoji: "🟩" },
-  1: { label: "Čest", bg: "rgba(255,255,255,0.08)", fg: "#C7D3CB", msg: "Protivnik je to očekivao", square: "#4A5E51", emoji: "⬜" },
-  0: { label: "Netačno", bg: "rgba(229,83,75,0.2)", fg: "#FF9C94", msg: "Kontranapad protivnika", square: "#E5534B", emoji: "🟥" },
+  4: { move: "Škarice", label: "Vrlo rijedak", hint: "manje od 0,5 % igrača", bg: "rgba(155,120,220,0.2)", fg: "#C9B4F2", square: "#8B5FD0", emoji: "🟪" },
+  3: { move: "Tunel", label: "Rijedak", hint: "0,5–2 % igrača", bg: "rgba(58,143,209,0.2)", fg: "#9CCBF2", square: "#3A8FD1", emoji: "🟦" },
+  2: { move: "Pas u noge", label: "Srednji", hint: "2–8 % igrača", bg: "rgba(63,191,110,0.18)", fg: "#8FE0AB", square: "#3FBF6E", emoji: "🟩" },
+  1: { move: "Pročitao te", label: "Čest", hint: "8 % igrača i više", bg: "rgba(255,255,255,0.08)", fg: "#C7D3CB", square: "#4A5E51", emoji: "⬜" },
+  0: { move: "Kiks", label: "Netačno", hint: "netačno, neprepoznato ili isteklo vrijeme", bg: "rgba(229,83,75,0.2)", fg: "#FF9C94", square: "#E5534B", emoji: "🟥" },
 };
 
 export const TIER_DELTAS: Record<Tier, number> = { 4: 3, 3: 2, 2: 1, 1: -1, 0: -2 };

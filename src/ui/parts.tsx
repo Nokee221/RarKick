@@ -17,8 +17,9 @@ export function TierBadge({ tier, small = false }: { tier: Tier; small?: boolean
     <span
       className={`inline-block flex-none rounded-full font-bold uppercase ${small ? "px-2 py-1 text-[10px] tracking-[0.5px]" : "px-2.5 py-1 text-[11px] tracking-[1px]"}`}
       style={{ background: s.bg, color: s.fg }}
+      title={s.label}
     >
-      {s.label}
+      {s.move}
     </span>
   );
 }

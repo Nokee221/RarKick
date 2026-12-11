@@ -272,9 +272,12 @@ function revealTitle(r: AnswerResultView, typed: string): string {
 }
 
 function revealMessage(r: AnswerResultView): string {
-  if (r.goal === "for") return "Gol za tvoj klub!";
-  if (r.goal === "against") return "Protivnik je postigao gol";
-  if (r.reason === "ambiguous") return "Nije jasno koji odgovor si mislio";
-  if (r.reason === "no_match") return "Nije među tačnim odgovorima";
-  return TIER_STYLES[r.tier].msg;
+  let why: string;
+  if (r.reason === "ambiguous") why = "Nije jasno koji odgovor si mislio";
+  else if (r.reason === "no_match") why = "Nije među tačnim odgovorima";
+  else if (r.tier === 0) why = "Bez odgovora";
+  else why = `${TIER_STYLES[r.tier].label} odgovor`;
+  if (r.goal === "for") return `${why} · gol!`;
+  if (r.goal === "against") return `${why} · gol protivnika`;
+  return why;
 }

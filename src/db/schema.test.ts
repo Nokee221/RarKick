@@ -26,7 +26,12 @@ async function expectError(sql: string, pattern: RegExp) {
 beforeAll(async () => {
   db = new PGlite({ extensions: { citext } });
   // Minimal stand-in for Supabase's auth schema.
-  await db.exec(`create schema auth; create table auth.users (id uuid primary key);`);
+  await db.exec(`
+    create schema auth; create table auth.users (id uuid primary key);
+    create role anon nologin; create role authenticated nologin; create role service_role nologin;
+    -- Older Supabase projects granted everything to the browser roles by default.
+    alter default privileges in schema public grant all on tables to anon, authenticated;
+  `);
   for (const file of readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort()) {
     await db.exec(readFileSync(join(MIGRATIONS_DIR, file), "utf8"));
   }
@@ -56,6 +61,22 @@ describe("migrations", () => {
     );
     expect(rows.length).toBeGreaterThanOrEqual(16);
     expect(rows.filter((r) => !r.rowsecurity)).toEqual([]);
+  });
+
+  it("give table access to the server role only, never to browser roles", async () => {
+    const { rows } = await db.query<{ tablename: string; server: boolean; anon: boolean; authed: boolean }>(`
+      select tablename,
+             has_table_privilege('service_role', 'public.' || tablename, 'select, insert, update, delete') as server,
+             has_table_privilege('anon', 'public.' || tablename, 'select, insert, update, delete') as anon,
+             has_table_privilege('authenticated', 'public.' || tablename, 'select, insert, update, delete') as authed
+      from pg_tables where schemaname = 'public'`);
+    expect(rows.filter((r) => !r.server).map((r) => r.tablename)).toEqual([]);
+    expect(rows.filter((r) => r.anon || r.authed).map((r) => r.tablename)).toEqual([]);
+
+    const fn = await db.query<{ server: boolean; anon: boolean }>(`
+      select has_function_privilege('service_role', 'public.leaderboard(date, date)', 'execute') as server,
+             has_function_privilege('anon', 'public.leaderboard(date, date)', 'execute') as anon`);
+    expect(fn.rows[0]).toEqual({ server: true, anon: false });
   });
 
   it("seed the same game config as src/domain/config.ts", async () => {

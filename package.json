@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "simulate": "tsx scripts/simulate.ts",
     "db:push": "npm run db:check && supabase db push",
-    "db:check": "node --env-file=.env.local scripts/check-db-target.mjs"
+    "db:check": "node --env-file=.env.local scripts/check-db-target.mjs",
+    "db:verify": "node --env-file=.env.local scripts/verify-db.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

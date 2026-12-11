@@ -5,11 +5,9 @@ import type { AnswerResultView, MatchView } from "@/server/game";
 import type { Club } from "@/server/repo";
 import { ApiError, api, errorMessage, serverNow } from "../api";
 import { Crest, ErrorText, PrimaryButton, TierBadge } from "../parts";
+import { Pitch, type Possession } from "../Pitch";
 import { TIER_STYLES, shortClub, signed } from "../theme";
 
-const GOAL = 3;
-const ballLeft = (pos: number) => `${8 + ((Math.max(-GOAL, Math.min(GOAL, pos)) + GOAL) / (2 * GOAL)) * 84}%`;
-const MARKS = [-3, -2, -1, 0, 1, 2, 3];
 
 interface Props {
   club: Club;
@@ -25,6 +23,7 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
   const [asked, setAsked] = useState<{ category: string; prompt: string } | null>(null);
   const [ball, setBall] = useState(match.ball);
   const [goal, setGoal] = useState<"for" | "against" | null>(null);
+  const [possession, setPossession] = useState<Possession>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [now, setNow] = useState(() => serverNow());
@@ -58,10 +57,17 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
         setAsked({ category: q.category, prompt: q.prompt });
         setResult(r);
         setBall(r.displayBall);
+        setPossession(r.delta > 0 ? "me" : "opp");
         onMatch(r.match);
         if (r.goal) {
-          setGoal(r.goal);
-          setTimeout(() => setBall(r.match.ball), 1400);
+          // Let the ball reach the net, show the banner, then kick off again from the centre.
+          const g = r.goal;
+          setTimeout(() => setGoal(g), 750);
+          setTimeout(() => {
+            setGoal(null);
+            setBall(r.match.ball);
+            setPossession(null);
+          }, 2600);
         }
       } catch (e) {
         if (e instanceof ApiError && ["conflict", "wrong_position", "question_not_started", "no_open_match"].includes(e.code)) await resync();
@@ -149,31 +155,18 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
 
       {/* Pitch */}
       <div className="flex-none px-4">
-        <div className="pitch relative h-[108px] overflow-hidden rounded-2xl shadow-[0_14px_30px_rgba(0,0,0,0.4)]" role="img" aria-label={`Lopta je na poziciji ${signed(ball)}`}>
-          <div className="absolute inset-2 rounded-[3px] border-[1.5px] border-white/55" />
-          <div className="absolute top-2 bottom-2 left-1/2 border-l-[1.5px] border-white/55" />
-          <div className="absolute top-1/2 left-1/2 -mt-[17px] -ml-[17px] h-[34px] w-[34px] rounded-full border-[1.5px] border-white/55" />
-          <div className="absolute top-[31px] left-2 h-[46px] w-[26px] border-[1.5px] border-l-0 border-white/55" />
-          <div className="absolute top-[31px] right-2 h-[46px] w-[26px] border-[1.5px] border-r-0 border-white/55" />
-          <div className="absolute top-[42px] left-0 h-6 w-1.5 bg-white/85" />
-          <div className="absolute top-[42px] right-0 h-6 w-1.5 bg-white/85" />
-          {MARKS.map((m) => (
-            <div key={m} className="absolute top-1/2 -mt-0.5 -ml-0.5 h-1 w-1 rounded-full bg-white/40" style={{ left: ballLeft(m) }} />
-          ))}
-          <div
-            className="ball absolute top-1/2 -mt-[9px] -ml-[9px] h-[18px] w-[18px] rounded-full bg-white shadow-[0_0_0_4px_rgba(255,255,255,0.18),0_0_16px_rgba(255,255,255,0.45)]"
-            style={{ left: ballLeft(ball) }}
+        <div role="img" aria-label={`Lopta je na poziciji ${signed(ball)}`}>
+          <Pitch
+            ball={ball}
+            possession={possession}
+            myColor={club.crestColor}
+            oppColor={match.opponent.color}
+            banner={
+              goal
+                ? { text: goal === "for" ? "GOL!" : "GOL PROTIVNIKA", sub: `${match.goalsFor} : ${match.goalsAgainst}`, color: goal === "for" ? "#E7C873" : "#FF8A80" }
+                : null
+            }
           />
-          {goal && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-[rgba(13,26,18,0.72)]">
-              <span className="font-display text-5xl leading-none font-bold tracking-[3px]" style={{ color: goal === "for" ? "#E7C873" : "#FF8A80" }}>
-                {goal === "for" ? "GOL!" : "GOL PROTIVNIKA"}
-              </span>
-              <span className="text-[11px] font-semibold tracking-[2px] text-white">
-                {match.goalsFor} : {match.goalsAgainst}
-              </span>
-            </div>
-          )}
         </div>
         {/* The player attacks to the right: the left goal is theirs. */}
         <div className="flex justify-between px-0.5 pt-2 text-[11px] font-semibold tracking-[1px] text-text-4">

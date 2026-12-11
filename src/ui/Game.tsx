@@ -159,7 +159,7 @@ export function Game({ demo }: { demo: boolean }) {
   );
 }
 
-/** Mobile: full screen. Desktop (≥1024 px): top bar and a centred 460 px column. */
+/** Mobile: full screen. Desktop (≥1024 px): top bar and a centred 540 px column. */
 function Shell({ club, inMatch, onLogout, children }: { club: Club | null; inMatch: boolean; onLogout?: () => void; children: React.ReactNode }) {
   return (
     <div className="relative flex min-h-dvh flex-col items-center lg:pb-8">
@@ -200,7 +200,7 @@ function Shell({ club, inMatch, onLogout, children }: { club: Club | null; inMat
         </div>
       </header>
 
-      <main className="relative flex w-full flex-1 flex-col overflow-hidden bg-bg lg:mt-6 lg:h-[min(860px,calc(100dvh-140px))] lg:w-[460px] lg:flex-none lg:rounded-[28px] lg:border lg:border-line lg:shadow-[0_30px_80px_rgba(0,0,0,0.5)]">
+      <main className="relative flex w-full flex-1 flex-col overflow-hidden bg-bg lg:mt-6 lg:h-[min(920px,calc(100dvh-120px))] lg:w-[540px] lg:flex-none lg:rounded-[28px] lg:border lg:border-line lg:shadow-[0_30px_80px_rgba(0,0,0,0.5)]">
         {children}
       </main>
     </div>

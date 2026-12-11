@@ -6,8 +6,8 @@ Status: **zaključeno** · Datum: 2026-12-11 · Prototip: https://claude.ai/arti
 
 | Tema | Odluka |
 |---|---|
-| Platforma | Prvo mobitel (390 px). Desktop (≥ 1024 px): igra u centriranoj koloni od 460 px s okvirom i sjenom, na tamnoj pozadini s blagim linijama terena. Gornja traka: logo lijevo, Danas i Tabela u sredini (tokom utakmice natpis „UTAKMICA U TOKU"), klub igrača desno. Donja mobilna navigacija se na desktopu ne prikazuje. Bez bočnih panela (odluka: samo kolona). |
-| Teren | Horizontalna traka (~104 px) iznad pitanja, 7 pozicija od −3 do +3, golovi lijevo i desno |
+| Platforma | Prvo mobitel (390 px). Desktop (≥ 1024 px): igra u centriranoj koloni od 540 px s okvirom i sjenom, na tamnoj pozadini s blagim linijama terena. Gornja traka: logo lijevo, Danas i Tabela u sredini (tokom utakmice natpis „UTAKMICA U TOKU"), klub igrača desno. Donja mobilna navigacija se na desktopu ne prikazuje. Bez bočnih panela (odluka: samo kolona). |
+| Teren | Teren pogledan odozgo (200 px na mobitelu, 240 px na desktopu) iznad pitanja. Po 6 igrača u bojama klubova (protivnik u bijelom ako su boje iste). Lopta ima 7 pozicija od −3 do +3. Cijela ekipa se pomjera s loptom, a ekipa koja je osvojila loptu šalje najbližeg igrača na nju. Nakon gola slijedi natpis i početni udarac s centra. |
 | Nakon odgovora | Prikaz prepoznatog odgovora i nivoa, animacija lopte (0,8 s), eventualno „GOL!". Zatim dugme „Sljedeće pitanje", a **tajmer kreće tek na klik**. |
 | Navigacija | Plutajuća donja traka (Danas i Tabela), aktivna stavka popunjena zelenom. Sakrivena tokom utakmice. |
 | „Kako se igra" | Automatski prije prve utakmice, kasnije preko ikone „?" |

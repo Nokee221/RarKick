@@ -119,7 +119,7 @@ inače                                  → editorial_tier
 ```
 Kad se snapshot kreira za dan, više se ne mijenja.
 
-**Kalibracija (prije lansiranja):** način ankete prikazuje odobrena pitanja bez bodova i tajmera. Prepoznati odgovori povećavaju `answer_stats.count`, a svaki odgovor povećava `question_totals.total_answers`, isto kao kod utakmica. Neprepoznati odgovori idu u red za admina. Anketa koristi isto prepoznavanje odgovora (`src/domain/matchAnswer.ts`). Za kalibraciju se `stats_min_answers` spušta na oko 50, kao promjena u `app_config` bez novog koda. Kako učesnici ulaze u anketu (Google prijava ili link s pozivnim kodom) odlučuje se kad dođemo do tog koraka.
+**Kalibracija (prije lansiranja):** način ankete prikazuje odobrena pitanja bez bodova i tajmera. Prepoznati odgovori povećavaju `answer_stats.count`, a svaki odgovor povećava `question_totals.total_answers`, isto kao kod utakmica. Neprepoznati odgovori idu na AI presudu (dio 11). Anketa koristi isto prepoznavanje odgovora (`src/domain/matchAnswer.ts`). Za kalibraciju se `stats_min_answers` spušta na oko 50, kao promjena u `app_config` bez novog koda. Kako učesnici ulaze u anketu (Google prijava ili link s pozivnim kodom) odlučuje se kad dođemo do tog koraka.
 
 ## 6. Dnevni job
 
@@ -191,3 +191,24 @@ MVP asseti: grbovi, jedna pozadina, ilustracije za pobjedu, remi i poraz. Promot
 - **Simulacija balansa:** skripta koja odigra 100.000 utakmica s trenutnom konfiguracijom.
 - **Integracioni testovi:** API rute nad lokalnim Supabase-om (`supabase start`), npr. „druga utakmica isti dan je odbijena" i „kasni odgovor je timeout".
 - **E2E (Playwright):** jedan prolaz kroz cijeli osnovni ciklus.
+
+## 11. AI: pitanja unaprijed i presude spornih odgovora (Faza 4)
+
+AI nikad ne radi unutar zahtjeva igrača. Sve se dešava u pozadinskim poslovima, a rezultat je uvijek zapis u bazi koji važi za sve.
+
+**Pravljenje pitanja (noćni posao):**
+- Drži zalihu odobrenih pitanja za najmanje 7 dana po kategoriji.
+- AI vraća strukturiran JSON: pitanje, kategorija, kratki naziv, odgovori (kanonski naziv, sinonimi, nivo).
+- Drugi AI prolaz provjerava listu. Automatske provjere u kodu odbacuju pitanja s premalo odgovora, duplikate i sinonime koji se poklapaju između dva odgovora (`buildAnswerIndex` već baca grešku).
+- Pitanje koje prođe dobija `status = 'approved'`, `source = 'ai'`. Admin ga može izmijeniti ili arhivirati.
+
+**Presude (svakih ~10 min):**
+- Nova tabela `answer_verdicts`: `question_id`, `normalized` (unique zajedno), `verdict` (`alias` / `new` / `wrong` / `unsure`), `answer_id`, `tier`, `decided_by` (`ai` / `admin`), `model`, `decided_at`.
+- Posao uzima neprepoznate `match_answers` bez presude, grupiše ih po (`question_id`, `normalized`) i šalje AI-ju pitanje, postojeću listu i sporne tekstove.
+- Tekst igrača ide AI-ju samo kao podatak, nikad kao uputa. Odgovor AI-ja mora biti JSON po šemi, a sve što ne odgovara šemi postaje `unsure`.
+- `alias` i `new` upisuju `answer_aliases` i `answers`, pa ih prepoznavanje odmah hvata.
+- **Ispravka:** za svaku utakmicu tog dana s tim odgovorom, domen ponovo odigra svih 8 odgovora (`submitAnswer` je čista funkcija) i u jednoj transakciji upiše nove `match_answers` i `matches`. Ako je utakmica još u toku, ispravljaju se samo već odigrana pitanja, a igrač nastavlja od nove pozicije lopte.
+- Ispravke staju kad dnevni job agregira dan (`stats_aggregated_days`), da statistika i tabela budu konačne.
+
+**Troškovi i kvar:** ako AI nije dostupan, igra radi normalno. Sporni odgovori samo čekaju sljedeći prolaz.
+

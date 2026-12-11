@@ -25,16 +25,18 @@ Otvori igru → prijava (Google) → današnja utakmica → 8 pitanja (~3–4 mi
   - Dobro: „Navedi glumca koji je glumio Jamesa Bonda".
 - Kategorije: geografija, historija, nauka i tehnologija, filmovi i serije, muzika, hrana i piće, priroda i životinje, sport, opća kultura, poznate ličnosti.
 - Svaki tačan odgovor ima kanonski naziv, listu sinonima (npr. Beč / Vienna / Wien / Беч) i urednički nivo rijetkosti.
-- Pitanja priprema LLM, a admin ih **obavezno provjerava i odobrava** prije objave.
+- **Pitanja pravi AI, unaprijed** (odluka iz Faze 4): noćni posao drži zalihu pitanja za nekoliko dana unaprijed. Za svako pitanje AI pravi tekst, kompletnu listu tačnih odgovora, sinonime i početne nivoe. Drugi AI prolaz provjerava tačnost liste. Automatske provjere (dovoljno odgovora, bez duplikata, ispravna kategorija) odlučuju da li pitanje ulazi u zalihu.
+- Admin **nije obavezan** odobravati svako pitanje. Može pregledati zalihu, ispraviti je ili izbaciti pitanje prije nego što dođe na red.
+- AI nikad ne radi tokom utakmice. Pitanje i lista odgovora za dan su gotovi prije ponoći.
 - Pitanje se može ponoviti najranije nakon **60 dana** (podesivo).
 
 ## 3. Validacija odgovora
 
 - Normalizacija: mala slova, uklanjanje dijakritika, ćirilica u latinicu, uklanjanje viška razmaka i interpunkcije.
 - Upoređivanje sa kanonskim nazivom i sinonimima, uz toleranciju na sitne greške u kucanju (prag se definiše u Fazi 2).
-- **Jedan pokušaj po pitanju.** Neprepoznat odgovor računa se kao netačan.
+- **Jedan pokušaj po pitanju.** Neprepoznat odgovor se u tom trenutku računa kao netačan, a zatim ide na AI presudu (vidi 10). Ako AI prihvati odgovor, rezultat se ispravlja.
 - Nema automatskog dopunjavanja (autocomplete), jer bi otkrilo odgovore.
-- Validacija i bodovanje rade isključivo na backendu. Nijedan LLM ne učestvuje u realnom vremenu.
+- Validacija i bodovanje rade isključivo na backendu. Nijedan LLM ne učestvuje u realnom vremenu: tokom utakmice odlučuje samo lista.
 
 ## 4. Rijetkost odgovora (4 nivoa)
 
@@ -60,7 +62,7 @@ Urednička procjena je samo pretpostavka, a pitanje se ponavlja tek nakon 60 dan
 - Prije lansiranja **30–50 ljudi** (prijatelji, porodica, grupa na društvenim mrežama) odgovara na odobrena pitanja u posebnom **načinu ankete**: bez bodova, bez tajmera i bez prikaza nivoa.
 - Njihovi odgovori ulaze u istu statistiku kao odgovori iz utakmica.
 - Prag za prelazak na statistiku spušta se sa 200 na **oko 50 odgovora** (podesivo).
-- Odgovori iz ankete koje sistem ne prepozna idu adminu kao prijedlozi novih tačnih odgovora ili sinonima. Tako lista odgovora postaje potpunija prije prve prave utakmice.
+- Odgovori iz ankete koje sistem ne prepozna idu na istu AI presudu kao u igri (vidi 10). Tako lista odgovora postaje potpunija prije prve prave utakmice.
 
 ## 5. Mehanika utakmice
 
@@ -123,12 +125,25 @@ Rubni slučajevi:
 
 - **Samo Google** (Supabase Auth). Kod je pisan tako da se drugi načini prijave mogu dodati kasnije.
 
-## 10. „Prijavi odbijeni odgovor"
+## 10. Neprepoznati odgovori: AI presuda i ispravka (odluka iz Faze 4)
 
-- Prikazuje se na ekranu s rezultatom, pored svakog odbijenog odgovora.
-- Prijave se grupišu po normalizovanom odgovoru, sa brojačem.
-- Admin odgovor prihvata kao sinonim ili kao novi tačan odgovor sa nivoom, ili ga odbija.
-- Prihvaćeni odgovor važi **od sljedećeg pojavljivanja pitanja**. Odigrane utakmice se ne mijenjaju.
+Cilj je da nijedan tačan odgovor ne ostane odbijen samo zato što ga nema na listi, i da isti odgovor uvijek dobije istu odluku.
+
+1. Svaki odgovor koji lista ne prepozna skuplja se po pitanju i normalizovanom tekstu, uz brojač koliko ga je igrača upisalo.
+2. Otprilike svakih 10 minuta AI presuđuje nove sporne odgovore. Svaki **jedinstveni** odgovor presuđuje se **jednom**, a presuda važi za sve koji su ga upisali, i ranije i kasnije.
+3. Moguće presude:
+   - **sinonim** postojećeg odgovora, pa dobija njegov nivo;
+   - **novi tačan odgovor** s nivoom;
+   - **netačno**;
+   - **nisam siguran**, pa ide adminu.
+4. Prihvaćen odgovor se odmah dodaje na listu. Igrači koji ga upisuju poslije toga dobijaju ga odmah.
+5. **Ispravka:** utakmice svih koji su taj odgovor upisali ranije istog dana ponovo se izračunaju iz njihovih odgovora (lopta, golovi, ishod, bodovi). Igrač na ekranu „Danas" vidi da je rezultat ispravljen.
+6. Ispravke se rade dok se dan ne zatvori (dnevni job nakon ponoći). Poslije toga prihvaćen odgovor samo ostaje na listi za sljedeća pojavljivanja.
+7. Svaka presuda se čuva (ko ili šta je odlučilo i kada), pa admin može promijeniti odluku. I tada vrijedi ista ispravka za sve.
+
+Otvoreno, odlučuje se pri izradi:
+- koji nivo dobija novi tačan odgovor za ispravku istog dana (AI procjena ili udio među današnjim igračima);
+- ostaje li dugme „Prijavi" kad se svi neprepoznati odgovori ionako presuđuju sami.
 
 ## 11. „Podijeli rezultat"
 
@@ -155,8 +170,9 @@ Igrač:
 Admin:
 1. Pitanja i odgovori (sinonimi, nivoi, odobravanje)
 2. Dnevni setovi (kalendar, 8 pitanja po danu)
-3. Neprepoznati i prijavljeni odgovori
-4. Statistika odgovora
+3. Zaliha pitanja koju je napravio AI (pregled, ispravka, izbacivanje)
+4. Presude koje AI nije siguran i istorija presuda
+5. Statistika odgovora
 
 ## 13. Van MVP-a
 

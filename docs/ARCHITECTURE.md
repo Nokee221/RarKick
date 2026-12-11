@@ -26,8 +26,9 @@ Browser (React UI: samo prikaz)
    ▼
 Next.js na Vercelu
   ├─ /api/day                GET   današnja utakmica i stanje igrača
-  ├─ /api/match/start        POST  kreira utakmicu, vraća 1. pitanje
-  ├─ /api/match/answer       POST  validira odgovor, vraća rezultat i sljedeće pitanje
+  ├─ /api/match/start        POST  kreira utakmicu (ili nastavlja otvorenu), pokreće 1. pitanje
+  ├─ /api/match/next         POST  „Sljedeće pitanje": pokreće tajmer i tek tada šalje pitanje
+  ├─ /api/match/answer       POST  validira odgovor, vraća rezultat (bez sljedećeg pitanja)
   ├─ /api/match/current      GET   nastavak nakon refresha
   ├─ /api/report             POST  prijava odbijenog odgovora
   ├─ /api/leaderboard        GET   ?period=month|all
@@ -47,6 +48,8 @@ Next.js na Vercelu
    ▼
 Supabase Postgres (RLS uključen, bez politika za klijenta)
 ```
+
+Serverski sloj (`src/server/`): `game.ts` (servisi), `repo.ts` (interfejs prema bazi), `supabaseRepo.ts` (Supabase), `memoryRepo.ts` (za testove). Upisi koji moraju biti atomski idu kroz SQL funkcije `prepare_day` i `apply_answers`; pravila ostaju u TypeScriptu.
 
 **Pravilo:** domain funkcije ne znaju za bazu ni HTTP. Primaju podatke i vraćaju rezultat, pa su potpuno testabilne.
 

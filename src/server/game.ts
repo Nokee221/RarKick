@@ -1,0 +1,424 @@
+/**
+ * Game services: glue between HTTP routes, the domain rules and storage.
+ * Every function takes the repo and the current time, so it is testable
+ * without a database or a clock.
+ */
+
+import { CLUB_NAME, DISPLAY_NAME, cleanName, validateName, type ClubFieldError } from "@/domain/club";
+import type { GameConfig, Tier } from "@/domain/config";
+import { NotEnoughQuestionsError, pickDailyQuestions } from "@/domain/dailySet";
+import {
+  answerDeadline,
+  finishAbandoned,
+  isQuestionExpired,
+  matchOutcome,
+  submitAnswer,
+  type MatchState,
+  type Outcome,
+} from "@/domain/match";
+import { buildAnswerIndex, matchAnswer } from "@/domain/matchAnswer";
+import { normalizeAnswer } from "@/domain/normalize";
+import { CREST_COLORS, pickOpponent, type Opponent } from "@/domain/opponent";
+import { seedFrom, seededRandom } from "@/domain/random";
+import { TIER_LABELS, resolveTier } from "@/domain/tiers";
+import { localDate } from "@/domain/time";
+import { LOCALE, type AnswerRow, type Club, type DayInfo, type GameRepo, type MatchRow } from "./repo";
+
+export type GameErrorCode =
+  | "unauthorized"
+  | "no_club"
+  | "club_exists"
+  | "name_taken"
+  | "invalid_club"
+  | "already_played"
+  | "no_open_match"
+  | "question_not_started"
+  | "wrong_position"
+  | "invalid_input"
+  | "day_unavailable"
+  | "conflict";
+
+export class GameError extends Error {
+  constructor(
+    public readonly code: GameErrorCode,
+    public readonly status: number,
+    public readonly details?: Record<string, unknown>,
+  ) {
+    super(code);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Views sent to the browser. They never contain answers of an unanswered question.
+// ---------------------------------------------------------------------------
+
+export interface QuestionView {
+  position: number;
+  total: number;
+  category: string;
+  prompt: string;
+  /** ms since epoch; the visible countdown ends `graceSeconds` earlier. */
+  deadline: number;
+  answerSeconds: number;
+}
+
+export interface MatchView {
+  status: "in_progress" | "finished";
+  date: string;
+  position: number;
+  total: number;
+  ball: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  opponent: Opponent;
+  history: Array<{ tier: Tier; goal: "for" | "against" | null }>;
+  /** Present while a question's timer is running. */
+  question: QuestionView | null;
+  result: { outcome: Outcome; points: number } | null;
+}
+
+export interface AnswerResultView {
+  accepted: boolean;
+  reason: "timeout" | "empty" | "no_match" | "ambiguous" | null;
+  /** Canonical name of the recognised answer. */
+  answer: string | null;
+  tier: Tier;
+  tierLabel: string;
+  delta: number;
+  goal: "for" | "against" | null;
+  /** Ball position to animate to (goal line after a goal). */
+  displayBall: number;
+  match: MatchView;
+}
+
+// ---------------------------------------------------------------------------
+// Day preparation
+// ---------------------------------------------------------------------------
+
+/** Prepares the day once (set, opponent, frozen tiers). Safe to call concurrently. */
+export async function ensureDay(repo: GameRepo, date: string, locale = LOCALE): Promise<DayInfo> {
+  const existing = await repo.getDay(date, locale);
+  if (existing?.prepared) return existing;
+
+  const config = await repo.getConfig();
+  let questionIds: string[];
+  let opponent: Opponent;
+  let source: "manual" | "auto";
+
+  if (existing?.published && existing.questionIds.length === config.questionsPerMatch) {
+    questionIds = existing.questionIds;
+    opponent = existing.opponent;
+    source = "manual";
+  } else {
+    const candidates = await repo.listCandidates(locale);
+    try {
+      questionIds = pickDailyQuestions(
+        candidates,
+        { date, repeatDays: config.questionRepeatDays, count: config.questionsPerMatch },
+        seededRandom(seedFrom(`questions:${date}:${locale}`)),
+      );
+    } catch (e) {
+      if (e instanceof NotEnoughQuestionsError) {
+        throw new GameError("day_unavailable", 503, { categories: e.categoriesAvailable, needed: e.needed });
+      }
+      throw e;
+    }
+    opponent = pickOpponent(date, await repo.listActiveCrestIds());
+    source = "auto";
+  }
+
+  const inputs = await repo.getTierInputs(questionIds);
+  const snapshot = inputs.map((row) => ({
+    answerId: row.answerId,
+    questionId: row.questionId,
+    ...resolveTier(row, config),
+  }));
+
+  await repo.prepareDay({ date, locale, opponent, source, questionIds, snapshot });
+  const day = await repo.getDay(date, locale);
+  if (!day?.prepared) throw new Error(`Day ${date} could not be prepared`);
+  return day;
+}
+
+// ---------------------------------------------------------------------------
+// Club
+// ---------------------------------------------------------------------------
+
+export async function createClub(
+  repo: GameRepo,
+  userId: string,
+  input: { name: unknown; displayName: unknown; crestId?: unknown; crestColor?: unknown },
+): Promise<Club> {
+  const errors: Record<string, ClubFieldError> = {};
+  const name = typeof input.name === "string" ? input.name : "";
+  const displayName = typeof input.displayName === "string" ? input.displayName : "";
+  const nameError = validateName(name, CLUB_NAME);
+  const displayError = validateName(displayName, DISPLAY_NAME);
+  if (nameError) errors.name = nameError;
+  if (displayError) errors.displayName = displayError;
+  if (Object.keys(errors).length) throw new GameError("invalid_club", 400, errors);
+
+  const crestColor =
+    Number.isInteger(input.crestColor) && (input.crestColor as number) >= 0 && (input.crestColor as number) < CREST_COLORS
+      ? (input.crestColor as number)
+      : 0;
+  const crestIds = await repo.listActiveCrestIds();
+  const crestId = Number.isInteger(input.crestId) && crestIds.includes(input.crestId as number) ? (input.crestId as number) : null;
+
+  const club: Club = { userId, name: cleanName(name), displayName: cleanName(displayName), crestId, crestColor };
+  const result = await repo.createClub(club);
+  if (result === "exists") throw new GameError("club_exists", 409);
+  if (result === "name_taken") throw new GameError("name_taken", 409);
+  return club;
+}
+
+// ---------------------------------------------------------------------------
+// Match
+// ---------------------------------------------------------------------------
+
+function toState(row: MatchRow, answers: AnswerRow[], goalDistance: number): MatchState {
+  return {
+    status: row.status,
+    currentPosition: row.currentPosition,
+    ballPosition: row.ballPos,
+    goalsFor: row.goalsFor,
+    goalsAgainst: row.goalsAgainst,
+    questionStartedAt: row.questionStartedAt,
+    answers: answers.map((a) => ({
+      position: a.position,
+      tier: a.tier,
+      delta: a.delta,
+      goal: a.goal,
+      ballAfter: a.ballAfter,
+      displayPosition: a.goal === "for" ? goalDistance : a.goal === "against" ? -goalDistance : a.ballAfter,
+      timedOut: a.timedOut,
+    })),
+  };
+}
+
+interface Loaded {
+  row: MatchRow;
+  state: MatchState;
+  day: DayInfo;
+  config: GameConfig;
+}
+
+async function load(repo: GameRepo, row: MatchRow): Promise<Loaded> {
+  const [answers, day, config] = await Promise.all([
+    repo.getMatchAnswers(row.id),
+    repo.getDay(row.date, row.locale),
+    repo.getConfig(),
+  ]);
+  if (!day) throw new Error(`Match ${row.id} has no daily set`);
+  return { row, state: toState(row, answers, config.goalDistance), day, config };
+}
+
+async function view(repo: GameRepo, m: Loaded): Promise<MatchView> {
+  const { state, config, day } = m;
+  let question: QuestionView | null = null;
+  if (state.status === "in_progress" && state.questionStartedAt !== null) {
+    const q = await repo.getDayQuestion(day.date, day.locale, state.currentPosition);
+    question = {
+      position: state.currentPosition,
+      total: config.questionsPerMatch,
+      category: q.category,
+      prompt: q.prompt,
+      deadline: answerDeadline(state, config)!,
+      answerSeconds: config.answerSeconds,
+    };
+  }
+  return {
+    status: state.status,
+    date: day.date,
+    position: state.currentPosition,
+    total: config.questionsPerMatch,
+    ball: state.ballPosition,
+    goalsFor: state.goalsFor,
+    goalsAgainst: state.goalsAgainst,
+    opponent: day.opponent,
+    history: state.answers.map((a) => ({ tier: a.tier, goal: a.goal })),
+    question,
+    result: state.status === "finished" ? matchOutcome(state) : null,
+  };
+}
+
+/** Stores the domain's new state; throws "conflict" if another request got there first. */
+async function persist(repo: GameRepo, m: Loaded, next: MatchState, answers: AnswerRow[]): Promise<Loaded> {
+  const ok = await repo.applyAnswers(m.row.id, m.state.currentPosition, answers, {
+    status: next.status,
+    currentPosition: next.currentPosition,
+    ballPos: next.ballPosition,
+    goalsFor: next.goalsFor,
+    goalsAgainst: next.goalsAgainst,
+  });
+  if (!ok) throw new GameError("conflict", 409);
+  return { ...m, state: next, row: { ...m.row, currentPosition: next.currentPosition, questionStartedAt: null } };
+}
+
+/** If the running question's time is up, records it as a timeout. */
+async function settleExpired(repo: GameRepo, m: Loaded, now: number): Promise<Loaded> {
+  if (m.state.status !== "in_progress" || !isQuestionExpired(m.state, now, m.config)) return m;
+  const result = submitAnswer(m.state, { position: m.state.currentPosition, tier: 0, now }, m.config);
+  if (!result.ok) return m;
+  const a = result.answer;
+  return persist(repo, m, result.state, [
+    { position: a.position, rawInput: "", normalized: "", answerId: null, tier: 0, delta: a.delta, ballAfter: a.ballAfter, goal: a.goal, timedOut: true },
+  ]);
+}
+
+async function requireOpenMatch(repo: GameRepo, userId: string, now: number): Promise<Loaded> {
+  const row = await repo.getOpenMatch(userId);
+  if (!row) throw new GameError("no_open_match", 404);
+  return settleExpired(repo, await load(repo, row), now);
+}
+
+export async function getToday(repo: GameRepo, userId: string | null, now: number) {
+  const config = await repo.getConfig();
+  const date = localDate(new Date(now), config.timezone);
+  const day = await ensureDay(repo, date);
+  const club = userId ? await repo.getClub(userId) : null;
+  let match: MatchView | null = null;
+  if (userId) {
+    const open = await repo.getOpenMatch(userId);
+    if (open && open.date < date) await closeAbandoned(repo, [open], now, date);
+    const row = (await repo.getOpenMatch(userId)) ?? (await repo.getMatch(userId, date));
+    if (row) match = await view(repo, await settleExpired(repo, await load(repo, row), now));
+  }
+  return { date, opponent: day.opponent, club, match };
+}
+
+/** "Igraj": creates today's match and starts the first question. Resumes an open match. */
+export async function startMatch(repo: GameRepo, userId: string, now: number): Promise<MatchView> {
+  if (!(await repo.getClub(userId))) throw new GameError("no_club", 403);
+
+  const config = await repo.getConfig();
+  const date = localDate(new Date(now), config.timezone);
+
+  const open = await repo.getOpenMatch(userId);
+  if (open && open.date < date) await closeAbandoned(repo, [open], now, date);
+  else if (open) return nextQuestion(repo, userId, now);
+  const existing = await repo.getMatch(userId, date);
+  if (existing?.status === "finished") throw new GameError("already_played", 409);
+
+  await ensureDay(repo, date);
+  await repo.createMatch(userId, date, LOCALE);
+  return nextQuestion(repo, userId, now);
+}
+
+/** "Sljedeće pitanje": starts the timer of the current question and sends it. */
+export async function nextQuestion(repo: GameRepo, userId: string, now: number): Promise<MatchView> {
+  const m = await requireOpenMatch(repo, userId, now);
+  if (m.state.status === "finished") return view(repo, m);
+  if (m.state.questionStartedAt === null) {
+    await repo.startQuestion(m.row.id, m.state.currentPosition, now);
+    // Re-read: another tab may have started the timer a moment earlier.
+    return view(repo, await load(repo, (await repo.getOpenMatch(userId))!));
+  }
+  return view(repo, m);
+}
+
+/** State after a page refresh. Never starts a timer. */
+export async function currentMatch(repo: GameRepo, userId: string, now: number): Promise<MatchView> {
+  return view(repo, await requireOpenMatch(repo, userId, now));
+}
+
+export async function answerQuestion(
+  repo: GameRepo,
+  userId: string,
+  input: { position: unknown; answer: unknown },
+  now: number,
+): Promise<AnswerResultView> {
+  const row = await repo.getOpenMatch(userId);
+  if (!row) throw new GameError("no_open_match", 404);
+  const m = await load(repo, row);
+
+  if (!Number.isInteger(input.position) || typeof input.answer !== "string") throw new GameError("invalid_input", 400);
+  const position = input.position as number;
+  const raw = input.answer.slice(0, m.config.answerMaxLength);
+  if (position !== m.state.currentPosition) throw new GameError("wrong_position", 409);
+  if (m.state.questionStartedAt === null) throw new GameError("question_not_started", 409);
+
+  const timedOut = isQuestionExpired(m.state, now, m.config);
+  let answerId: string | null = null;
+  let canonical: string | null = null;
+  let tier: Tier = 0;
+  let reason: AnswerResultView["reason"] = timedOut ? "timeout" : null;
+
+  if (!timedOut) {
+    const q = await repo.getDayQuestion(m.day.date, m.day.locale, position);
+    const answers = await repo.getSnapshotAnswers(m.day.date, m.day.locale, q.questionId);
+    const index = buildAnswerIndex(
+      answers.map((a) => ({ id: a.answerId, canonical: a.canonical, aliases: a.aliases, editorialTier: a.tier })),
+    );
+    const match = matchAnswer(index, raw);
+    if (match.matched) {
+      const hit = answers.find((a) => a.answerId === match.answerId)!;
+      answerId = hit.answerId;
+      canonical = hit.canonical;
+      tier = hit.tier;
+    } else {
+      reason = match.reason;
+    }
+  }
+
+  const result = submitAnswer(m.state, { position, tier, now }, m.config);
+  if (!result.ok) throw new GameError(result.error === "match_finished" ? "no_open_match" : result.error, 409);
+  const a = result.answer;
+  const saved = await persist(repo, m, result.state, [
+    {
+      position,
+      rawInput: raw,
+      normalized: normalizeAnswer(raw),
+      answerId: a.tier === 0 ? null : answerId,
+      tier: a.tier,
+      delta: a.delta,
+      ballAfter: a.ballAfter,
+      goal: a.goal,
+      timedOut: a.timedOut,
+    },
+  ]);
+
+  return {
+    accepted: a.tier > 0,
+    reason: a.timedOut ? "timeout" : reason,
+    answer: a.tier > 0 ? canonical : null,
+    tier: a.tier,
+    tierLabel: TIER_LABELS[a.tier],
+    delta: a.delta,
+    goal: a.goal,
+    displayBall: a.displayPosition,
+    match: await view(repo, saved),
+  };
+}
+
+/**
+ * Closes matches the player walked away from: the running question has expired,
+ * or the match belongs to an earlier day. Remaining questions count as timeouts.
+ */
+export async function closeAbandoned(repo: GameRepo, rows: MatchRow[], now: number, today: string): Promise<number> {
+  let closed = 0;
+  for (const row of rows) {
+    const m = await load(repo, row);
+    if (m.state.status !== "in_progress") continue;
+    if (!isQuestionExpired(m.state, now, m.config) && row.date >= today) continue;
+    const next = finishAbandoned(m.state, m.config);
+    const fresh: AnswerRow[] = next.answers.slice(m.state.answers.length).map((a) => ({
+      position: a.position,
+      rawInput: "",
+      normalized: "",
+      answerId: null,
+      tier: 0,
+      delta: a.delta,
+      ballAfter: a.ballAfter,
+      goal: a.goal,
+      timedOut: true,
+    }));
+    try {
+      await persist(repo, m, next, fresh);
+      closed++;
+    } catch (e) {
+      if (!(e instanceof GameError && e.code === "conflict")) throw e;
+    }
+  }
+  return closed;
+}

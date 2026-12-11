@@ -1,0 +1,249 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { DEMO_INPUTS, DEMO_QUESTIONS } from "./demoQuestions";
+import {
+  GameError,
+  answerQuestion,
+  closeAbandoned,
+  createClub,
+  currentMatch,
+  ensureDay,
+  getToday,
+  nextQuestion,
+  startMatch,
+} from "./game";
+import { MemoryRepo, type SeedQuestion } from "./memoryRepo";
+
+// 10:00 in Sarajevo on 11 Dec 2026.
+const NOW = Date.parse("2026-12-11T09:00:00Z");
+const TODAY = "2026-12-11";
+const USER = "user-1";
+
+const CATEGORY_NAMES = ["Geografija", "Nauka", "Priroda", "Muzika", "Hrana i piće", "Filmovi i serije", "Sport", "Historija"];
+
+function seed(): SeedQuestion[] {
+  return DEMO_QUESTIONS.map((q, qi) => ({
+    id: `q${qi}`,
+    categoryId: qi,
+    category: CATEGORY_NAMES[qi],
+    prompt: q.prompt,
+    answers: q.answers.map((a, ai) => ({ id: `q${qi}a${ai}`, ...a })),
+  }));
+}
+
+/** The demo input for whichever question is on screen. */
+function inputFor(prompt: string): string {
+  return DEMO_INPUTS[DEMO_QUESTIONS.findIndex((q) => q.prompt === prompt)];
+}
+
+async function expectGameError(promise: Promise<unknown>, code: string) {
+  await expect(promise).rejects.toSatisfy((e) => e instanceof GameError && e.code === code);
+}
+
+let repo: MemoryRepo;
+
+beforeEach(async () => {
+  repo = new MemoryRepo(seed());
+  await createClub(repo, USER, { name: "FK Zmajevi", displayName: "Amar H.", crestColor: 2 });
+});
+
+describe("ensureDay", () => {
+  it("prepares the day once with eight questions, an opponent and frozen tiers", async () => {
+    const day = await ensureDay(repo, TODAY);
+    expect(day.prepared).toBe(true);
+    expect(new Set(day.questionIds).size).toBe(8);
+    expect(day.opponent.name).toMatch(/^(FK|NK) /);
+    expect(repo.snapshots.get(`${TODAY}:bs`)!.length).toBe(DEMO_QUESTIONS.reduce((n, q) => n + q.answers.length, 0));
+
+    const again = await ensureDay(repo, TODAY);
+    expect(again).toEqual(day);
+  });
+
+  it("uses real statistics in the snapshot once a question has enough answers", async () => {
+    const planet = repo.questions.get("q1")!;
+    planet.totalAnswers = 1000;
+    planet.answers.find((a) => a.canonical === "Uran")!.count = 300; // 30 % → common
+    await ensureDay(repo, TODAY);
+    const uran = repo.snapshots.get(`${TODAY}:bs`)!.find((s) => s.answerId === planet.answers.find((a) => a.canonical === "Uran")!.id)!;
+    expect(uran).toMatchObject({ tier: 1, source: "stats" });
+  });
+});
+
+describe("a full match through the services", () => {
+  it("plays the demo match to 2:0 and awards 3 points", async () => {
+    let view = await startMatch(repo, USER, NOW);
+    let now = NOW;
+    const tiers: number[] = [];
+
+    while (view.status === "in_progress") {
+      expect(view.question).not.toBeNull();
+      const result = await answerQuestion(
+        repo,
+        USER,
+        { position: view.position, answer: inputFor(view.question!.prompt) },
+        now + 5_000,
+      );
+      tiers.push(result.tier);
+      now += 20_000;
+      view = result.match.status === "finished" ? result.match : await nextQuestion(repo, USER, now);
+    }
+
+    expect(view.history).toHaveLength(8);
+    expect(view.goalsFor + view.goalsAgainst).toBeGreaterThan(0);
+    // Same answers as the prototype, so the same tiers, in the day's question order.
+    expect([...tiers].sort()).toEqual([0, 1, 1, 1, 2, 4, 4, 4]);
+    expect(view.result?.points).toBe(view.goalsFor > view.goalsAgainst ? 3 : view.goalsFor === view.goalsAgainst ? 1 : 0);
+  });
+
+  it("recognises typos and tells why an answer was rejected", async () => {
+    const view = await startMatch(repo, USER, NOW);
+    const prompt = view.question!.prompt;
+    const q = DEMO_QUESTIONS.find((x) => x.prompt === prompt)!;
+    const longest = q.answers.map((a) => a.canonical).sort((a, b) => b.length - a.length)[0];
+    const typo = longest.slice(0, -1) + "x"; // one wrong letter at the end
+
+    const result = await answerQuestion(repo, USER, { position: 0, answer: typo }, NOW + 1_000);
+    expect(result.accepted).toBe(true);
+    expect(result.answer).toBe(longest);
+
+    await nextQuestion(repo, USER, NOW + 2_000);
+    const wrong = await answerQuestion(repo, USER, { position: 1, answer: "xyzxyz" }, NOW + 3_000);
+    expect(wrong).toMatchObject({ accepted: false, reason: "no_match", tier: 0, delta: -2, answer: null });
+  });
+});
+
+describe("timer", () => {
+  it("does not send the next question before the player asks for it", async () => {
+    await startMatch(repo, USER, NOW);
+    const result = await answerQuestion(repo, USER, { position: 0, answer: "x" }, NOW + 1_000);
+    expect(result.match.question).toBeNull();
+    expect((await currentMatch(repo, USER, NOW + 60_000)).question).toBeNull();
+
+    const next = await nextQuestion(repo, USER, NOW + 60_000);
+    expect(next.question).toMatchObject({ position: 1, deadline: NOW + 60_000 + 27_000 });
+  });
+
+  it("keeps the same deadline after a refresh", async () => {
+    const first = await startMatch(repo, USER, NOW);
+    const again = await nextQuestion(repo, USER, NOW + 10_000);
+    const refreshed = await currentMatch(repo, USER, NOW + 12_000);
+    expect(again.question!.deadline).toBe(first.question!.deadline);
+    expect(refreshed.question!.deadline).toBe(first.question!.deadline);
+  });
+
+  it("turns a late answer into a timeout", async () => {
+    await startMatch(repo, USER, NOW);
+    const result = await answerQuestion(repo, USER, { position: 0, answer: "Japan" }, NOW + 28_000);
+    expect(result).toMatchObject({ accepted: false, reason: "timeout", tier: 0 });
+  });
+
+  it("records an expired question as a timeout when the player comes back", async () => {
+    await startMatch(repo, USER, NOW);
+    const view = await currentMatch(repo, USER, NOW + 5 * 60_000);
+    expect(view.position).toBe(1);
+    expect(view.history).toEqual([{ tier: 0, goal: null }]);
+    expect(view.question).toBeNull();
+  });
+});
+
+describe("rules and guard rails", () => {
+  it("requires a club", async () => {
+    await expectGameError(startMatch(repo, "no-club", NOW), "no_club");
+  });
+
+  it("allows one match per day", async () => {
+    await startMatch(repo, USER, NOW);
+    await closeAbandoned(repo, [(await repo.getOpenMatch(USER))!], NOW + 60_000, TODAY);
+    await expectGameError(startMatch(repo, USER, NOW + 120_000), "already_played");
+  });
+
+  it("resumes an open match instead of creating a second one", async () => {
+    const a = await startMatch(repo, USER, NOW);
+    const b = await startMatch(repo, USER, NOW + 1_000);
+    expect(b.question!.deadline).toBe(a.question!.deadline);
+    expect(repo.matches.size).toBe(1);
+  });
+
+  it("rejects a second answer to the same question", async () => {
+    await startMatch(repo, USER, NOW);
+    await answerQuestion(repo, USER, { position: 0, answer: "x" }, NOW + 1_000);
+    await expectGameError(answerQuestion(repo, USER, { position: 0, answer: "y" }, NOW + 2_000), "wrong_position");
+  });
+
+  it("rejects an answer before the question was opened", async () => {
+    await startMatch(repo, USER, NOW);
+    await answerQuestion(repo, USER, { position: 0, answer: "x" }, NOW + 1_000);
+    await expectGameError(answerQuestion(repo, USER, { position: 1, answer: "y" }, NOW + 2_000), "question_not_started");
+  });
+
+  it("rejects malformed input", async () => {
+    await startMatch(repo, USER, NOW);
+    await expectGameError(answerQuestion(repo, USER, { position: "0", answer: "x" }, NOW), "invalid_input");
+    await expectGameError(answerQuestion(repo, USER, { position: 0, answer: 5 }, NOW), "invalid_input");
+  });
+
+  it("cuts answers to 60 characters", async () => {
+    await startMatch(repo, USER, NOW);
+    await answerQuestion(repo, USER, { position: 0, answer: "a".repeat(500) }, NOW + 1_000);
+    const match = (await repo.getMatch(USER, TODAY))!;
+    expect(repo.answers.get(match.id)![0].rawInput).toHaveLength(60);
+  });
+
+  it("never sends answers to the browser", async () => {
+    const view = await startMatch(repo, USER, NOW);
+    const json = JSON.stringify(view);
+    for (const q of DEMO_QUESTIONS) {
+      for (const a of q.answers) expect(json.includes(`"${a.canonical}"`)).toBe(false);
+    }
+  });
+});
+
+describe("abandoned matches", () => {
+  it("closes a match from an earlier day when the player starts today's", async () => {
+    await startMatch(repo, USER, NOW);
+    await answerQuestion(repo, USER, { position: 0, answer: "x" }, NOW + 1_000);
+
+    const tomorrow = NOW + 24 * 3600_000;
+    repo.questions.forEach((q) => (q.lastUsedOn = null)); // allow the same questions again in the test
+    const view = await startMatch(repo, USER, tomorrow);
+    expect(view.date).toBe("2026-12-12");
+
+    const yesterday = (await repo.getMatch(USER, TODAY))!;
+    expect(yesterday.status).toBe("finished");
+    expect(repo.answers.get(yesterday.id)).toHaveLength(8);
+  });
+
+  it("leaves a match alone while its question is still running", async () => {
+    await startMatch(repo, USER, NOW);
+    expect(await closeAbandoned(repo, [(await repo.getOpenMatch(USER))!], NOW + 10_000, TODAY)).toBe(0);
+  });
+});
+
+describe("clubs and today", () => {
+  it("validates and keeps club names unique regardless of case", async () => {
+    await expectGameError(createClub(repo, "u2", { name: "fk zmajevi", displayName: "Lejla" }), "name_taken");
+    await expectGameError(createClub(repo, "u3", { name: "x", displayName: "Lejla" }), "invalid_club");
+    await expectGameError(createClub(repo, USER, { name: "FK Novi", displayName: "Amar" }), "club_exists");
+  });
+
+  it("shows today's opponent and the player's match", async () => {
+    const before = await getToday(repo, USER, NOW);
+    expect(before.date).toBe(TODAY);
+    expect(before.club?.name).toBe("FK Zmajevi");
+    expect(before.match).toBeNull();
+
+    await startMatch(repo, USER, NOW);
+    const during = await getToday(repo, USER, NOW + 1_000);
+    expect(during.match?.status).toBe("in_progress");
+
+    const guest = await getToday(repo, null, NOW);
+    expect(guest.opponent).toEqual(before.opponent);
+    expect(guest.match).toBeNull();
+  });
+});
+
+describe("without enough questions", () => {
+  it("reports the day as unavailable instead of crashing", async () => {
+    const empty = new MemoryRepo(seed().slice(0, 5));
+    await expectGameError(getToday(empty, null, NOW), "day_unavailable");
+  });
+});

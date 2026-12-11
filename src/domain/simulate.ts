@@ -7,6 +7,8 @@
 import { DEFAULT_CONFIG, type GameConfig, type Tier } from "./config";
 import { createMatch, matchOutcome, startQuestion, submitAnswer } from "./match";
 
+export { seededRandom } from "./random";
+
 /** Probability of each tier, indexed 0 (wrong) … 4 (very rare). Must sum to 1. */
 export type TierDistribution = [number, number, number, number, number];
 
@@ -22,18 +24,6 @@ export interface SimulationSummary {
   winRate: number;
   drawRate: number;
   lossRate: number;
-}
-
-/** Small deterministic PRNG (mulberry32) so simulations and tests are repeatable. */
-export function seededRandom(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 function pickTier(dist: TierDistribution, random: () => number): Tier {

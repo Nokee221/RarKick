@@ -1,0 +1,123 @@
+/**
+ * Everything the game services need from storage. The Supabase implementation
+ * lives in supabaseRepo.ts; tests use the in-memory one in memoryRepo.ts.
+ */
+
+import type { Goal } from "@/domain/ball";
+import type { GameConfig, Tier } from "@/domain/config";
+import type { QuestionCandidate } from "@/domain/dailySet";
+import type { Opponent } from "@/domain/opponent";
+import type { AnswerTier } from "@/domain/tiers";
+
+export const LOCALE = "bs";
+
+export interface DayInfo {
+  date: string;
+  locale: string;
+  opponent: Opponent;
+  published: boolean;
+  prepared: boolean;
+  /** Ordered by position. */
+  questionIds: string[];
+}
+
+export interface DayQuestion {
+  questionId: string;
+  prompt: string;
+  shortLabel: string;
+  category: string;
+}
+
+export interface SnapshotAnswer {
+  answerId: string;
+  canonical: string;
+  /** Normalized spellings (answer_aliases). */
+  aliases: string[];
+  tier: AnswerTier;
+}
+
+export interface TierInputRow {
+  answerId: string;
+  questionId: string;
+  editorialTier: AnswerTier;
+  answerCount: number;
+  totalAnswers: number;
+}
+
+export interface SnapshotRow {
+  answerId: string;
+  questionId: string;
+  tier: AnswerTier;
+  source: "stats" | "editorial";
+}
+
+export interface Club {
+  userId: string;
+  name: string;
+  displayName: string;
+  crestId: number | null;
+  crestColor: number;
+}
+
+export interface MatchRow {
+  id: string;
+  userId: string;
+  date: string;
+  locale: string;
+  status: "in_progress" | "finished";
+  currentPosition: number;
+  ballPos: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  /** ms since epoch */
+  questionStartedAt: number | null;
+}
+
+export interface AnswerRow {
+  position: number;
+  rawInput: string;
+  normalized: string;
+  answerId: string | null;
+  tier: Tier;
+  delta: number;
+  ballAfter: number;
+  goal: Goal;
+  timedOut: boolean;
+}
+
+export type MatchUpdate = Pick<MatchRow, "status" | "currentPosition" | "ballPos" | "goalsFor" | "goalsAgainst">;
+
+export interface GameRepo {
+  getConfig(): Promise<GameConfig>;
+
+  getDay(date: string, locale: string): Promise<DayInfo | null>;
+  listCandidates(locale: string): Promise<QuestionCandidate[]>;
+  listActiveCrestIds(): Promise<number[]>;
+  getTierInputs(questionIds: string[]): Promise<TierInputRow[]>;
+  /** Atomic; false if the day was already prepared. */
+  prepareDay(input: {
+    date: string;
+    locale: string;
+    opponent: Opponent;
+    source: "manual" | "auto";
+    questionIds: string[];
+    snapshot: SnapshotRow[];
+  }): Promise<boolean>;
+  getDayQuestion(date: string, locale: string, position: number): Promise<DayQuestion>;
+  getSnapshotAnswers(date: string, locale: string, questionId: string): Promise<SnapshotAnswer[]>;
+
+  getClub(userId: string): Promise<Club | null>;
+  /** "name_taken" if another club uses the name (any letter case), "exists" if the user has a club. */
+  createClub(club: Club): Promise<"ok" | "name_taken" | "exists">;
+
+  getMatch(userId: string, date: string): Promise<MatchRow | null>;
+  /** The player's newest match that is still in progress, from any date. */
+  getOpenMatch(userId: string): Promise<MatchRow | null>;
+  /** Creates the match, or returns the existing one for that day. */
+  createMatch(userId: string, date: string, locale: string): Promise<MatchRow>;
+  getMatchAnswers(matchId: string): Promise<AnswerRow[]>;
+  /** Sets the timer only if the match is at `position` and the timer is not running. */
+  startQuestion(matchId: string, position: number, at: number): Promise<void>;
+  /** Atomic; false if the match moved on in the meantime (double submit). */
+  applyAnswers(matchId: string, fromPosition: number, answers: AnswerRow[], match: MatchUpdate): Promise<boolean>;
+}

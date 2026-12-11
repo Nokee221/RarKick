@@ -199,3 +199,113 @@ describe("leaderboard", () => {
     expect(rows).toEqual([]);
   });
 });
+
+describe("game functions", () => {
+  const Q = ["30000000-0000-0000-0000-000000000001", "30000000-0000-0000-0000-000000000002"];
+  const A = ["40000000-0000-0000-0000-000000000001", "40000000-0000-0000-0000-000000000002"];
+  const DAY = "2026-12-05";
+  const opponent = JSON.stringify({ name: "FK Oluja", crest_id: null, color: 3 });
+  const snapshot = JSON.stringify([
+    { answer_id: A[0], question_id: Q[0], tier: 4, source: "editorial" },
+    { answer_id: A[1], question_id: Q[1], tier: 1, source: "stats" },
+  ]);
+  const prepare = (source = "auto") =>
+    db.query<{ ok: boolean }>(
+      `select public.prepare_day($1, 'bs', $2::jsonb, $3, $4::uuid[], $5::jsonb) as ok`,
+      [DAY, opponent, source, `{${Q.join(",")}}`, snapshot],
+    );
+
+  beforeAll(async () => {
+    await db.exec(`
+      insert into public.questions (id, category_id, prompt, short_label, status) values
+        ('${Q[0]}', 2, 'Navedi rimskog cara', 'Rimski car', 'approved'),
+        ('${Q[1]}', 4, 'Navedi planetu', 'Planeta', 'approved');
+      insert into public.answers (id, question_id, canonical, editorial_tier) values
+        ('${A[0]}', '${Q[0]}', 'Galba', 4), ('${A[1]}', '${Q[1]}', 'Mars', 1);
+      -- An unpublished draft for the day: the automatic set must replace it.
+      insert into public.daily_sets (date, opponent_name, opponent_color, source, published)
+        values ('${DAY}', 'Nacrt', 0, 'manual', false);
+    `);
+  });
+
+  it("prepare_day freezes the day once and replaces an unpublished draft", async () => {
+    expect((await prepare()).rows[0].ok).toBe(true);
+    expect((await prepare()).rows[0].ok).toBe(false);
+
+    const set = await db.query<{ opponent_name: string; published: boolean; prepared: boolean }>(
+      `select opponent_name, published, prepared_at is not null as prepared from public.daily_sets where date = '${DAY}'`,
+    );
+    expect(set.rows[0]).toEqual({ opponent_name: "FK Oluja", published: true, prepared: true });
+
+    const questions = await db.query<{ question_id: string }>(
+      `select question_id from public.daily_set_questions where date = '${DAY}' order by position`,
+    );
+    expect(questions.rows.map((r) => r.question_id)).toEqual(Q);
+
+    const snap = await db.query(`select * from public.daily_tier_snapshot where date = '${DAY}'`);
+    expect(snap.rows).toHaveLength(2);
+
+    const used = await db.query<{ last_used_on: string }>(
+      `select last_used_on::text from public.questions where id = '${Q[0]}'`,
+    );
+    expect(used.rows[0].last_used_on).toBe(DAY);
+  });
+
+  it("apply_answers stores an answer only for the current position", async () => {
+    const { rows } = await db.query<{ id: string }>(
+      `insert into public.matches (user_id, date) values ('${U3}', '${DAY}') returning id`,
+    );
+    const matchId = rows[0].id;
+    const answer = (position: number) =>
+      JSON.stringify([
+        { position, raw_input: "Galba", normalized: "galba", answer_id: A[0], tier: 4, delta: 3, ball_after: 0, goal: "for", timed_out: false },
+      ]);
+    const state = JSON.stringify({ status: "in_progress", current_position: 1, ball_pos: 0, goals_for: 1, goals_against: 0 });
+    const apply = (from: number, position: number) =>
+      db.query<{ ok: boolean }>(`select public.apply_answers($1, $2::smallint, $3::jsonb, $4::jsonb) as ok`, [
+        matchId,
+        from,
+        answer(position),
+        state,
+      ]);
+
+    expect((await apply(0, 0)).rows[0].ok).toBe(true);
+    // A double submit for position 0 now fails without writing anything.
+    expect((await apply(0, 0)).rows[0].ok).toBe(false);
+
+    const match = await db.query<{ current_position: number; goals_for: number; status: string }>(
+      `select current_position, goals_for, status from public.matches where id = '${matchId}'`,
+    );
+    expect(match.rows[0]).toEqual({ current_position: 1, goals_for: 1, status: "in_progress" });
+    const answers = await db.query(`select * from public.match_answers where match_id = '${matchId}'`);
+    expect(answers.rows).toHaveLength(1);
+  });
+
+  it("apply_answers finishes a match and stamps finished_at", async () => {
+    const { rows } = await db.query<{ id: string }>(
+      `select id from public.matches where user_id = '${U3}' and date = '${DAY}'`,
+    );
+    const many = JSON.stringify(
+      Array.from({ length: 7 }, (_, i) => ({
+        position: i + 1, raw_input: "", normalized: "", answer_id: null, tier: 0, delta: -2, ball_after: 0, goal: null, timed_out: true,
+      })),
+    );
+    const done = JSON.stringify({ status: "finished", current_position: 8, ball_pos: 0, goals_for: 1, goals_against: 4 });
+    const ok = await db.query<{ ok: boolean }>(
+      `select public.apply_answers($1, 1::smallint, $2::jsonb, $3::jsonb) as ok`,
+      [rows[0].id, many, done],
+    );
+    expect(ok.rows[0].ok).toBe(true);
+    const match = await db.query<{ finished: boolean }>(
+      `select finished_at is not null as finished from public.matches where id = '${rows[0].id}'`,
+    );
+    expect(match.rows[0].finished).toBe(true);
+  });
+
+  it("are callable by the server role only", async () => {
+    const { rows } = await db.query<{ server: boolean; anon: boolean }>(`
+      select has_function_privilege('service_role', 'public.apply_answers(uuid, smallint, jsonb, jsonb)', 'execute') as server,
+             has_function_privilege('anon', 'public.prepare_day(date, text, jsonb, text, uuid[], jsonb)', 'execute') as anon`);
+    expect(rows[0]).toEqual({ server: true, anon: false });
+  });
+});

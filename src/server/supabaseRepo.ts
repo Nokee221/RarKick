@@ -1,0 +1,295 @@
+/** GameRepo backed by Supabase (service role, server only). */
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { DEFAULT_CONFIG, type GameConfig, type Tier } from "@/domain/config";
+import type { AnswerTier } from "@/domain/tiers";
+import type { AnswerRow, Club, DayInfo, GameRepo, MatchRow, TierInputRow } from "./repo";
+
+function check<T>(result: { data: T; error: { message: string } | null }): T {
+  if (result.error) throw new Error(result.error.message);
+  return result.data;
+}
+
+/** Like check, for queries that return a list. */
+function list<T>(result: { data: T[] | null; error: { message: string } | null }): T[] {
+  return check(result) ?? [];
+}
+
+interface MatchDb {
+  id: string;
+  user_id: string;
+  date: string;
+  locale: string;
+  status: "in_progress" | "finished";
+  current_position: number;
+  ball_pos: number;
+  goals_for: number;
+  goals_against: number;
+  question_started_at: string | null;
+}
+
+const MATCH_COLUMNS = "id, user_id, date, locale, status, current_position, ball_pos, goals_for, goals_against, question_started_at";
+
+function toMatch(r: MatchDb): MatchRow {
+  return {
+    id: r.id,
+    userId: r.user_id,
+    date: r.date,
+    locale: r.locale,
+    status: r.status,
+    currentPosition: r.current_position,
+    ballPos: r.ball_pos,
+    goalsFor: r.goals_for,
+    goalsAgainst: r.goals_against,
+    questionStartedAt: r.question_started_at ? Date.parse(r.question_started_at) : null,
+  };
+}
+
+export class SupabaseRepo implements GameRepo {
+  private config: { value: GameConfig; at: number } | null = null;
+
+  constructor(private readonly db: SupabaseClient) {}
+
+  async getConfig(): Promise<GameConfig> {
+    if (this.config && Date.now() - this.config.at < 60_000) return this.config.value;
+    const rows = list(await this.db.from("app_config").select("key, value")) as Array<{ key: string; value: unknown }>;
+    const v = Object.fromEntries(rows.map((r) => [r.key, r.value])) as Record<string, never>;
+    const value: GameConfig = {
+      tierThresholds: v.tier_thresholds ?? DEFAULT_CONFIG.tierThresholds,
+      tierDeltas: v.tier_deltas ?? DEFAULT_CONFIG.tierDeltas,
+      goalDistance: v.goal_distance ?? DEFAULT_CONFIG.goalDistance,
+      questionsPerMatch: v.questions_per_match ?? DEFAULT_CONFIG.questionsPerMatch,
+      answerSeconds: v.answer_seconds ?? DEFAULT_CONFIG.answerSeconds,
+      answerGraceSeconds: v.answer_grace_seconds ?? DEFAULT_CONFIG.answerGraceSeconds,
+      questionRepeatDays: v.question_repeat_days ?? DEFAULT_CONFIG.questionRepeatDays,
+      statsMinAnswers: v.stats_min_answers ?? DEFAULT_CONFIG.statsMinAnswers,
+      answerMaxLength: v.answer_max_length ?? DEFAULT_CONFIG.answerMaxLength,
+      timezone: v.timezone ?? DEFAULT_CONFIG.timezone,
+    };
+    this.config = { value, at: Date.now() };
+    return value;
+  }
+
+  async getDay(date: string, locale: string): Promise<DayInfo | null> {
+    const set = check(
+      await this.db
+        .from("daily_sets")
+        .select("date, locale, opponent_name, opponent_crest_id, opponent_color, published, prepared_at")
+        .eq("date", date)
+        .eq("locale", locale)
+        .maybeSingle(),
+    );
+    if (!set) return null;
+    const questions = list(
+      await this.db.from("daily_set_questions").select("question_id").eq("date", date).eq("locale", locale).order("position"),
+    );
+    return {
+      date: set.date,
+      locale: set.locale,
+      opponent: { name: set.opponent_name, crestId: set.opponent_crest_id, color: set.opponent_color },
+      published: set.published,
+      prepared: set.prepared_at !== null,
+      questionIds: questions.map((q) => q.question_id as string),
+    };
+  }
+
+  async listCandidates(locale: string) {
+    const rows = list(
+      await this.db.from("questions").select("id, category_id, last_used_on").eq("locale", locale).eq("status", "approved"),
+    );
+    return rows.map((r) => ({ id: r.id as string, categoryId: r.category_id as number, lastUsedOn: r.last_used_on as string | null }));
+  }
+
+  async listActiveCrestIds() {
+    const rows = list(await this.db.from("crests").select("id").eq("active", true));
+    return rows.map((r) => r.id as number);
+  }
+
+  async getTierInputs(questionIds: string[]): Promise<TierInputRow[]> {
+    const [answers, stats, totals] = await Promise.all([
+      this.db.from("answers").select("id, question_id, editorial_tier").in("question_id", questionIds).eq("active", true),
+      this.db.from("answer_stats").select("answer_id, count").in("question_id", questionIds),
+      this.db.from("question_totals").select("question_id, total_answers").in("question_id", questionIds),
+    ]);
+    const counts = new Map(list(stats).map((s) => [s.answer_id as string, s.count as number]));
+    const sums = new Map(list(totals).map((t) => [t.question_id as string, t.total_answers as number]));
+    return list(answers).map((a) => ({
+      answerId: a.id as string,
+      questionId: a.question_id as string,
+      editorialTier: a.editorial_tier as AnswerTier,
+      answerCount: counts.get(a.id as string) ?? 0,
+      totalAnswers: sums.get(a.question_id as string) ?? 0,
+    }));
+  }
+
+  async prepareDay(input: Parameters<GameRepo["prepareDay"]>[0]) {
+    return check(
+      await this.db.rpc("prepare_day", {
+        p_date: input.date,
+        p_locale: input.locale,
+        p_opponent: { name: input.opponent.name, crest_id: input.opponent.crestId, color: input.opponent.color },
+        p_source: input.source,
+        p_question_ids: input.questionIds,
+        p_snapshot: input.snapshot.map((s) => ({
+          answer_id: s.answerId,
+          question_id: s.questionId,
+          tier: s.tier,
+          source: s.source,
+        })),
+      }),
+    ) as boolean;
+  }
+
+  async getDayQuestion(date: string, locale: string, position: number) {
+    const row = check(
+      await this.db
+        .from("daily_set_questions")
+        .select("question_id, questions(prompt, short_label, categories(name))")
+        .eq("date", date)
+        .eq("locale", locale)
+        .eq("position", position)
+        .single(),
+    ) as unknown as {
+      question_id: string;
+      questions: { prompt: string; short_label: string; categories: { name: string } };
+    };
+    return {
+      questionId: row.question_id,
+      prompt: row.questions.prompt,
+      shortLabel: row.questions.short_label,
+      category: row.questions.categories.name,
+    };
+  }
+
+  async getSnapshotAnswers(date: string, locale: string, questionId: string) {
+    const snap = list(
+      await this.db
+        .from("daily_tier_snapshot")
+        .select("answer_id, tier")
+        .eq("date", date)
+        .eq("locale", locale)
+        .eq("question_id", questionId),
+    );
+    const ids = snap.map((s) => s.answer_id as string);
+    const [answers, aliases] = await Promise.all([
+      this.db.from("answers").select("id, canonical").in("id", ids),
+      this.db.from("answer_aliases").select("answer_id, normalized").eq("question_id", questionId),
+    ]);
+    const names = new Map(list(answers).map((a) => [a.id as string, a.canonical as string]));
+    const byAnswer = new Map<string, string[]>();
+    for (const a of list(aliases)) {
+      byAnswer.set(a.answer_id as string, [...(byAnswer.get(a.answer_id as string) ?? []), a.normalized as string]);
+    }
+    return snap.map((s) => ({
+      answerId: s.answer_id as string,
+      canonical: names.get(s.answer_id as string)!,
+      aliases: byAnswer.get(s.answer_id as string) ?? [],
+      tier: s.tier as AnswerTier,
+    }));
+  }
+
+  async getClub(userId: string): Promise<Club | null> {
+    const r = check(
+      await this.db.from("clubs").select("user_id, name, display_name, crest_id, crest_color").eq("user_id", userId).maybeSingle(),
+    );
+    return r ? { userId: r.user_id, name: r.name, displayName: r.display_name, crestId: r.crest_id, crestColor: r.crest_color } : null;
+  }
+
+  async createClub(club: Club) {
+    const { error } = await this.db.from("clubs").insert({
+      user_id: club.userId,
+      name: club.name,
+      display_name: club.displayName,
+      crest_id: club.crestId,
+      crest_color: club.crestColor,
+    });
+    if (!error) return "ok" as const;
+    if (error.code === "23505") return error.message.includes("clubs_pkey") ? ("exists" as const) : ("name_taken" as const);
+    throw new Error(error.message);
+  }
+
+  async getMatch(userId: string, date: string) {
+    const r = check(await this.db.from("matches").select(MATCH_COLUMNS).eq("user_id", userId).eq("date", date).maybeSingle());
+    return r ? toMatch(r as MatchDb) : null;
+  }
+
+  async getOpenMatch(userId: string) {
+    const r = check(
+      await this.db
+        .from("matches")
+        .select(MATCH_COLUMNS)
+        .eq("user_id", userId)
+        .eq("status", "in_progress")
+        .order("date", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    );
+    return r ? toMatch(r as MatchDb) : null;
+  }
+
+  async createMatch(userId: string, date: string, locale: string) {
+    const { error } = await this.db.from("matches").insert({ user_id: userId, date, locale });
+    if (error && error.code !== "23505") throw new Error(error.message);
+    return (await this.getMatch(userId, date))!;
+  }
+
+  async getMatchAnswers(matchId: string): Promise<AnswerRow[]> {
+    const rows = list(
+      await this.db
+        .from("match_answers")
+        .select("position, raw_input, normalized, answer_id, tier, delta, ball_after, goal, timed_out")
+        .eq("match_id", matchId)
+        .order("position"),
+    );
+    return rows.map((r) => ({
+      position: r.position,
+      rawInput: r.raw_input,
+      normalized: r.normalized,
+      answerId: r.answer_id,
+      tier: r.tier as Tier,
+      delta: r.delta,
+      ballAfter: r.ball_after,
+      goal: r.goal,
+      timedOut: r.timed_out,
+    }));
+  }
+
+  async startQuestion(matchId: string, position: number, at: number) {
+    check(
+      await this.db
+        .from("matches")
+        .update({ question_started_at: new Date(at).toISOString() })
+        .eq("id", matchId)
+        .eq("status", "in_progress")
+        .eq("current_position", position)
+        .is("question_started_at", null),
+    );
+  }
+
+  async applyAnswers(matchId: string, fromPosition: number, answers: AnswerRow[], match: Parameters<GameRepo["applyAnswers"]>[3]) {
+    return check(
+      await this.db.rpc("apply_answers", {
+        p_match_id: matchId,
+        p_from_position: fromPosition,
+        p_answers: answers.map((a) => ({
+          position: a.position,
+          raw_input: a.rawInput,
+          normalized: a.normalized,
+          answer_id: a.answerId,
+          tier: a.tier,
+          delta: a.delta,
+          ball_after: a.ballAfter,
+          goal: a.goal,
+          timed_out: a.timedOut,
+        })),
+        p_match: {
+          status: match.status,
+          current_position: match.currentPosition,
+          ball_pos: match.ballPos,
+          goals_for: match.goalsFor,
+          goals_against: match.goalsAgainst,
+        },
+      }),
+    ) as boolean;
+  }
+}

@@ -1,0 +1,186 @@
+# Daily Football Quiz – Tehnička arhitektura (Faza 2)
+
+Status: **zaključeno** · Datum: 2026-12-11 · Povezano: [GAME_DESIGN.md](GAME_DESIGN.md)
+
+---
+
+## 1. Stack
+
+| Sloj | Tehnologija |
+|---|---|
+| Frontend + API | Next.js (App Router) + React + TypeScript + Tailwind CSS |
+| Logika igre | Čist TypeScript u `src/domain/`, testiran s Vitestom |
+| Baza | Supabase Postgres |
+| Prijava | Supabase Auth, **samo Google** |
+| Scheduler | Supabase pg_cron (+ pg_net) poziva `/api/cron/daily` |
+| Hosting | Vercel |
+| Verzionisanje | GitHub |
+
+Referenca: dokle.eu koristi Next.js (App Router) s vlastitim API rutama na vlastitom serveru (Caddy) iza Cloudflarea. Mi koristimo Vercel i Supabase jer nema servera za održavanje. Prelazak na vlastiti server kasnije je moguć bez prepisivanja koda.
+
+## 2. Arhitektura
+
+```
+Browser (React UI: samo prikaz)
+   │  fetch
+   ▼
+Next.js na Vercelu
+  ├─ /api/day                GET   današnja utakmica i stanje igrača
+  ├─ /api/match/start        POST  kreira utakmicu, vraća 1. pitanje
+  ├─ /api/match/answer       POST  validira odgovor, vraća rezultat i sljedeće pitanje
+  ├─ /api/match/current      GET   nastavak nakon refresha
+  ├─ /api/report             POST  prijava odbijenog odgovora
+  ├─ /api/leaderboard        GET   ?period=month|all
+  ├─ /api/club               POST  kreiranje kluba
+  ├─ /api/cron/daily         POST  dnevni job (tajni ključ)
+  ├─ /admin/* + /api/admin/* admin ekrani (uloga admin)
+  └─ src/domain/
+       normalize.ts      ćirilica→latinica, mala slova, bez kvačica i interpunkcije
+       matchAnswer.ts    tačno poklapanje → tolerancija na greške (Damerau-Levenshtein)
+       tiers.ts          nivo iz statistike ili urednički
+       ball.ts           pomak, gol, reset
+       match.ts          tok utakmice, timeout, završetak
+       dailySet.ts       automatska rezerva pitanja
+       opponent.ts       dnevni AI protivnik
+       share.ts          tekst za dijeljenje
+   │  service_role (samo na serveru)
+   ▼
+Supabase Postgres (RLS uključen, bez politika za klijenta)
+```
+
+**Pravilo:** domain funkcije ne znaju za bazu ni HTTP. Primaju podatke i vraćaju rezultat, pa su potpuno testabilne.
+
+## 3. Šema baze
+
+### Sadržaj
+| Tabela | Polja | Ograničenja |
+|---|---|---|
+| `categories` | id, slug, name | slug unique |
+| `questions` | id, locale, category_id, prompt, status (`draft`/`approved`/`archived`), last_used_on, created_at | |
+| `answers` | id, question_id, canonical, editorial_tier (1–4), active | |
+| `answer_aliases` | id, answer_id, question_id, normalized | **unique(question_id, normalized)** |
+| `crests` | id, file_path, active | jednobojne siluete |
+
+### Dnevni ciklus
+| Tabela | Polja | Ograničenja |
+|---|---|---|
+| `daily_sets` | date, locale, opponent_name, opponent_crest_id, opponent_color, source (`manual`/`auto`), published | **PK(date, locale)** |
+| `daily_set_questions` | date, locale, position (1–8), question_id | PK(date, locale, position) |
+| `daily_tier_snapshot` | date, locale, answer_id, tier | PK(date, locale, answer_id), zamrznut nakon kreiranja |
+| `answer_stats` | question_id, answer_id, count | PK(question_id, answer_id) |
+| `question_totals` | question_id, total_answers | PK(question_id) |
+| `stats_aggregated_days` | date, locale | sprečava duplu agregaciju |
+
+### Igrači i utakmice
+| Tabela | Polja | Ograničenja |
+|---|---|---|
+| `clubs` | user_id, name, display_name, crest_id, crest_color, created_at | **user_id unique**, **lower(name) unique** |
+| `matches` | id, user_id, date, locale, status (`in_progress`/`finished`), current_position, ball_pos, goals_for, goals_against, question_started_at, started_at, finished_at | **unique(user_id, date)** |
+| `match_answers` | match_id, position, raw_input, normalized, answer_id (null = neprepoznat), tier (0–4), delta, ball_after, goal (`for`/`against`/null), timed_out, answered_at | **PK(match_id, position)** |
+| `answer_reports` | id, match_id, position, user_id, question_id, normalized, status (`pending`/`alias`/`new`/`rejected`), resolved_at | **unique(match_id, position)** |
+| `app_config` | key, value (jsonb) | |
+
+### `app_config` (početne vrijednosti)
+```json
+{
+  "tier_thresholds": { "common": 0.08, "medium": 0.02, "rare": 0.005 },
+  "tier_deltas":     { "4": 3, "3": 2, "2": 1, "1": -1, "0": -2 },
+  "goal_distance": 3,
+  "questions_per_match": 8,
+  "answer_seconds": 25,
+  "answer_grace_seconds": 2,
+  "question_repeat_days": 60,
+  "stats_min_answers": 200,
+  "answer_max_length": 60,
+  "timezone": "Europe/Sarajevo"
+}
+```
+
+## 4. Prepoznavanje odgovora
+
+1. **Normalizacija** (unos i sinonimi): ćirilica → latinica (љ→lj, њ→nj, џ→dž…) → mala slova → č/ć→c, š→s, ž→z, đ→dj, dž→dz → bez interpunkcije → jedan razmak → trim.
+2. **Tačno poklapanje** među `answer_aliases` tog pitanja.
+3. **Tolerancija na greške** (Damerau-Levenshtein), samo ako nema tačnog poklapanja:
+   - do 4 slova: 0 grešaka
+   - 5–8 slova: 1 greška
+   - 9 i više slova: 2 greške
+   - ako je unos jednako blizu dvama različitim odgovorima, ne prihvata se nijedan
+4. **Padeži** se dodaju kao sinonimi (LLM predlaže pri kreiranju pitanja) i preko prijava odbijenih odgovora.
+
+## 5. Nivo rijetkosti
+
+```
+udio = answer_stats.count / question_totals.total_answers   (uključujući netačne)
+ako total_answers >= stats_min_answers → nivo iz udjela
+inače                                  → editorial_tier
+```
+Kad se snapshot kreira za dan, više se ne mijenja.
+
+## 6. Dnevni job
+
+pg_cron svakih 10 min šalje `POST /api/cron/daily` s tajnim ključem. Job je **idempotentan**: kad je dan već pripremljen, ne radi ništa.
+
+1. **Zatvori napuštene utakmice.** Za `in_progress` utakmice kojima je isteklo vrijeme (25 s + 2 s) preostala pitanja postaju timeout i utakmica se završava.
+2. **Agregiraj jučer**, tek kad nema otvorenih jučerašnjih utakmica i kad dan nije u `stats_aggregated_days`.
+3. **Pripremi danas** (datum po Europe/Sarajevo):
+   - Ako nema objavljenog seta, automatska rezerva bira 8 `approved` pitanja iz 8 različitih kategorija s `last_used_on` starijim od 60 dana (`source = 'auto'`).
+   - Kreiraj `daily_tier_snapshot` i ažuriraj `last_used_on`.
+   - Odredi AI protivnika (ime, grb, boja) deterministički iz datuma.
+4. **Rezervni put:** `/api/match/start` poziva istu funkciju za pripremu dana ako dan još nije pripremljen.
+
+Admin ekran upozorava kad su ručni setovi pripremljeni za manje od 3 dana unaprijed.
+
+## 7. Sigurnost
+
+- RLS je uključen na svim tabelama bez politika za `anon`/`authenticated`. Klijent ne pristupa bazi direktno.
+- `service_role` ključ postoji samo u server kodu i varijablama okruženja.
+- Klijent dobija samo trenutno pitanje. Odgovori, sinonimi i nivoi nikad ne odlaze u browser.
+- Tajmer je na serveru: odgovor se prihvata do `question_started_at + 25 s + 2 s`.
+- Ograničenja u bazi: `unique(user_id, date)`, `PK(match_id, position)`, upis samo za `position = current_position` (provjereno u transakciji).
+- Unos: odgovor najviše 60 znakova, filter za psovke za naziv kluba i ime na tabeli.
+- **Admin:** jedna uloga, `app_metadata.role = 'admin'`, dodjeljuje se u Supabase-u i provjerava se u svakoj `/admin` i `/api/admin` ruti.
+- Svjesno van MVP-a: više naloga jedne osobe, guglanje tokom utakmice, napredna zaštita od botova.
+
+## 8. Leaderboard
+
+- SQL pogled nad `matches` gdje je `status = 'finished'`, spojen s `clubs`.
+- Mjesečno: `date` u tekućem mjesecu (Europe/Sarajevo). Ukupno: bez filtera.
+- Kolone: pozicija, grb, naziv kluba, ime na tabeli, O, P, N, I, GR, bodovi.
+- Redoslijed: bodovi → gol-razlika → dati golovi → pobjede. **Potpuno izjednačeni dijele poziciju** (`RANK()`: 1, 2, 3, 3, 5).
+- Prikaz: top 50. Ako igrač nije među njima, ispod liste su njegov red i nekoliko igrača iznad i ispod njega.
+- Svježina: igračev red se uvijek računa svježe, a top 50 se kešira 60 s.
+- Indeks: `matches(date) WHERE status = 'finished'`.
+
+## 9. ComfyUI asset pipeline
+
+```
+Repo
+  design/comfyui/workflows/*.json
+  design/comfyui/prompts.md
+  design/assets.manifest.json
+  public/assets/crests/*.webp
+  public/assets/illustrations/*.webp
+  scripts/export-assets.ts
+
+Lokalno (van repoa), npr. D:\fq-assets\
+  raw/<tip>/<datum>/   review/   approved/
+```
+
+Proces: Z-Image Turbo (fiksni seed) → Qwen Image Edit 2511 (dorada) → uklanjanje pozadine → ručni pregled → `export-assets.ts` (WebP 256/128/64, manifest) → seed u `crests`.
+
+Checklista za pregled:
+- čitljivo na 32 px
+- bez slova i lažnog teksta
+- ne liči na stvarni klub ili brend
+- minimal green stil
+
+**Grbovi:** jednobojne siluete na providnoj pozadini, koje aplikacija boji kroz CSS masku. Igrač bira grb i jednu od 8 boja (paleta se definiše u Fazi 3). Najmanje ~40 grbova za lansiranje.
+
+MVP asseti: grbovi, jedna pozadina, ilustracije za pobjedu, remi i poraz. Promotivni video (Wan 2.2, RIFE/FILM) je van MVP-a.
+
+## 10. Testiranje
+
+- **Unit testovi (Vitest):** sve u `src/domain/`, uključujući normalizaciju, prepoznavanje (tablica primjera), nivoe, kretanje lopte i gol, kraj utakmice i automatsku rezervu.
+- **Simulacija balansa:** skripta koja odigra 100.000 utakmica s trenutnom konfiguracijom.
+- **Integracioni testovi:** API rute nad lokalnim Supabase-om (`supabase start`), npr. „druga utakmica isti dan je odbijena" i „kasni odgovor je timeout".
+- **E2E (Playwright):** jedan prolaz kroz cijeli osnovni ciklus.

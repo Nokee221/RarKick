@@ -1,0 +1,162 @@
+# Daily Football Quiz – Game Design (Faza 1)
+
+Status: **zaključeno** · Datum: 2026-12-11
+
+Osnovni test za svaku funkcionalnost:
+> „Da li ova funkcionalnost poboljšava osnovno iskustvo dnevne utakmice ili leaderboarda?"
+
+---
+
+## 1. Osnovni ciklus
+
+Otvori igru → prijava (Google) → današnja utakmica → 8 pitanja (~3–4 min) → rezultat i bodovi → tabela → izlaz.
+
+- Jedna utakmica dnevno po korisniku.
+- Novi dan počinje u 00:00 po zoni **Europe/Sarajevo**.
+- Propuštena utakmica se ne može naknadno odigrati.
+- Svi igrači istog jezika dobijaju isti set od 8 pitanja tog dana.
+- Jezik: bosanski/hrvatski/srpski (`locale = "bs"`). Arhitektura je spremna za druge jezike, ali ih MVP ne implementira.
+
+## 2. Pitanja
+
+- Pitanja su otvorenog tipa: igrač sam upisuje odgovor.
+- **Svako pitanje mora imati konačnu listu tačnih odgovora** (orijentaciono 5–300).
+  - Loše: „Navedi poznatog glumca".
+  - Dobro: „Navedi glumca koji je glumio Jamesa Bonda".
+- Kategorije: geografija, historija, nauka i tehnologija, filmovi i serije, muzika, hrana i piće, priroda i životinje, sport, opća kultura, poznate ličnosti.
+- Svaki tačan odgovor ima kanonski naziv, listu sinonima (npr. Beč / Vienna / Wien / Беч) i urednički nivo rijetkosti.
+- Pitanja priprema LLM, a admin ih **obavezno provjerava i odobrava** prije objave.
+- Pitanje se može ponoviti najranije nakon **60 dana** (podesivo).
+
+## 3. Validacija odgovora
+
+- Normalizacija: mala slova, uklanjanje dijakritika, ćirilica u latinicu, uklanjanje viška razmaka i interpunkcije.
+- Upoređivanje sa kanonskim nazivom i sinonimima, uz toleranciju na sitne greške u kucanju (prag se definiše u Fazi 2).
+- **Jedan pokušaj po pitanju.** Neprepoznat odgovor računa se kao netačan.
+- Nema automatskog dopunjavanja (autocomplete), jer bi otkrilo odgovore.
+- Validacija i bodovanje rade isključivo na backendu. Nijedan LLM ne učestvuje u realnom vremenu.
+
+## 4. Rijetkost odgovora (4 nivoa)
+
+| Nivo | Udio igrača sa tim odgovorom | Pomak lopte |
+|---|---|---|
+| 🟣 Vrlo rijedak | < 0,5 % ili niko do sada | **+3** |
+| 🔵 Rijedak | 0,5–2 % | **+2** |
+| 🟢 Srednji | 2–8 % | **+1** |
+| ⚪ Čest | ≥ 8 % | **−1** |
+| ❌ Netačno / neprepoznato / isteklo vrijeme | – | **−2** |
+
+Izvor nivoa:
+1. Svaki tačan odgovor dobija **urednički početni nivo** (LLM predlaže, admin potvrđuje).
+2. Kad pitanje skupi dovoljno istorijskih odgovora (početno **≥ 200**, podesivo), nivo se računa iz stvarne statistike.
+3. U 00:00 nivoi se **zamrzavaju u dnevni snapshot**. Današnji odgovori ne mijenjaju današnje nivoe, nego se koriste pri sljedećem pojavljivanju pitanja.
+
+Pragovi procenata, pomaci i udaljenost gola su **konfiguracija**, ne vrijednosti fiksirane u kodu.
+
+## 5. Mehanika utakmice
+
+- Teren ima pozicije od −3 (tvoj gol) do +3 (protivnički gol). Lopta kreće sa centra (0).
+- **Na kretanje lopte utiče samo igračev odgovor.** AI ne odgovara na pitanja.
+- AI protivnik je samo ime i grb, a predstavlja ga stalni „pritisak" ugrađen u tabelu pomaka (Čest −1, Netačno −2).
+- `pozicija += pomak(nivo)`
+  - pozicija ≥ +3 → **gol za igrača**, lopta se vraća na 0
+  - pozicija ≤ −3 → **gol za protivnika**, lopta se vraća na 0
+  - višak pomaka nakon gola se ne prenosi
+- Pozicija lopte prenosi se iz pitanja u pitanje.
+- Nakon 8. pitanja rezultat je konačan.
+
+Simulacija (200.000 utakmica, pretpostavljeni profili igrača; netačan odgovor −2, odluka iz Faze 3):
+
+| Igrač | Golova po utakmici | Pobjeda | Neriješeno | Poraz |
+|---|---|---|---|---|
+| Slab | 1,5 | 12 % | 25 % | 63 % |
+| Prosječan | 1,6 | 57 % | 27 % | 16 % |
+| Dobar | 2,5 | 93 % | 6 % | 1 % |
+
+Ove brojeve treba ponovo provjeriti kad budemo imali stvarne podatke.
+
+## 6. Tok jedne utakmice
+
+1. Početni ekran prikazuje „Tvoj klub vs [dnevni AI klub]" i dugme **Igraj**.
+2. Server kreira utakmicu (0:0, lopta na 0). Od tada se utakmica računa kao započeta.
+3. Za svako od 8 pitanja:
+   1. Server šalje pitanje (kategorija i tekst). Tajmer od **25 s** mjeri server.
+   2. Igrač upisuje jedan odgovor.
+   3. Prikazuje se prepoznati odgovor i njegov nivo, npr. „Butan 🟣 Vrlo rijedak".
+   4. Lopta se animirano pomjeri i eventualno pada gol.
+4. Kraj: konačan rezultat, osvojeni bodovi, nova pozicija na tabeli, dugmad „Prijavi odbijeni odgovor" i „Podijeli rezultat", te odbrojavanje do sljedeće utakmice.
+
+Rubni slučajevi:
+- Refresh ili zatvaranje aplikacije: utakmica se nastavlja tamo gdje je stala, a tajmer na serveru teče dalje. Propuštena pitanja računaju se kao isteklo vrijeme.
+- Ponoć usred utakmice: važe pravila dana u kojem je utakmica započeta.
+- Pitanje se ne šalje klijentu prije nego što dođe na red.
+
+## 7. Bodovanje i leaderboard
+
+- Pobjeda 3, neriješeno 1, poraz 0.
+- Dva taba:
+  - **Mjesečna sezona** (glavni): reset 1. u mjesecu u 00:00 Europe/Sarajevo. Prošle sezone se čuvaju.
+  - **Ukupno**.
+- Kolone: pozicija, klub (grb, naziv i ime na tabeli), odigrano, pobjede, neriješeno, porazi, gol-razlika, bodovi.
+- Redoslijed: bodovi → gol-razlika → dati golovi → broj pobjeda. Potpuno izjednačeni **dijele poziciju** (1, 2, 3, 3, 5).
+- Prikaz: top 50, a ispod liste igračev red i nekoliko igrača iznad i ispod njega.
+- Pozicija igrača je uvijek istaknuta, čak i kad nije među najboljima.
+
+## 8. Klub
+
+- Naziv kluba: 3–24 znaka, jedinstven, filter za psovke.
+- **Ime na tabeli:** unaprijed popunjeno iz Google naloga („Amar H."), igrač ga može promijeniti (2–20 znakova, filter za psovke). Profilna slika se ne koristi.
+- **Grb:** jednobojna ComfyUI silueta koju aplikacija boji. Igrač bira grb i jednu od 8 boja.
+  - Uslov za lansiranje: najmanje ~40 odobrenih grbova (40 × 8 = 320 kombinacija).
+- Dnevni AI protivnik dobija ime, grb i boju iz istog skupa.
+
+## 9. Prijava
+
+- **Samo Google** (Supabase Auth). Kod je pisan tako da se drugi načini prijave mogu dodati kasnije.
+
+## 10. „Prijavi odbijeni odgovor"
+
+- Prikazuje se na ekranu s rezultatom, pored svakog odbijenog odgovora.
+- Prijave se grupišu po normalizovanom odgovoru, sa brojačem.
+- Admin odgovor prihvata kao sinonim ili kao novi tačan odgovor sa nivoom, ili ga odbija.
+- Prihvaćeni odgovor važi **od sljedećeg pojavljivanja pitanja**. Odigrane utakmice se ne mijenjaju.
+
+## 11. „Podijeli rezultat"
+
+```
+⚽ Dnevna utakmica #42
+FK Zmajevi 2:1 FK Ponoć
+🟣🔵⚪❌🟢🟣⚪🔵
+<link>
+```
+
+- Bez konkretnih odgovora, da nema spojlera.
+- Na mobitelu koristi ugrađeni meni za dijeljenje (Web Share API), a na računaru kopira tekst.
+
+## 12. Ekrani
+
+Igrač:
+1. Prijava
+2. Kreiraj klub (naziv i grb), jednokratno
+3. Danas (početni ekran)
+4. Utakmica (pitanje, unos, prikaz odgovora i završni rezultat)
+5. Tabela (Mjesečno / Ukupno)
+- Modal „Kako se igra"
+
+Admin:
+1. Pitanja i odgovori (sinonimi, nivoi, odobravanje)
+2. Dnevni setovi (kalendar, 8 pitanja po danu)
+3. Neprepoznati i prijavljeni odgovori
+4. Statistika odgovora
+
+## 13. Van MVP-a
+
+XP i leveli, nagrade, virtualna valuta, privatne lige, prijatelji, chat, više nivoa težine, igra bez prijave, drugi jezici, push notifikacije, arhiva prošlih utakmica, bonus za brzinu, niz uzastopnih dana, prijava emailom.
+
+## 14. Odluke iz Faze 2 (detalji u [ARCHITECTURE.md](ARCHITECTURE.md))
+
+- Logika igre je u TypeScriptu (`src/domain/`), a ne u bazi.
+- Tolerancija na greške u kucanju je umjerena: 0 / 1 / 2 greške zavisno od dužine odgovora.
+- Ako za dan nema objavljenog seta, sistem sam bira 8 pitanja (automatska rezerva).
+- Postoji samo uloga `admin`.
+- Grbovi su jednobojni, a igrač bira boju.

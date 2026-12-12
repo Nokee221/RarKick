@@ -70,7 +70,7 @@ export interface QuestionListItem {
 export async function listQuestions(status: string | null, search: string | null) {
   let query = db()
     .from("questions")
-    .select("id, prompt, short_label, status, source, last_used_on, category_id, categories(name), answers(count)")
+    .select("id, prompt, short_label, status, source, last_used_on, category_id, categories(name), answers!answers_question_id_fkey(count)")
     .eq("locale", LOCALE)
     .order("created_at", { ascending: false })
     .limit(300);

@@ -107,6 +107,7 @@ Rubni slučajevi:
 - Pobjeda 3, neriješeno 1, poraz 0.
 - Dva taba:
   - **Mjesečna sezona** (glavni): reset 1. u mjesecu u 00:00 Europe/Sarajevo. Prošle sezone se čuvaju.
+    Boduje se **zbir svih utakmica** u mjesecu (odluka iz Faze 4). Kao u pravoj ligi, ko propusti dan, propušta kolo. Pravilo je jednostavno i nagrađuje redovnost.
   - **Ukupno**.
 - Kolone: pozicija, klub (grb, naziv i ime na tabeli), odigrano, pobjede, neriješeno, porazi, gol-razlika, bodovi.
 - Redoslijed: bodovi → gol-razlika → dati golovi → broj pobjeda → **brzina** (odluka iz Faze 4). Potpuno izjednačeni **dijele poziciju** (1, 2, 3, 3, 5).

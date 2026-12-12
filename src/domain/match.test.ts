@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Tier } from "./config";
 import {
   answerDeadline,
+  answerTime,
   createMatch,
   finishAbandoned,
   isQuestionExpired,
@@ -72,6 +73,13 @@ describe("the question timer", () => {
     const started = startQuestion(createMatch(), T0);
     const late = submitAnswer(started, { position: 0, tier: 4, now: T0 + 30_000 });
     expect(late.ok && late.answer).toMatchObject({ tier: 0, timedOut: true, delta: -2 });
+  });
+
+  it("measures answer time for the tie-breaker, capped at 25 s", () => {
+    const started = startQuestion(createMatch(), T0);
+    expect(answerTime(started, T0 + 4_200)).toBe(4_200);
+    expect(answerTime(started, T0 + 26_000)).toBe(25_000);
+    expect(answerTime(createMatch(), T0)).toBe(25_000);
   });
 
   it("clears the timer after an answer so the next question starts fresh", () => {

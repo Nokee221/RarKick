@@ -9,6 +9,7 @@ import type { GameConfig, Tier } from "@/domain/config";
 import { NotEnoughQuestionsError, pickDailyQuestions } from "@/domain/dailySet";
 import {
   answerDeadline,
+  answerTime,
   finishAbandoned,
   isQuestionExpired,
   matchOutcome,
@@ -299,7 +300,18 @@ async function settleExpired(repo: GameRepo, m: Loaded, now: number): Promise<Lo
   if (!result.ok) return m;
   const a = result.answer;
   return persist(repo, m, result.state, [
-    { position: a.position, rawInput: "", normalized: "", answerId: null, tier: 0, delta: a.delta, ballAfter: a.ballAfter, goal: a.goal, timedOut: true },
+    {
+      position: a.position,
+      rawInput: "",
+      normalized: "",
+      answerId: null,
+      tier: 0,
+      delta: a.delta,
+      ballAfter: a.ballAfter,
+      goal: a.goal,
+      timedOut: true,
+      answerMs: m.config.answerSeconds * 1000,
+    },
   ]);
 }
 
@@ -412,6 +424,7 @@ export async function answerQuestion(
       ballAfter: a.ballAfter,
       goal: a.goal,
       timedOut: a.timedOut,
+      answerMs: a.timedOut ? m.config.answerSeconds * 1000 : answerTime(m.state, now, m.config),
     },
   ]);
 
@@ -449,6 +462,7 @@ export async function closeAbandoned(repo: GameRepo, rows: MatchRow[], now: numb
       ballAfter: a.ballAfter,
       goal: a.goal,
       timedOut: true,
+      answerMs: m.config.answerSeconds * 1000,
     }));
     try {
       await persist(repo, m, next, fresh);

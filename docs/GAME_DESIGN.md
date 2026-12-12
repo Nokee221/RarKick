@@ -109,7 +109,9 @@ Rubni slučajevi:
   - **Mjesečna sezona** (glavni): reset 1. u mjesecu u 00:00 Europe/Sarajevo. Prošle sezone se čuvaju.
   - **Ukupno**.
 - Kolone: pozicija, klub (grb, naziv i ime na tabeli), odigrano, pobjede, neriješeno, porazi, gol-razlika, bodovi.
-- Redoslijed: bodovi → gol-razlika → dati golovi → broj pobjeda. Potpuno izjednačeni **dijele poziciju** (1, 2, 3, 3, 5).
+- Redoslijed: bodovi → gol-razlika → dati golovi → broj pobjeda → **brzina** (odluka iz Faze 4). Potpuno izjednačeni **dijele poziciju** (1, 2, 3, 3, 5).
+- **Brzina** je prosječno vrijeme odgovora po pitanju u tom periodu. Isteklo vrijeme i zakašnjeli odgovori računaju se kao punih 25 s. Prosjek po pitanju znači da broj odigranih utakmica ne utiče na brzinu.
+- Brzina nikad ne mijenja utakmicu (loptu, golove ni bodove). Služi samo da razdvoji igrače koji su izjednačeni u svemu ostalom.
 - Prikaz: top 50, a ispod liste igračev red i nekoliko igrača iznad i ispod njega.
 - Pozicija igrača je uvijek istaknuta, čak i kad nije među najboljima.
 
@@ -177,7 +179,7 @@ Admin:
 
 ## 13. Van MVP-a
 
-XP i leveli, nagrade, virtualna valuta, privatne lige, prijatelji, chat, više nivoa težine, igra bez prijave, drugi jezici, push notifikacije, arhiva prošlih utakmica, bonus za brzinu, niz uzastopnih dana, prijava emailom.
+XP i leveli, nagrade, virtualna valuta, privatne lige, prijatelji, chat, više nivoa težine, igra bez prijave, drugi jezici, push notifikacije, arhiva prošlih utakmica, bonus za brzinu unutar utakmice, niz uzastopnih dana, prijava emailom.
 
 ## 14. Odluke iz Faze 2 (detalji u [ARCHITECTURE.md](ARCHITECTURE.md))
 

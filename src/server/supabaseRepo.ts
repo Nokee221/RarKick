@@ -237,7 +237,7 @@ export class SupabaseRepo implements GameRepo {
     const rows = list(
       await this.db
         .from("match_answers")
-        .select("position, raw_input, normalized, answer_id, tier, delta, ball_after, goal, timed_out")
+        .select("position, raw_input, normalized, answer_id, tier, delta, ball_after, goal, timed_out, answer_ms")
         .eq("match_id", matchId)
         .order("position"),
     );
@@ -251,6 +251,7 @@ export class SupabaseRepo implements GameRepo {
       ballAfter: r.ball_after,
       goal: r.goal,
       timedOut: r.timed_out,
+      answerMs: r.answer_ms ?? 25_000,
     }));
   }
 
@@ -281,6 +282,7 @@ export class SupabaseRepo implements GameRepo {
           ball_after: a.ballAfter,
           goal: a.goal,
           timed_out: a.timedOut,
+          answer_ms: a.answerMs,
         })),
         p_match: {
           status: match.status,

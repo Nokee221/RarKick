@@ -104,6 +104,17 @@ describe("a full match through the services", () => {
     expect(lazenby).toMatchObject({ answer: "George Lazenby", shortLabel: "James Bond glumac", tier: 4, delta: 3 });
   });
 
+  it("records how long each answer took, capped at the answer time", async () => {
+    await startMatch(repo, USER, NOW);
+    await answerQuestion(repo, USER, { position: 0, answer: "xyz" }, NOW + 7_400);
+    await nextQuestion(repo, USER, NOW + 10_000);
+    await answerQuestion(repo, USER, { position: 1, answer: "xyz" }, NOW + 10_000 + 26_000); // in the grace period
+    await nextQuestion(repo, USER, NOW + 40_000);
+    await answerQuestion(repo, USER, { position: 2, answer: "xyz" }, NOW + 40_000 + 60_000); // too late
+    const row = (await repo.getOpenMatch(USER))!;
+    expect((await repo.getMatchAnswers(row.id)).map((a) => a.answerMs)).toEqual([7_400, 25_000, 25_000]);
+  });
+
   it("sends no review while the match is running", async () => {
     const view = await startMatch(repo, USER, NOW);
     expect(view.review).toBeNull();

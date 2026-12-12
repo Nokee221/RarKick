@@ -153,7 +153,8 @@ Admin ekran upozorava kad su ručni setovi pripremljeni za manje od 3 dana unapr
 - SQL pogled nad `matches` gdje je `status = 'finished'`, spojen s `clubs`.
 - Mjesečno: `date` u tekućem mjesecu (Europe/Sarajevo). Ukupno: bez filtera.
 - Kolone: pozicija, grb, naziv kluba, ime na tabeli, O, P, N, I, GR, bodovi.
-- Redoslijed: bodovi → gol-razlika → dati golovi → pobjede. **Potpuno izjednačeni dijele poziciju** (`RANK()`: 1, 2, 3, 3, 5).
+- Redoslijed: bodovi → gol-razlika → dati golovi → pobjede → prosječno `match_answers.answer_ms` (manje je bolje). **Potpuno izjednačeni dijele poziciju** (`RANK()`: 1, 2, 3, 3, 5).
+- `answer_ms` (migracija `20261212000500`) je vrijeme od početka pitanja do odgovora, ograničeno na 25 000 ms. Isteklo vrijeme se računa kao 25 000 ms, a stari redovi bez vrijednosti također. Mjeri ga server (`answerTime` u `src/domain/match.ts`).
 - Prikaz: top 50. Ako igrač nije među njima, ispod liste su njegov red i nekoliko igrača iznad i ispod njega.
 - Svježina: igračev red se uvijek računa svježe, a top 50 se kešira 60 s.
 - Indeks: `matches(date) WHERE status = 'finished'`.

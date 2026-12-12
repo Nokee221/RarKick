@@ -184,6 +184,25 @@ describe("leaderboard", () => {
     ]);
   });
 
+  it("puts the faster player first when everything else is equal", async () => {
+    const answers = async (user: string, ms: number) => {
+      const { rows } = await db.query<{ id: string }>(
+        `select id from public.matches where user_id = '${user}' and date = '2026-12-01'`,
+      );
+      await db.exec(`insert into public.match_answers (match_id, position, tier, delta, ball_after, answer_ms)
+                     values ('${rows[0].id}', 0, 0, -2, -2, ${ms}), ('${rows[0].id}', 1, 0, -2, 0, ${ms})`);
+    };
+    await answers(U3, 14_000);
+    await answers(U4, 6_000);
+    const { rows } = await db.query<{ rank: number; user_id: string; avg_answer_ms: number }>(
+      `select rank, user_id, avg_answer_ms from public.leaderboard('2026-12-01', '2026-12-31') where user_id in ('${U3}', '${U4}')`,
+    );
+    expect(rows.map((r) => [Number(r.rank), r.user_id, r.avg_answer_ms])).toEqual([
+      [1, U4, 6000],
+      [2, U3, 14000],
+    ]);
+  });
+
   it("counts every finished match when no period is given", async () => {
     const { rows } = await db.query<{ club_name: string; played: number; points: number }>(
       `select club_name, played, points from public.leaderboard() where club_name = 'NK Vjetrenjača'`,
@@ -258,7 +277,7 @@ describe("game functions", () => {
     const matchId = rows[0].id;
     const answer = (position: number) =>
       JSON.stringify([
-        { position, raw_input: "Galba", normalized: "galba", answer_id: A[0], tier: 4, delta: 3, ball_after: 0, goal: "for", timed_out: false },
+        { position, raw_input: "Galba", normalized: "galba", answer_id: A[0], tier: 4, delta: 3, ball_after: 0, goal: "for", timed_out: false, answer_ms: 7400 },
       ]);
     const state = JSON.stringify({ status: "in_progress", current_position: 1, ball_pos: 0, goals_for: 1, goals_against: 0 });
     const apply = (from: number, position: number) =>
@@ -277,8 +296,9 @@ describe("game functions", () => {
       `select current_position, goals_for, status from public.matches where id = '${matchId}'`,
     );
     expect(match.rows[0]).toEqual({ current_position: 1, goals_for: 1, status: "in_progress" });
-    const answers = await db.query(`select * from public.match_answers where match_id = '${matchId}'`);
+    const answers = await db.query<{ answer_ms: number }>(`select * from public.match_answers where match_id = '${matchId}'`);
     expect(answers.rows).toHaveLength(1);
+    expect(answers.rows[0].answer_ms).toBe(7400);
   });
 
   it("apply_answers finishes a match and stamps finished_at", async () => {

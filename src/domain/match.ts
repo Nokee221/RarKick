@@ -66,6 +66,17 @@ export function answerDeadline(state: MatchState, config: GameConfig = DEFAULT_C
   return state.questionStartedAt + (config.answerSeconds + config.answerGraceSeconds) * 1000;
 }
 
+/**
+ * How long the player took on the running question, in ms, for the leaderboard
+ * tie-breaker. Capped at the visible answer time, so the grace period and
+ * timeouts all count as the full time.
+ */
+export function answerTime(state: MatchState, now: number, config: GameConfig = DEFAULT_CONFIG): number {
+  const full = config.answerSeconds * 1000;
+  if (state.questionStartedAt === null) return full;
+  return Math.min(full, Math.max(0, now - state.questionStartedAt));
+}
+
 export function isQuestionExpired(state: MatchState, now: number, config: GameConfig = DEFAULT_CONFIG): boolean {
   const deadline = answerDeadline(state, config);
   return deadline !== null && now > deadline;

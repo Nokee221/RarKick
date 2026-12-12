@@ -83,6 +83,8 @@ export interface AnswerRow {
   ballAfter: number;
   goal: Goal;
   timedOut: boolean;
+  /** Time taken in ms (full answer time for timeouts); leaderboard tie-breaker. */
+  answerMs: number;
 }
 
 export type MatchUpdate = Pick<MatchRow, "status" | "currentPosition" | "ballPos" | "goalsFor" | "goalsAgainst">;

@@ -141,8 +141,9 @@ Cilj je da nijedan tačan odgovor ne ostane odbijen samo zato što ga nema na li
 6. Ispravke se rade dok se dan ne zatvori (dnevni job nakon ponoći). Poslije toga prihvaćen odgovor samo ostaje na listi za sljedeća pojavljivanja.
 7. Svaka presuda se čuva (ko ili šta je odlučilo i kada), pa admin može promijeniti odluku. I tada vrijedi ista ispravka za sve.
 
+Nivo novog tačnog odgovora (odluka): **AI procjena** koju AI daje uz presudu. Važi cijeli dan za sve igrače, pa jutarnji i večernji igrači dobijaju isto. Prava statistika ga kasnije zamijeni po uobičajenom pravilu (dio 4).
+
 Otvoreno, odlučuje se pri izradi:
-- koji nivo dobija novi tačan odgovor za ispravku istog dana (AI procjena ili udio među današnjim igračima);
 - ostaje li dugme „Prijavi" kad se svi neprepoznati odgovori ionako presuđuju sami.
 
 ## 11. „Podijeli rezultat"

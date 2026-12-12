@@ -10,10 +10,38 @@ import { HowTo } from "./screens/HowTo";
 import { Login } from "./screens/Login";
 import { Match } from "./screens/Match";
 import { Result } from "./screens/Result";
+import { Table } from "./screens/Table";
 import { Today } from "./screens/Today";
 
-type Screen = "loading" | "login" | "club" | "today" | "match" | "result" | "error";
+type Screen = "loading" | "login" | "club" | "today" | "match" | "result" | "table" | "error";
 const SEEN_HOWTO = "du:seen-howto";
+const TITLES = { today: "DANAS", result: "REZULTAT", table: "TABELA" } as const;
+
+function TabBar({ active, onChange }: { active: "today" | "table"; onChange: (s: "today" | "table") => void }) {
+  const tabs = [
+    ["today", "Danas", "M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"],
+    ["table", "Tabela", "M5 5h14M5 10h14M5 15h14M5 20h14"],
+  ] as const;
+  return (
+    <nav className="flex h-16 flex-none border-t border-line bg-surface" aria-label="Glavna navigacija">
+      {tabs.map(([id, label, d]) => (
+        <button
+          key={id}
+          type="button"
+          onClick={() => onChange(id)}
+          aria-current={active === id ? "page" : undefined}
+          className="flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold"
+          style={{ color: active === id ? "#3FBF6E" : "#7E9686" }}
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={d} />
+          </svg>
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
+}
 
 export function Game({ demo }: { demo: boolean }) {
   const [screen, setScreen] = useState<Screen>("loading");
@@ -106,10 +134,10 @@ export function Game({ demo }: { demo: boolean }) {
   const inMatch = screen === "match";
 
   return (
-    <Shell club={club} inMatch={inMatch} onLogout={screen === "today" ? logout : undefined}>
-      {(screen === "today" || screen === "result") && (
+    <Shell club={club} inMatch={inMatch} onLogout={screen === "today" || screen === "table" ? logout : undefined}>
+      {(screen === "today" || screen === "result" || screen === "table") && (
         <div className="flex h-16 flex-none items-center justify-between px-5">
-          <span className="font-display text-[28px] font-bold tracking-[1px]">{screen === "result" ? "REZULTAT" : "DANAS"}</span>
+          <span className="font-display text-[28px] font-bold tracking-[1px]">{TITLES[screen]}</span>
           <button
             type="button"
             onClick={() => setHowto("info")}
@@ -144,16 +172,29 @@ export function Game({ demo }: { demo: boolean }) {
           opponent={today.opponent}
           match={match}
           rules={today.rules}
+          season={today.season}
           busy={busy}
           error={error}
           demo={demo}
           onPlay={play}
           onShowResult={() => setScreen("result")}
+          onShowTable={() => setScreen("table")}
           onDemoReset={demoReset}
         />
       )}
       {screen === "match" && club && match && <Match club={club} match={match} onMatch={onMatch} onFinished={onFinished} />}
       {screen === "result" && club && match && <Result club={club} match={match} onBack={() => setScreen("today")} />}
+      {screen === "table" && today && <Table today={today.date} />}
+
+      {(screen === "today" || screen === "table") && (
+        <TabBar
+          active={screen}
+          onChange={(s) => {
+            if (s === "today" && screen !== "today") void load();
+            setScreen(s);
+          }}
+        />
+      )}
 
       {howto !== "closed" && <HowTo cta={howto === "before-play" ? "Kreni na utakmicu" : "Razumijem"} answerSeconds={today?.rules.answerSeconds ?? 20} onClose={closeHowto} />}
     </Shell>

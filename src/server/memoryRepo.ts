@@ -8,7 +8,7 @@ import { DEFAULT_CONFIG, type GameConfig } from "@/domain/config";
 import type { QuestionCandidate } from "@/domain/dailySet";
 import { normalizeAnswer } from "@/domain/normalize";
 import type { AnswerTier } from "@/domain/tiers";
-import type { AnswerRow, Club, DayInfo, DayQuestion, GameRepo, MatchRow, SnapshotRow, TierInputRow } from "./repo";
+import type { AnswerRow, Club, DayInfo, DayQuestion, GameRepo, LeaderboardRow, MatchRow, SnapshotRow, TierInputRow } from "./repo";
 
 export interface SeedQuestion {
   id: string;
@@ -39,6 +39,44 @@ export class MemoryRepo implements GameRepo {
 
   async getConfig() {
     return this.config;
+  }
+
+  /** Same rules as the SQL function public.leaderboard. */
+  async leaderboard(from: string | null, to: string | null): Promise<LeaderboardRow[]> {
+    const full = this.config.answerSeconds * 1000;
+    const byUser = new Map<string, LeaderboardRow & { times: number[] }>();
+    for (const m of this.matches.values()) {
+      if (m.status !== "finished" || (from && m.date < from) || (to && m.date > to)) continue;
+      const club = this.clubs.get(m.userId);
+      if (!club) continue;
+      const r =
+        byUser.get(m.userId) ??
+        { rank: 0, userId: m.userId, clubName: club.name, displayName: club.displayName, crestId: club.crestId, crestColor: club.crestColor,
+          played: 0, won: 0, drawn: 0, lost: 0, goalsFor: 0, goalsAgainst: 0, goalDiff: 0, points: 0, avgAnswerMs: full, times: [] };
+      r.played++;
+      if (m.goalsFor > m.goalsAgainst) r.won++;
+      else if (m.goalsFor === m.goalsAgainst) r.drawn++;
+      else r.lost++;
+      r.goalsFor += m.goalsFor;
+      r.goalsAgainst += m.goalsAgainst;
+      r.times.push(...(this.answers.get(m.id) ?? []).map((a) => a.answerMs));
+      byUser.set(m.userId, r);
+    }
+    const rows = [...byUser.values()].map(({ times, ...r }) => ({
+      ...r,
+      goalDiff: r.goalsFor - r.goalsAgainst,
+      points: r.won * 3 + r.drawn,
+      avgAnswerMs: times.length ? Math.round(times.reduce((a, b) => a + b, 0) / times.length) : full,
+    }));
+    const key = (r: LeaderboardRow) => [-r.points, -r.goalDiff, -r.goalsFor, -r.won, r.avgAnswerMs];
+    const cmp = (a: LeaderboardRow, b: LeaderboardRow) => {
+      const ka = key(a), kb = key(b);
+      for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i];
+      return 0;
+    };
+    rows.sort((a, b) => cmp(a, b) || a.clubName.localeCompare(b.clubName));
+    rows.forEach((r, i) => (r.rank = i > 0 && cmp(rows[i - 1], r) === 0 ? rows[i - 1].rank : i + 1));
+    return rows;
   }
 
   async getDay(date: string, locale: string) {

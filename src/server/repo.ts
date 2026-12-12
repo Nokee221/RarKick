@@ -87,10 +87,30 @@ export interface AnswerRow {
   answerMs: number;
 }
 
+export interface LeaderboardRow {
+  rank: number;
+  userId: string;
+  clubName: string;
+  displayName: string;
+  crestId: number | null;
+  crestColor: number;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  goalDiff: number;
+  points: number;
+  avgAnswerMs: number;
+}
+
 export type MatchUpdate = Pick<MatchRow, "status" | "currentPosition" | "ballPos" | "goalsFor" | "goalsAgainst">;
 
 export interface GameRepo {
   getConfig(): Promise<GameConfig>;
+  /** Finished matches between the dates (inclusive, null = no limit), ranked. */
+  leaderboard(from: string | null, to: string | null): Promise<LeaderboardRow[]>;
 
   getDay(date: string, locale: string): Promise<DayInfo | null>;
   listCandidates(locale: string): Promise<QuestionCandidate[]>;

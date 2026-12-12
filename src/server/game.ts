@@ -22,7 +22,7 @@ import { normalizeAnswer } from "@/domain/normalize";
 import { CREST_COLORS, pickOpponent, type Opponent } from "@/domain/opponent";
 import { seedFrom, seededRandom } from "@/domain/random";
 import { TIER_LABELS, resolveTier } from "@/domain/tiers";
-import { localDate } from "@/domain/time";
+import { localDate, monthRange } from "@/domain/time";
 import { LOCALE, type AnswerRow, type Club, type DayInfo, type GameRepo, type MatchRow } from "./repo";
 
 export type GameErrorCode =
@@ -340,7 +340,16 @@ export async function getToday(repo: GameRepo, userId: string | null, now: numbe
     match,
     crestIds: await repo.listActiveCrestIds(),
     rules: { questions: config.questionsPerMatch, answerSeconds: config.answerSeconds },
+    season: userId ? await seasonSummary(repo, userId, date) : null,
   };
+}
+
+/** The player's place in this month's table, for the card on "Danas". */
+async function seasonSummary(repo: GameRepo, userId: string, date: string) {
+  const { from, to } = monthRange(date);
+  const rows = await repo.leaderboard(from, to);
+  const me = rows.find((r) => r.userId === userId);
+  return { month: date.slice(0, 7), rank: me?.rank ?? null, points: me?.points ?? 0, played: me?.played ?? 0, totalClubs: rows.length };
 }
 
 /** "Igraj": creates today's match and starts the first question. Resumes an open match. */

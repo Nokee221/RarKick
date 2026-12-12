@@ -4,6 +4,20 @@ const TZ = "Europe/Sarajevo";
 const DAYS = ["Nedjelja", "Ponedjeljak", "Utorak", "Srijeda", "Četvrtak", "Petak", "Subota"];
 const MONTHS_GEN = ["januara", "februara", "marta", "aprila", "maja", "juna", "jula", "augusta", "septembra", "oktobra", "novembra", "decembra"];
 
+const MONTHS = ["Januar", "Februar", "Mart", "April", "Maj", "Juni", "Juli", "August", "Septembar", "Oktobar", "Novembar", "Decembar"];
+
+/** "2026-12-12" → "Decembar" */
+export function monthName(date: string): string {
+  return MONTHS[Number(date.slice(5, 7)) - 1];
+}
+
+/** 1 utakmica, 2–4 utakmice, 5+ utakmica (and 21 utakmica, 22 utakmice…). */
+export function matchesWord(n: number): string {
+  const last = n % 10;
+  const lastTwo = n % 100;
+  return last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? "utakmice" : "utakmica";
+}
+
 /** "2026-12-12" → "SUBOTA, 12. DECEMBRA" */
 export function dateLabel(date: string): string {
   const [y, m, d] = date.split("-").map(Number);

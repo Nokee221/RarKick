@@ -6,8 +6,8 @@ import type { Club } from "@/server/repo";
 import type { Opponent } from "@/domain/opponent";
 import { Crest, ErrorText, PitchLines } from "../parts";
 import { OUTCOME } from "../theme";
-import { dateLabel, untilMidnight } from "../time";
-import { serverNow } from "../api";
+import { dateLabel, matchesWord, monthName, untilMidnight } from "../time";
+import { serverNow, type TodayView } from "../api";
 
 export function Countdown() {
   const [now, setNow] = useState<number | null>(null);
@@ -26,15 +26,17 @@ interface Props {
   opponent: Opponent;
   match: MatchView | null;
   rules: { questions: number; answerSeconds: number };
+  season: TodayView["season"];
   busy: boolean;
   error: string;
   demo: boolean;
   onPlay: () => void;
   onShowResult: () => void;
+  onShowTable: () => void;
   onDemoReset: () => void;
 }
 
-export function Today({ date, club, opponent, match, rules, busy, error, demo, onPlay, onShowResult, onDemoReset }: Props) {
+export function Today({ date, club, opponent, match, rules, season, busy, error, demo, onPlay, onShowResult, onShowTable, onDemoReset }: Props) {
   const finished = match?.status === "finished";
   const inProgress = match?.status === "in_progress";
   const outcome = finished && match.result ? OUTCOME[match.result.outcome] : null;
@@ -91,6 +93,25 @@ export function Today({ date, club, opponent, match, rules, busy, error, demo, o
           )}
         </div>
       </div>
+
+      {season && (
+        <button
+          type="button"
+          onClick={onShowTable}
+          className="flex items-center gap-3.5 rounded-[18px] border border-line bg-surface px-[18px] py-3.5 text-left"
+        >
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="label text-text-3">Sezona · {monthName(date)}</span>
+            <span className="text-[15px] font-semibold">
+              {season.rank ? `${season.rank}. mjesto od ${season.totalClubs}` : "Još nisi na tabeli"}
+            </span>
+            <span className="text-xs text-text-3">
+              {season.played} {matchesWord(season.played)} · {season.points} {season.points === 1 ? "bod" : season.points % 10 >= 2 && season.points % 10 <= 4 && (season.points % 100 < 12 || season.points % 100 > 14) ? "boda" : "bodova"}
+            </span>
+          </div>
+          <span className="text-sm font-semibold text-accent">Tabela →</span>
+        </button>
+      )}
 
       {demo && finished && (
         <div className="flex flex-col gap-2 rounded-[18px] border border-dashed border-line p-4">

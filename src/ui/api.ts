@@ -1,6 +1,7 @@
 /** Browser-side calls to the game API. */
 
 import type { AnswerResultView, MatchView } from "@/server/game";
+import type { LeaderboardView, Period } from "@/server/leaderboard";
 import type { Club } from "@/server/repo";
 import type { Opponent } from "@/domain/opponent";
 
@@ -11,6 +12,7 @@ export interface TodayView {
   match: MatchView | null;
   crestIds: number[];
   rules: { questions: number; answerSeconds: number };
+  season: { month: string; rank: number | null; points: number; played: number; totalClubs: number } | null;
   signedIn: boolean;
   suggestedName: string | null;
 }
@@ -65,6 +67,7 @@ export const api = {
   next: () => call<MatchView>("POST", "/api/match/next"),
   current: () => call<MatchView>("GET", "/api/match/current"),
   answer: (position: number, answer: string) => call<AnswerResultView>("POST", "/api/match/answer", { position, answer }),
+  leaderboard: (period: Period) => call<LeaderboardView>("GET", `/api/leaderboard?period=${period}`),
   demoLogin: () => call<{ ok: true }>("POST", "/api/dev/login"),
   demoReset: () => call<{ ok: true }>("POST", "/api/dev/reset"),
   logout: () => call<{ ok: true }>("POST", "/api/auth/logout"),

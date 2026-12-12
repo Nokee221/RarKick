@@ -3,7 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { DEFAULT_CONFIG, type GameConfig, type Tier } from "@/domain/config";
 import type { AnswerTier } from "@/domain/tiers";
-import type { AnswerRow, Club, DayInfo, GameRepo, MatchRow, TierInputRow } from "./repo";
+import type { AnswerRow, Club, DayInfo, GameRepo, LeaderboardRow, MatchRow, TierInputRow } from "./repo";
 
 function check<T>(result: { data: T; error: { message: string } | null }): T {
   if (result.error) throw new Error(result.error.message);
@@ -185,6 +185,27 @@ export class SupabaseRepo implements GameRepo {
       canonical: names.get(s.answer_id as string)!,
       aliases: byAnswer.get(s.answer_id as string) ?? [],
       tier: s.tier as AnswerTier,
+    }));
+  }
+
+  async leaderboard(from: string | null, to: string | null): Promise<LeaderboardRow[]> {
+    const rows = check(await this.db.rpc("leaderboard", { p_from: from, p_to: to })) as Array<Record<string, unknown>>;
+    return (rows ?? []).map((r) => ({
+      rank: Number(r.rank),
+      userId: String(r.user_id),
+      clubName: String(r.club_name),
+      displayName: String(r.display_name),
+      crestId: r.crest_id === null ? null : Number(r.crest_id),
+      crestColor: Number(r.crest_color),
+      played: Number(r.played),
+      won: Number(r.won),
+      drawn: Number(r.drawn),
+      lost: Number(r.lost),
+      goalsFor: Number(r.goals_for),
+      goalsAgainst: Number(r.goals_against),
+      goalDiff: Number(r.goal_diff),
+      points: Number(r.points),
+      avgAnswerMs: Number(r.avg_answer_ms),
     }));
   }
 

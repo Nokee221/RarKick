@@ -143,6 +143,7 @@ export function Game({ demo }: { demo: boolean }) {
           club={club}
           opponent={today.opponent}
           match={match}
+          rules={today.rules}
           busy={busy}
           error={error}
           demo={demo}
@@ -154,7 +155,7 @@ export function Game({ demo }: { demo: boolean }) {
       {screen === "match" && club && match && <Match club={club} match={match} onMatch={onMatch} onFinished={onFinished} />}
       {screen === "result" && club && match && <Result club={club} match={match} onBack={() => setScreen("today")} />}
 
-      {howto !== "closed" && <HowTo cta={howto === "before-play" ? "Kreni na utakmicu" : "Razumijem"} onClose={closeHowto} />}
+      {howto !== "closed" && <HowTo cta={howto === "before-play" ? "Kreni na utakmicu" : "Razumijem"} answerSeconds={today?.rules.answerSeconds ?? 20} onClose={closeHowto} />}
     </Shell>
   );
 }

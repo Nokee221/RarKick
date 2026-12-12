@@ -3,14 +3,14 @@ import { TIER_DELTAS, TIER_STYLES, signed } from "../theme";
 
 const ORDER: Tier[] = [4, 3, 2, 1, 0];
 
-export function HowTo({ cta, onClose }: { cta: string; onClose: () => void }) {
+export function HowTo({ cta, answerSeconds, onClose }: { cta: string; answerSeconds: number; onClose: () => void }) {
   return (
     <div className="absolute inset-0 z-20 flex flex-col justify-end bg-[rgba(5,12,8,0.72)]" role="dialog" aria-modal="true" aria-labelledby="howto-title">
       <div className="flex flex-col gap-3.5 rounded-t-[26px] border-t border-line bg-surface px-[22px] pt-[26px] pb-7">
         <div className="h-1 w-10 self-center rounded-sm bg-line" aria-hidden="true" />
         <h2 id="howto-title" className="m-0 font-display text-[32px] font-bold tracking-[1px]">KAKO SE IGRA</h2>
         <p className="m-0 text-[15px] leading-[1.55] text-[#C7D3CB]">
-          Osam pitanja, jedan pokušaj i 25 sekundi po pitanju. Bodove ne donosi samo tačan odgovor, nego i koliko je rijedak među ostalim igračima. Što rjeđi odgovor, to bolji potez:
+          Osam pitanja, jedan pokušaj i {answerSeconds} sekundi po pitanju. Bodove ne donosi samo tačan odgovor, nego i koliko je rijedak među ostalim igračima. Što rjeđi odgovor, to bolji potez:
         </p>
         <div className="flex flex-col gap-2">
           {ORDER.map((t) => {

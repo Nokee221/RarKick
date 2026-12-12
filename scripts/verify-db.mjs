@@ -36,7 +36,7 @@ check(
   JSON.stringify(cfg.tier_deltas) === JSON.stringify({ 0: -2, 1: -1, 2: 1, 3: 2, 4: 3 }),
   "pomaci lopte +3/+2/+1/−1/−2",
 );
-check(cfg.goal_distance === 3 && cfg.questions_per_match === 8 && cfg.answer_seconds === 25, "gol na ±3, 8 pitanja, 25 s");
+check(cfg.goal_distance === 3 && cfg.questions_per_match === 8 && cfg.answer_seconds === 20, "gol na ±3, 8 pitanja, 20 s");
 check(cfg.timezone === "Europe/Sarajevo", "vremenska zona Europe/Sarajevo");
 
 const { count: categories } = await server.from("categories").select("*", { count: "exact", head: true });

@@ -10,6 +10,7 @@ export interface TodayView {
   club: Club | null;
   match: MatchView | null;
   crestIds: number[];
+  rules: { questions: number; answerSeconds: number };
   signedIn: boolean;
   suggestedName: string | null;
 }

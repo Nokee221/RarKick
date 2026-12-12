@@ -25,6 +25,7 @@ interface Props {
   club: Club;
   opponent: Opponent;
   match: MatchView | null;
+  rules: { questions: number; answerSeconds: number };
   busy: boolean;
   error: string;
   demo: boolean;
@@ -33,7 +34,7 @@ interface Props {
   onDemoReset: () => void;
 }
 
-export function Today({ date, club, opponent, match, busy, error, demo, onPlay, onShowResult, onDemoReset }: Props) {
+export function Today({ date, club, opponent, match, rules, busy, error, demo, onPlay, onShowResult, onDemoReset }: Props) {
   const finished = match?.status === "finished";
   const inProgress = match?.status === "in_progress";
   const outcome = finished && match.result ? OUTCOME[match.result.outcome] : null;
@@ -58,9 +59,9 @@ export function Today({ date, club, opponent, match, busy, error, demo, onPlay, 
           {!finished && (
             <>
               <div className="flex justify-between text-xs font-semibold tracking-[1px] text-text-2">
-                <span>8 PITANJA</span>
-                <span>25 S PO PITANJU</span>
-                <span>~4 MINUTE</span>
+                <span>{rules.questions} PITANJA</span>
+                <span>{rules.answerSeconds} S PO PITANJU</span>
+                <span>~{Math.round((rules.questions * (rules.answerSeconds + 8)) / 60)} MINUTE</span>
               </div>
               <ErrorText>{error}</ErrorText>
               <button

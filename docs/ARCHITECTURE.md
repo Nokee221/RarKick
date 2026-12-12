@@ -90,7 +90,7 @@ Serverski sloj (`src/server/`): `game.ts` (servisi), `repo.ts` (interfejs prema 
   "tier_deltas":     { "4": 3, "3": 2, "2": 1, "1": -1, "0": -2 },
   "goal_distance": 3,
   "questions_per_match": 8,
-  "answer_seconds": 25,
+  "answer_seconds": 20,
   "answer_grace_seconds": 2,
   "question_repeat_days": 60,
   "stats_min_answers": 200,
@@ -125,7 +125,7 @@ Kad se snapshot kreira za dan, više se ne mijenja.
 
 pg_cron svakih 10 min šalje `POST /api/cron/daily` s tajnim ključem. Job je **idempotentan**: kad je dan već pripremljen, ne radi ništa.
 
-1. **Zatvori napuštene utakmice.** Za `in_progress` utakmice kojima je isteklo vrijeme (25 s + 2 s) preostala pitanja postaju timeout i utakmica se završava.
+1. **Zatvori napuštene utakmice.** Za `in_progress` utakmice kojima je isteklo vrijeme (20 s + 2 s) preostala pitanja postaju timeout i utakmica se završava.
 2. **Agregiraj jučer**, tek kad nema otvorenih jučerašnjih utakmica i kad dan nije u `stats_aggregated_days`.
 3. **Pripremi danas** (datum po Europe/Sarajevo):
    - Ako nema objavljenog seta, automatska rezerva bira 8 `approved` pitanja iz 8 različitih kategorija s `last_used_on` starijim od 60 dana (`source = 'auto'`).
@@ -140,7 +140,7 @@ Admin ekran upozorava kad su ručni setovi pripremljeni za manje od 3 dana unapr
 - RLS je uključen na svim tabelama bez politika za `anon`/`authenticated`. Klijent ne pristupa bazi direktno.
 - `service_role` ključ postoji samo u server kodu i varijablama okruženja.
 - Klijent dobija samo trenutno pitanje. Odgovori, sinonimi i nivoi nikad ne odlaze u browser.
-- Tajmer je na serveru: odgovor se prihvata do `question_started_at + 25 s + 2 s`.
+- Tajmer je na serveru: odgovor se prihvata do `question_started_at + 20 s + 2 s`.
 - Ograničenja u bazi: `unique(user_id, date)`, `PK(match_id, position)`, upis samo za `position = current_position` (provjereno u transakciji).
 - Unos: odgovor najviše 60 znakova, filter za psovke za naziv kluba i ime na tabeli.
 - **Admin:** jedna uloga, `app_metadata.role = 'admin'`, dodjeljuje se u Supabase-u i provjerava se u svakoj `/admin` i `/api/admin` ruti.
@@ -154,7 +154,7 @@ Admin ekran upozorava kad su ručni setovi pripremljeni za manje od 3 dana unapr
 - Mjesečno: `date` u tekućem mjesecu (Europe/Sarajevo). Ukupno: bez filtera.
 - Kolone: pozicija, grb, naziv kluba, ime na tabeli, O, P, N, I, GR, bodovi.
 - Redoslijed: bodovi → gol-razlika → dati golovi → pobjede → prosječno `match_answers.answer_ms` (manje je bolje). **Potpuno izjednačeni dijele poziciju** (`RANK()`: 1, 2, 3, 3, 5).
-- `answer_ms` (migracija `20261212000500`) je vrijeme od početka pitanja do odgovora, ograničeno na 25 000 ms. Isteklo vrijeme se računa kao 25 000 ms, a stari redovi bez vrijednosti također. Mjeri ga server (`answerTime` u `src/domain/match.ts`).
+- `answer_ms` (migracija `20261212000500`) je vrijeme od početka pitanja do odgovora, ograničeno na vrijeme za odgovor (`answer_seconds`, sada 20 s). Isteklo vrijeme se računa kao puno vrijeme, a stari redovi bez vrijednosti također. Mjeri ga server (`answerTime` u `src/domain/match.ts`).
 - Prikaz: top 50. Ako igrač nije među njima, ispod liste su njegov red i nekoliko igrača iznad i ispod njega.
 - Svježina: igračev red se uvijek računa svježe, a top 50 se kešira 60 s.
 - Indeks: `matches(date) WHERE status = 'finished'`.

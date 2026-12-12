@@ -91,7 +91,7 @@ Ove brojeve treba ponovo provjeriti kad budemo imali stvarne podatke.
 1. Početni ekran prikazuje „Tvoj klub vs [dnevni AI klub]" i dugme **Igraj**.
 2. Server kreira utakmicu (0:0, lopta na 0). Od tada se utakmica računa kao započeta.
 3. Za svako od 8 pitanja:
-   1. Server šalje pitanje (kategorija i tekst). Tajmer od **25 s** mjeri server.
+   1. Server šalje pitanje (kategorija i tekst). Tajmer od **20 s** mjeri server (odluka iz Faze 4: skraćeno s 25 s da guglanje tokom pitanja bude teže).
    2. Igrač upisuje jedan odgovor.
    3. Prikazuje se prepoznati odgovor i njegov nivo, npr. „Butan 🟣 Vrlo rijedak".
    4. Lopta se animirano pomjeri i eventualno pada gol.
@@ -110,7 +110,7 @@ Rubni slučajevi:
   - **Ukupno**.
 - Kolone: pozicija, klub (grb, naziv i ime na tabeli), odigrano, pobjede, neriješeno, porazi, gol-razlika, bodovi.
 - Redoslijed: bodovi → gol-razlika → dati golovi → broj pobjeda → **brzina** (odluka iz Faze 4). Potpuno izjednačeni **dijele poziciju** (1, 2, 3, 3, 5).
-- **Brzina** je prosječno vrijeme odgovora po pitanju u tom periodu. Isteklo vrijeme i zakašnjeli odgovori računaju se kao punih 25 s. Prosjek po pitanju znači da broj odigranih utakmica ne utiče na brzinu.
+- **Brzina** je prosječno vrijeme odgovora po pitanju u tom periodu. Isteklo vrijeme i zakašnjeli odgovori računaju se kao puno vrijeme za odgovor (20 s). Prosjek po pitanju znači da broj odigranih utakmica ne utiče na brzinu.
 - Brzina nikad ne mijenja utakmicu (loptu, golove ni bodove). Služi samo da razdvoji igrače koji su izjednačeni u svemu ostalom.
 - Prikaz: top 50, a ispod liste igračev red i nekoliko igrača iznad i ispod njega.
 - Pozicija igrača je uvijek istaknuta, čak i kad nije među najboljima.

@@ -251,7 +251,7 @@ export class SupabaseRepo implements GameRepo {
       ballAfter: r.ball_after,
       goal: r.goal,
       timedOut: r.timed_out,
-      answerMs: r.answer_ms ?? 25_000,
+      answerMs: r.answer_ms ?? DEFAULT_CONFIG.answerSeconds * 1000,
     }));
   }
 

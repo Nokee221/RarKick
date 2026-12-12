@@ -333,7 +333,14 @@ export async function getToday(repo: GameRepo, userId: string | null, now: numbe
     const row = (await repo.getOpenMatch(userId)) ?? (await repo.getMatch(userId, date));
     if (row) match = await view(repo, await settleExpired(repo, await load(repo, row), now));
   }
-  return { date, opponent: day.opponent, club, match, crestIds: await repo.listActiveCrestIds() };
+  return {
+    date,
+    opponent: day.opponent,
+    club,
+    match,
+    crestIds: await repo.listActiveCrestIds(),
+    rules: { questions: config.questionsPerMatch, answerSeconds: config.answerSeconds },
+  };
 }
 
 /** "Igraj": creates today's match and starts the first question. Resumes an open match. */

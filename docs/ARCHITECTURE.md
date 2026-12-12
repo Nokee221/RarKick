@@ -146,7 +146,8 @@ Admin ekran upozorava kad su ručni setovi pripremljeni za manje od 3 dana unapr
 - **Admin:** jedna uloga, `app_metadata.role = 'admin'`, dodjeljuje se u Supabase-u i provjerava se u svakoj `/admin` i `/api/admin` ruti.
 - **Demo prijava** (`/api/dev/login`, `/api/dev/reset`) radi samo kad je `NODE_ENV=development` i postoji `DEMO_EMAIL`; inače 404. Služi za testiranje dok Google prijava nije podešena.
 - `src/proxy.ts` osvježava Supabase sesiju na svakom zahtjevu; ne štiti rute, svaka API ruta sama provjerava korisnika.
-- Svjesno van MVP-a: više naloga jedne osobe, guglanje tokom utakmice, napredna zaštita od botova.
+- **Više naloga jedne osobe je dozvoljeno** (odluka iz Faze 4): igrač se može prijaviti s koliko god želi Google naloga, a sistem to ne pokušava otkriti.
+- Svjesno van MVP-a: napredna zaštita od botova. Guglanje se ublažava tajmerom od 20 s i brzinom kao zadnjim kriterijem na tabeli.
 
 ## 8. Leaderboard
 

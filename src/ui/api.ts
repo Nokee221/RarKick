@@ -34,7 +34,7 @@ export function serverNow(): number {
   return Date.now() + clockOffset;
 }
 
-async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+export async function call<T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<T> {
   const sent = Date.now();
   let res: Response;
   try {

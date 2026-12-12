@@ -135,6 +135,12 @@ pg_cron svakih 10 min šalje `POST /api/cron/daily` s tajnim ključem. Job je **
 
 Admin ekran upozorava kad su ručni setovi pripremljeni za manje od 3 dana unaprijed.
 
+**Admin ekrani (`/admin`, Faza 4):**
+- **Pitanja i odgovori:** lista s pretragom i filterom statusa, novo pitanje (počinje kao nacrt), izmjena, odobravanje i arhiviranje. Odgovori imaju nivo 1–4, sinonime i uključeno/isključeno. Isti zapis ne smije pripadati dvama odgovorima (`spellingConflict`). Pitanje bez aktivnih odgovora ne može biti odobreno.
+- **Dnevni setovi:** narednih 14 dana. Ručni set ima tačno 8 različitih odobrenih pitanja (upozorenje ako nisu iz 8 kategorija) i može biti objavljen ili nacrt. Pripremljen dan je zaključan. Protivnik se bira istom funkcijom kao za automatski set.
+- **Neprepoznati odgovori:** zadnjih 7 dana, po pitanju i normalizovanom tekstu, s brojem igrača (`unrecognized_answers`). Admin bira sinonim, novi tačan odgovor s nivoom, ili netačno. Presuda se upisuje funkcijom `record_verdict` (migracija `20261212000700`), koju će koristiti i AI posao. Novi tačan odgovor odmah ulazi u snapshot već pripremljenih dana od danas, pa važi isto za sve. Ponovni obračun već odigranih utakmica dolazi s AI presudama.
+- Validacija je u `src/domain/admin.ts`, server u `src/server/admin.ts`, rute u `src/app/api/admin/`.
+
 ## 7. Sigurnost
 
 - RLS je uključen na svim tabelama bez politika za `anon`/`authenticated`. Klijent ne pristupa bazi direktno.

@@ -38,6 +38,7 @@ export type GameErrorCode =
   | "invalid_input"
   | "day_unavailable"
   | "conflict"
+  | "forbidden"
   | "not_found";
 
 export class GameError extends Error {

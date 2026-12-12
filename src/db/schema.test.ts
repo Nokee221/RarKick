@@ -329,3 +329,68 @@ describe("game functions", () => {
     expect(rows[0]).toEqual({ server: true, anon: false });
   });
 });
+
+describe("verdicts on unrecognized answers", () => {
+  const Q = ["30000000-0000-0000-0000-000000000001", "30000000-0000-0000-0000-000000000002"];
+  const A0 = "40000000-0000-0000-0000-000000000001";
+  const DAY = "2026-12-05"; // prepared in "game functions": Q[0] at position 0, Q[1] at 1
+  const verdict = (args: { q: string; text: string; verdict: string; answer?: string; canonical?: string; tier?: number }) =>
+    db.query<{ id: string | null }>(
+      `select public.record_verdict($1, $2, $3, $4, $5, $6, $7::smallint, 'admin', null, $8) as id`,
+      [args.q, args.text, args.verdict, args.answer ?? null, args.canonical ?? null, args.canonical?.toLowerCase() ?? null, args.tier ?? null, DAY],
+    );
+  const list = () =>
+    db.query<{ question_id: string; normalized: string; sample: string; players: number }>(
+      `select question_id, normalized, sample, players from public.unrecognized_answers('2026-12-01')`,
+    );
+
+  beforeAll(async () => {
+    for (const user of [U1, U4]) {
+      await db.exec(`
+        with m as (insert into public.matches (user_id, date, status, current_position) values ('${user}', '${DAY}', 'in_progress', 2) returning id)
+        insert into public.match_answers (match_id, position, raw_input, normalized, tier, delta, ball_after, timed_out)
+        select id, 0, '', '', 0, -2, -2, true from m
+        union all select id, 1, 'Jupiter', 'jupiter', 0, -2, 0, false from m;`);
+    }
+  });
+
+  it("lists each unrecognized text once with the number of players, without timeouts", async () => {
+    const { rows } = await list();
+    expect(rows.map((r) => [r.question_id, r.normalized, r.sample, Number(r.players)])).toEqual([[Q[1], "jupiter", "Jupiter", 2]]);
+  });
+
+  it("a new answer goes into the day's snapshot with its tier and leaves the list", async () => {
+    const { rows } = await verdict({ q: Q[1], text: "jupiter", verdict: "new", canonical: "Jupiter", tier: 3 });
+    const id = rows[0].id!;
+    const snap = await db.query<{ tier: number; source: string }>(
+      `select tier, source from public.daily_tier_snapshot where date = '${DAY}' and answer_id = '${id}'`,
+    );
+    expect(snap.rows).toEqual([{ tier: 3, source: "editorial" }]);
+    const alias = await db.query(`select 1 from public.answer_aliases where answer_id = '${id}' and normalized = 'jupiter'`);
+    expect(alias.rows).toHaveLength(1);
+    expect((await list()).rows).toEqual([]);
+  });
+
+  it("changing the verdict to wrong removes the spelling", async () => {
+    await verdict({ q: Q[1], text: "jupiter", verdict: "wrong" });
+    const alias = await db.query(`select 1 from public.answer_aliases where question_id = '${Q[1]}' and normalized = 'jupiter'`);
+    expect(alias.rows).toEqual([]);
+    const v = await db.query<{ verdict: string; answer_id: string | null }>(
+      `select verdict, answer_id from public.answer_verdicts where question_id = '${Q[1]}' and normalized = 'jupiter'`,
+    );
+    expect(v.rows[0]).toEqual({ verdict: "wrong", answer_id: null });
+  });
+
+  it("an alias must point to an answer of the same question", async () => {
+    await expect(verdict({ q: Q[1], text: "galbica", verdict: "alias", answer: A0 })).rejects.toThrow(/does not belong/);
+    const { rows } = await verdict({ q: Q[0], text: "galbica", verdict: "alias", answer: A0 });
+    expect(rows[0].id).toBe(A0);
+  });
+
+  it("are callable by the server role only", async () => {
+    const { rows } = await db.query<{ server: boolean; anon: boolean }>(`
+      select has_function_privilege('service_role', 'public.unrecognized_answers(date)', 'execute') as server,
+             has_function_privilege('anon', 'public.record_verdict(uuid, text, text, uuid, text, text, smallint, text, text, date)', 'execute') as anon`);
+    expect(rows[0]).toEqual({ server: true, anon: false });
+  });
+});

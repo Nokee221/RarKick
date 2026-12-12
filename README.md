@@ -36,6 +36,10 @@ npm run build      # produkcijski build
 
 Demo prijava i reset postoje samo u `npm run dev`. U produkcijskom buildu ih nema (rute vraćaju 404).
 
+## Admin
+
+http://localhost:3000/admin: pitanja i odgovori, dnevni setovi i neprepoznati odgovori. Ulaz ima samo nalog s `app_metadata.role = 'admin'` (dodjeljuje se u Supabase-u). U testnoj bazi tu ulogu ima demo igrač. Nakon dodjele uloge treba se odjaviti i ponovo prijaviti.
+
 ## Struktura
 
 ```

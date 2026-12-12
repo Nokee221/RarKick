@@ -30,6 +30,8 @@ export interface SessionUser {
   id: string;
   /** Name from the sign-in provider, to pre-fill "Ime na tabeli". */
   name: string | null;
+  /** app_metadata.role = 'admin', set in Supabase (users cannot change app_metadata). */
+  admin: boolean;
 }
 
 /** The signed-in user, verified from the session token, or null. */
@@ -39,7 +41,8 @@ export async function currentUser(): Promise<SessionUser | null> {
   if (error || !data?.claims?.sub) return null;
   const meta = (data.claims.user_metadata ?? {}) as Record<string, unknown>;
   const name = typeof meta.full_name === "string" ? meta.full_name : typeof meta.name === "string" ? meta.name : null;
-  return { id: data.claims.sub, name };
+  const app = (data.claims.app_metadata ?? {}) as Record<string, unknown>;
+  return { id: data.claims.sub, name, admin: app.role === "admin" };
 }
 
 export async function currentUserId(): Promise<string | null> {

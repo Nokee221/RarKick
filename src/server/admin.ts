@@ -390,7 +390,8 @@ export async function decide(body: Record<string, unknown>) {
       p_from_date: await today(),
     }),
   );
-  // Matches already played with this text are corrected right away.
-  await rescoreMatches(db(), await repo().getConfig(), addDays(await today(), -1));
+  // Matches already played with this text are corrected right away, for the
+  // days this list shows (closed days excepted).
+  await rescoreMatches(db(), await repo().getConfig(), addDays(await today(), -(UNRECOGNIZED_DAYS - 1)));
   return listUnrecognized();
 }

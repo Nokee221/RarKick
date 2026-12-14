@@ -55,15 +55,16 @@ export interface VerdictRunResult {
 }
 
 /**
- * One pass of the verdict job: unrecognized answers of today and yesterday
+ * One pass of the verdict job: unrecognized answers of the last `days` days
+ * (today and yesterday by default, at most 7)
  * without a verdict go to the model, each decision is recorded for everyone,
  * then matches are corrected. If the model fails, its texts wait for the next run.
  */
-export async function runVerdicts(model: VerdictModel = claudeVerdictModel()): Promise<VerdictRunResult> {
+export async function runVerdicts(model: VerdictModel = claudeVerdictModel(), days = 2): Promise<VerdictRunResult> {
   const db = supabaseAdmin();
   const config = await repo().getConfig();
   const today = localDate(new Date(), config.timezone);
-  const since = addDays(today, -1);
+  const since = addDays(today, -(Math.min(7, Math.max(1, Math.floor(days))) - 1));
 
   const pending = (await rows(db.rpc("unrecognized_answers", { p_since: since }))).filter((r: any) => r.verdict === null);
   const groups = new Map<string, VerdictGroup>();

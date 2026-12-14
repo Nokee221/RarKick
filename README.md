@@ -28,6 +28,20 @@ npm run lint       # ESLint
 npm run build      # produkcijski build
 ```
 
+## Pokretanje na drugom računaru (proba demo igre)
+
+1. Instaliraj [Node.js](https://nodejs.org) 20 ili noviji i [Git](https://git-scm.com).
+2. Preuzmi kod i instaliraj pakete:
+   ```
+   git clone https://github.com/Nokee221/RarKick.git
+   cd RarKick
+   npm install
+   ```
+3. U folder `RarKick` stavi fajl `.env.local` koji ti je vlasnik projekta poslao privatno. Taj fajl nije na GitHubu jer sadrži ključeve. Za probu ne treba `ANTHROPIC_API_KEY`.
+4. `npm run dev`, pa otvori http://localhost:3000 i klikni „Uđi kao demo igrač".
+
+Demo igrač je jedan zajednički nalog: svi koji ga koriste dijele isti klub i istu dnevnu utakmicu. „Resetuj demo dan" briše današnju utakmicu pa se može igrati ponovo.
+
 ## Demo igrač (dok Google prijava ne bude gotova)
 
 1. `npm run db:demo-user` (jednom; upisuje `DEMO_EMAIL` i `DEMO_PASSWORD` u `.env.local`)

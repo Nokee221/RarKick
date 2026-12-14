@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ApiError, api, errorMessage } from "../api";
-import { Crest, ErrorText } from "../parts";
+import { Crest, ErrorText, FIRST_IMAGE_CREST } from "../parts";
 import { CREST_PALETTE, CREST_SHAPES } from "../theme";
 import type { Club } from "@/server/repo";
 
@@ -92,22 +92,22 @@ export function CreateClub({ crestIds, suggestedName, onCreated }: { crestIds: n
       {crestIds.length > 0 && (
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
           <legend className="label mb-2 text-text-2">Grb</legend>
-          <div className="flex gap-2.5">
-            {crestIds.map((id) => (
+          <div className="grid max-h-[296px] grid-cols-5 gap-2 overflow-y-auto pr-1">
+            {crestIds.map((id, i) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setCrestId(id)}
-                aria-label={CREST_SHAPES[(id - 1) % CREST_SHAPES.length][0]}
+                aria-label={id >= FIRST_IMAGE_CREST ? `Grb ${i + 1}` : CREST_SHAPES[(id - 1) % CREST_SHAPES.length][0]}
                 aria-pressed={crestId === id}
-                className="flex h-[66px] w-[66px] items-center justify-center rounded-2xl bg-surface"
+                className="flex aspect-square items-center justify-center rounded-2xl bg-surface"
                 style={{ border: crestId === id ? "2px solid #E7C873" : "1px solid #2C4634" }}
               >
                 <Crest crestId={id} color={color} size={36} />
               </button>
             ))}
           </div>
-          <span className="text-xs text-text-3">Privremeni oblici. Pravi grbovi dolaze uskoro.</span>
+          {crestIds.every((id) => id < FIRST_IMAGE_CREST) && <span className="text-xs text-text-3">Privremeni oblici. Pravi grbovi dolaze uskoro.</span>}
         </fieldset>
       )}
 

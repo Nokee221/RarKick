@@ -2,7 +2,29 @@ import type { ReactNode } from "react";
 import type { Tier } from "@/domain/config";
 import { TIER_STYLES, crestColor, crestShape } from "./theme";
 
+/** Crests from the ComfyUI set have ids from 101 and a mask at /assets/crests/<id>.webp; ids below are placeholders. */
+export const FIRST_IMAGE_CREST = 101;
+
 export function Crest({ crestId, color, size = 44 }: { crestId: number | null; color: number; size?: number }) {
+  if (crestId !== null && crestId >= FIRST_IMAGE_CREST) {
+    const mask = `url(/assets/crests/${crestId}.webp) center / contain no-repeat`;
+    const rim = size < 30 ? 0.75 : 1;
+    // The silhouette is painted in the club colour through the mask; the
+    // wrapper's drop shadows draw a thin gold rim, so dark colours stay visible.
+    return (
+      <span
+        aria-hidden="true"
+        className="inline-block flex-none"
+        style={{
+          width: size,
+          height: (size * 52) / 44,
+          filter: `drop-shadow(${rim}px 0 0 #E7C873) drop-shadow(-${rim}px 0 0 #E7C873) drop-shadow(0 ${rim}px 0 #E7C873) drop-shadow(0 -${rim}px 0 #E7C873)`,
+        }}
+      >
+        <span className="block h-full w-full" style={{ background: crestColor(color), mask, WebkitMask: mask }} />
+      </span>
+    );
+  }
   return (
     <svg width={size} height={(size * 52) / 44} viewBox="0 0 44 52" aria-hidden="true" className="flex-none">
       <path d={crestShape(crestId)} fill={crestColor(color)} stroke="#E7C873" strokeWidth={size < 30 ? 2 : 1.5} />

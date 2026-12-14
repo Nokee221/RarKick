@@ -193,6 +193,8 @@ Checklista za pregled:
 
 **Grbovi:** jednobojne siluete na providnoj pozadini, koje aplikacija boji kroz CSS masku. Igrač bira grb i jednu od 8 boja (paleta se definiše u Fazi 3). Najmanje ~40 grbova za lansiranje.
 
+**Izvedba grbova (Faza 4, odluka: štit s motivom):** `scripts/comfy-crests.mts` pravi kandidate preko ComfyUI API-ja (Z-Image Turbo, 8 koraka, fiksni seed po id-u; promptovi u `design/comfyui/crests-v1.json`) u `D:\fq-assets\raw\crests\<serija>`. `scripts/crest-sheet.mts` pravi maske (crno → neprovidno, WebP 256 px) i pregled s brojevima. Iz serije v1 odobrena su 53 od 64 grba. `scripts/install-crests.mts` ih kopira u `public/assets/crests/<id>.webp` (id od 101), piše `design/assets.manifest.json` i migraciju. Aplikacija boji masku bojom kluba i dodaje tanak zlatni obrub; id-evi ispod 101 su stari privremeni oblici, neaktivni.
+
 MVP asseti: grbovi, jedna pozadina, ilustracije za pobjedu, remi i poraz. Promotivni video (Wan 2.2, RIFE/FILM) je van MVP-a.
 
 ## 10. Testiranje

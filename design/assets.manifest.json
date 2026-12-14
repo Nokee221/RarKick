@@ -1,0 +1,322 @@
+{
+  "crests": [
+    {
+      "id": 101,
+      "file": "crests/101.webp",
+      "source": "01-vuk",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a wolf head in profile cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 102,
+      "file": "crests/102.webp",
+      "source": "02-orao",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a eagle with spread wings cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 103,
+      "file": "crests/103.webp",
+      "source": "03-medvjed",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a standing bear cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 104,
+      "file": "crests/104.webp",
+      "source": "04-ris",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a lynx head with ear tufts cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 105,
+      "file": "crests/105.webp",
+      "source": "05-sokol",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a diving falcon cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 106,
+      "file": "crests/106.webp",
+      "source": "06-jelen",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a stag head with large antlers cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 107,
+      "file": "crests/107.webp",
+      "source": "07-konj",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a rearing horse cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 108,
+      "file": "crests/108.webp",
+      "source": "08-zmaj",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a winged dragon cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 109,
+      "file": "crests/109.webp",
+      "source": "09-lav",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a rampant lion cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 110,
+      "file": "crests/110.webp",
+      "source": "10-lisica",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a fox head cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 111,
+      "file": "crests/111.webp",
+      "source": "12-vepar",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a wild boar cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 112,
+      "file": "crests/112.webp",
+      "source": "14-ovan",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a ram head with curled horns cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 113,
+      "file": "crests/113.webp",
+      "source": "15-labud",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a swan cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 114,
+      "file": "crests/114.webp",
+      "source": "16-pijetao",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a rooster cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 115,
+      "file": "crests/115.webp",
+      "source": "17-zmija",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a coiled snake cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 116,
+      "file": "crests/116.webp",
+      "source": "18-pcela",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a bee cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 117,
+      "file": "crests/117.webp",
+      "source": "19-pastrmka",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a jumping trout fish cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 118,
+      "file": "crests/118.webp",
+      "source": "20-jastreb",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a hawk head cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 119,
+      "file": "crests/119.webp",
+      "source": "21-bizon",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a bison cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 120,
+      "file": "crests/120.webp",
+      "source": "22-divokoza",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a chamois mountain goat cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 121,
+      "file": "crests/121.webp",
+      "source": "23-gavran",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a raven cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 122,
+      "file": "crests/122.webp",
+      "source": "24-caplja",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a heron standing on one leg cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 123,
+      "file": "crests/123.webp",
+      "source": "25-grifon",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a griffin cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 124,
+      "file": "crests/124.webp",
+      "source": "26-glava-konja",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a horse head cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 125,
+      "file": "crests/125.webp",
+      "source": "27-ris-cijeli",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a prowling lynx cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 126,
+      "file": "crests/126.webp",
+      "source": "28-kosuta",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a leaping deer cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 127,
+      "file": "crests/127.webp",
+      "source": "29-hrast",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a oak tree cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 128,
+      "file": "crests/128.webp",
+      "source": "30-bor",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a pine tree cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 129,
+      "file": "crests/129.webp",
+      "source": "31-hrastov-list",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a oak leaf with acorn cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 130,
+      "file": "crests/130.webp",
+      "source": "32-planina",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a three mountain peaks cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 131,
+      "file": "crests/131.webp",
+      "source": "33-sunce",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a rising sun with rays cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 132,
+      "file": "crests/132.webp",
+      "source": "34-munja",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a lightning bolt cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 133,
+      "file": "crests/133.webp",
+      "source": "35-val",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a ocean wave cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 134,
+      "file": "crests/134.webp",
+      "source": "36-rijeka",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a winding river between hills cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 135,
+      "file": "crests/135.webp",
+      "source": "37-klasje",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a wheat ears cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 136,
+      "file": "crests/136.webp",
+      "source": "38-grozd",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a bunch of grapes cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 137,
+      "file": "crests/137.webp",
+      "source": "39-pahulja",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a snowflake cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 138,
+      "file": "crests/138.webp",
+      "source": "40-plamen",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a flame cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 139,
+      "file": "crests/139.webp",
+      "source": "43-macevi",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a two crossed swords cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 140,
+      "file": "crests/140.webp",
+      "source": "44-mac",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a upright sword cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 141,
+      "file": "crests/141.webp",
+      "source": "47-kljuc",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a old key cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 142,
+      "file": "crests/142.webp",
+      "source": "48-cekic",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a crossed hammer and pickaxe cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 143,
+      "file": "crests/143.webp",
+      "source": "50-sjekira",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a axe cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 144,
+      "file": "crests/144.webp",
+      "source": "54-zvono",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a bell cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 145,
+      "file": "crests/145.webp",
+      "source": "55-potkovica",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a horseshoe cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 146,
+      "file": "crests/146.webp",
+      "source": "56-zupcanik",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a gear cog cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 147,
+      "file": "crests/147.webp",
+      "source": "57-lopta",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a classic football cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 148,
+      "file": "crests/148.webp",
+      "source": "58-zvijezda",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a five-pointed star cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 149,
+      "file": "crests/149.webp",
+      "source": "59-baklja",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a torch with flame cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 150,
+      "file": "crests/150.webp",
+      "source": "61-koplje",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a two crossed spears cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 151,
+      "file": "crests/151.webp",
+      "source": "62-fenjer",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a lantern cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 152,
+      "file": "crests/152.webp",
+      "source": "63-toranj-sat",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a clock tower cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    },
+    {
+      "id": 153,
+      "file": "crests/153.webp",
+      "source": "64-kopacke",
+      "prompt": "A flat solid black silhouette of a football club crest: a heraldic shield shape with a football boot cut out as white negative space inside it. Bold simple geometric shapes, vector logo icon, centered, pure white background. No text, no letters, no numbers, no gradients, no shading, high contrast."
+    }
+  ]
+}

@@ -22,7 +22,7 @@ npm run typecheck  # TypeScript provjera
 npm run simulate   # simulacija balansa (100.000 utakmica po profilu igrača)
 npm run db:verify  # provjera baze u oblaku (samo čita)
 npm run db:smoke   # provjera serverskog koda prema bazi (samo čita)
-npm run db:seed-demo # 8 demo pitanja i 4 privremena grba u TESTNU bazu
+npm run db:seed-demo # 8 demo pitanja i 4 privremena grba u TESTNU bazu (pravi grbovi: migracija crests_v1)
 npm run db:demo-user # demo igrač u TESTNOJ bazi (lozinka ide u .env.local)
 npm run lint       # ESLint
 npm run build      # produkcijski build

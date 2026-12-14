@@ -15,10 +15,12 @@ import {
   reviewMessage,
   type QuestionDraft,
 } from "@/domain/aiQuestion";
+import { AUDIT_SCHEMA, AUDIT_SYSTEM_PROMPT, analyzeAudit, applyAuditToDraft, auditMessage, type AuditQuestion } from "@/domain/audit";
+import { MIN_ANSWERS } from "@/domain/aiQuestion";
 import { addDays, localDate } from "@/domain/time";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { insertAnswer } from "./admin";
-import { askJson } from "./claude";
+import { AI_MODEL, askJson } from "./claude";
 import { repo } from "./http";
 
 /** Each category should have this many approved questions ready to use. */
@@ -29,6 +31,8 @@ const PARALLEL = 4;
 export interface QuestionModel {
   generate(category: string, existingPrompts: string[]): Promise<unknown>;
   review(question: QuestionDraft): Promise<unknown>;
+  /** Shares, simulated players, missing answers and look-alikes (src/domain/audit.ts). */
+  audit(question: AuditQuestion): Promise<unknown>;
 }
 
 export function claudeQuestionModel(client = new Anthropic()) {
@@ -42,12 +46,13 @@ export function claudeQuestionModel(client = new Anthropic()) {
   const model: QuestionModel = {
     generate: (category, existing) => ask(GENERATE_SYSTEM_PROMPT, generateMessage(category, existing), GENERATE_SCHEMA, "medium"),
     review: (question) => ask(REVIEW_SYSTEM_PROMPT, reviewMessage(question), REVIEW_SCHEMA, "high"),
+    audit: (question) => ask(AUDIT_SYSTEM_PROMPT, auditMessage(question), AUDIT_SCHEMA, "high"),
   };
   return { model, tokens };
 }
 
 export interface QuestionRunResult {
-  created: Array<{ category: string; prompt: string; answers: number }>;
+  created: Array<{ category: string; prompt: string; answers: number; blocked: number }>;
   rejected: Array<{ category: string; reason: string }>;
   failed: number;
 }
@@ -91,9 +96,14 @@ export async function runQuestions(model: QuestionModel, max: number): Promise<Q
         result.rejected.push({ category: category.name, reason: reviewed.reason });
         return;
       }
-      await save(db, reviewed.question);
-      questions.push({ category_id: category.id, status: "approved", last_used_on: null, prompt: reviewed.question.prompt });
-      result.created.push({ category: category.name, prompt: reviewed.question.prompt, answers: reviewed.question.answers.length });
+      const audited = await audit(model, reviewed.question, category.name);
+      if (!audited.ok) {
+        result.rejected.push({ category: category.name, reason: audited.reason });
+        return;
+      }
+      await save(db, audited.question, audited.blocked);
+      questions.push({ category_id: category.id, status: "approved", last_used_on: null, prompt: audited.question.prompt });
+      result.created.push({ category: category.name, prompt: audited.question.prompt, answers: audited.question.answers.length, blocked: audited.blocked.length });
     } catch (e) {
       console.error("question job failed", e instanceof Error ? e.message : e);
       result.failed++;
@@ -105,8 +115,25 @@ export async function runQuestions(model: QuestionModel, max: number): Promise<Q
   return result;
 }
 
+/**
+ * Third check, the same as scripts/audit-questions.mts: tiers from estimated
+ * shares, aliases and missing answers added, wrong look-alikes to block.
+ */
+async function audit(
+  model: QuestionModel,
+  q: QuestionDraft,
+  category: string,
+): Promise<{ ok: true; question: QuestionDraft; blocked: string[] } | { ok: false; reason: string }> {
+  const aq: AuditQuestion = { id: "", category, prompt: q.prompt, answers: q.answers.map((a, i) => ({ id: String(i), ...a })) };
+  const findings = analyzeAudit(aq, await model.audit(aq));
+  if (!findings) return { ok: false, reason: "Provjera nivoa nije uspjela." };
+  const r = applyAuditToDraft(q.answers, findings, (a) => a);
+  if (r.answers.length < MIN_ANSWERS) return { ok: false, reason: `Poslije provjere ostalo premalo odgovora (${r.answers.length}).` };
+  return { ok: true, question: { ...q, answers: r.answers }, blocked: r.blocked };
+}
+
 /** Saved as a draft first and approved last, so a failure halfway leaves only a draft for the admin. */
-async function save(db: ReturnType<typeof supabaseAdmin>, q: QuestionDraft) {
+async function save(db: ReturnType<typeof supabaseAdmin>, q: QuestionDraft, blocked: string[]) {
   const row = (await rows(
     db.from("questions")
       .insert({ locale: LOCALE, category_id: q.categoryId, prompt: q.prompt, short_label: q.shortLabel, status: "draft", source: "ai" })
@@ -114,6 +141,12 @@ async function save(db: ReturnType<typeof supabaseAdmin>, q: QuestionDraft) {
       .single(),
   )) as { id: string };
   for (const a of q.answers) await insertAnswer(row.id, a);
+  // Look-alike wrong words never pass as a typo (src/domain/matchAnswer.ts).
+  if (blocked.length) {
+    await rows(
+      db.from("answer_verdicts").insert(blocked.map((normalized) => ({ question_id: row.id, normalized, verdict: "wrong", decided_by: "ai", model: AI_MODEL }))),
+    );
+  }
   await rows(db.from("questions").update({ status: "approved" }).eq("id", row.id));
 }
 

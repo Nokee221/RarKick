@@ -178,3 +178,67 @@ export function analyzeAudit(q: AuditQuestion, reply: unknown, config: GameConfi
 
   return { questionId: q.id, codeIssues: codeIssues(q), tierChanges, misses, falseHits, decoys, missing, wrong, sharesSum: Math.round(sharesSum * 10) / 10 };
 }
+
+/**
+ * A case form of a correct answer ("Tiberija" for Tiberije) looks like a
+ * decoy but must stay accepted: same start, only the ending differs.
+ */
+export function looksLikeCaseForm(text: string, spelling: string): boolean {
+  const a = normalizeAnswer(text);
+  const b = normalizeAnswer(spelling);
+  if (Math.abs(a.length - b.length) > 2) return false;
+  let common = 0;
+  while (common < Math.min(a.length, b.length) && a[common] === b[common]) common++;
+  return common >= 4 && common >= Math.max(a.length, b.length) - 2;
+}
+
+export interface AuditedDraft<A extends { canonical: string; aliases: string[]; tier: AnswerTier }> {
+  answers: A[];
+  /** Normalized wrong texts to store as 'wrong' verdicts once the question is saved. */
+  blocked: string[];
+}
+
+/**
+ * Applies an audit to a new question before it is saved (nightly job): tiers
+ * from the estimated shares, answers called wrong dropped, aliases for
+ * unrecognized correct inputs, missing answers added, wrong look-alikes blocked.
+ * Anything that would make two answers share a spelling is skipped.
+ */
+export function applyAuditToDraft<A extends { canonical: string; aliases: string[]; tier: AnswerTier }>(
+  answers: A[],
+  f: AuditFindings,
+  make: (a: { canonical: string; aliases: string[]; tier: AnswerTier }) => A,
+): AuditedDraft<A> {
+  const wrong = new Set(f.wrong.map((w) => w.canonical));
+  const tiers = new Map(f.tierChanges.map((c) => [c.canonical, c.to]));
+  const out = answers.filter((a) => !wrong.has(a.canonical)).map((a) => ({ ...a, aliases: [...a.aliases], tier: tiers.get(a.canonical) ?? a.tier }));
+
+  const defs = () => out.map((a, i) => ({ id: String(i), canonical: a.canonical, aliases: a.aliases, editorialTier: a.tier }));
+  const taken = () => new Set(out.flatMap((a) => [a.canonical, ...a.aliases].map(normalizeAnswer)));
+
+  for (const m of f.misses) {
+    const target = out.find((a) => a.canonical === m.expected);
+    const s = normalizeAnswer(m.text);
+    if (!target || !s || taken().has(s)) continue;
+    target.aliases.push(s);
+    if (spellingConflict(defs())) target.aliases.pop();
+  }
+
+  for (const raw of f.missing) {
+    const canonical = raw.canonical.replace(/\s*\(\d{4}\)$/, "").trim();
+    if (!canonical || canonical.includes("(") || taken().has(normalizeAnswer(canonical))) continue;
+    const used = taken();
+    out.push(make({ canonical, aliases: raw.aliases.filter((s) => !used.has(normalizeAnswer(s))), tier: raw.tier }));
+    if (spellingConflict(defs())) out.pop();
+  }
+
+  const blocked = new Set<string>();
+  for (const x of [...f.falseHits, ...f.decoys]) {
+    const s = normalizeAnswer(x.text);
+    const owner = out.find((a) => a.canonical === x.got);
+    if (!s || taken().has(s)) continue;
+    if (owner && [owner.canonical, ...owner.aliases].some((sp) => looksLikeCaseForm(s, sp))) continue;
+    blocked.add(s);
+  }
+  return { answers: out, blocked: [...blocked] };
+}

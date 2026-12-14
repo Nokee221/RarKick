@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyzeAudit, auditMessage, codeIssues, type AuditQuestion } from "./audit";
+import { analyzeAudit, applyAuditToDraft, auditMessage, codeIssues, looksLikeCaseForm, type AuditQuestion } from "./audit";
 
 const q: AuditQuestion = {
   id: "q1",
@@ -58,5 +58,45 @@ describe("question audit", () => {
   it("rejects an invalid reply", () => {
     expect(analyzeAudit(q, null)).toBeNull();
     expect(analyzeAudit(q, { shares: [] })).toBeNull();
+  });
+});
+
+describe("audit of a new question", () => {
+  const draft = [
+    { canonical: "Drina", aliases: [], tier: 4 as const },
+    { canonical: "Neretva", aliases: [], tier: 4 as const },
+    { canonical: "Tiberije", aliases: [], tier: 3 as const },
+    { canonical: "Maslina", aliases: [], tier: 3 as const },
+    { canonical: "Dunav", aliases: [], tier: 2 as const },
+  ];
+  const findings = {
+    questionId: "",
+    codeIssues: [],
+    tierChanges: [{ canonical: "Drina", from: 4 as const, to: 1 as const, percent: 30 }],
+    misses: [{ text: "Neretav x", expected: "Neretva", got: null }],
+    falseHits: [{ text: "malina", got: "Maslina" }],
+    decoys: [{ text: "Tiberija", got: "Tiberije" }, { text: "Drima", got: "Drina" }],
+    missing: [{ canonical: "Una", aliases: ["una"], percent: 9, tier: 1 as const }, { canonical: "Hamlet (1948)", aliases: [], percent: 0.1, tier: 4 as const }],
+    wrong: [{ canonical: "Dunav", why: "ne teče kroz BiH" }],
+    sharesSum: 0,
+  };
+
+  it("sets tiers, drops wrong answers, adds aliases and missing answers", () => {
+    const r = applyAuditToDraft(draft, findings, (a) => a);
+    expect(r.answers.find((a) => a.canonical === "Drina")!.tier).toBe(1);
+    expect(r.answers.some((a) => a.canonical === "Dunav")).toBe(false);
+    expect(r.answers.find((a) => a.canonical === "Neretva")!.aliases).toEqual(["neretav x"]);
+    expect(r.answers.map((a) => a.canonical)).toEqual(expect.arrayContaining(["Una", "Hamlet"]));
+  });
+
+  it("blocks wrong look-alikes but never a case form of an answer", () => {
+    const r = applyAuditToDraft(draft, findings, (a) => a);
+    expect(r.blocked.sort()).toEqual(["drima", "malina"]);
+  });
+
+  it("recognizes case forms", () => {
+    expect(looksLikeCaseForm("Tiberija", "Tiberije")).toBe(true);
+    expect(looksLikeCaseForm("Komoda", "Komod")).toBe(true);
+    expect(looksLikeCaseForm("malina", "maslina")).toBe(false);
   });
 });

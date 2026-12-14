@@ -56,7 +56,9 @@ Izvor nivoa:
 
 Pragovi procenata, pomaci i udaljenost gola su **konfiguracija**, ne vrijednosti fiksirane u kodu.
 
-### Kalibracija prije lansiranja (odluka iz Faze 4)
+### Kalibracija prije lansiranja (odluka iz Faze 4, kasnije OTKAZANA)
+
+> **Otkazano (Faza 4):** anketa se ne pravi. Nivoi na startu dolaze iz AI procjene uz pitanje, a stvarna statistika ih zamjenjuje po pravilu iz dijela 4, kad pitanje skupi dovoljno odgovora iz utakmica. Prag `stats_min_answers` ostaje 200 dok se ne odluči drugačije. Prijedlog ispod ostaje samo kao zapis.
 
 Urednička procjena je samo pretpostavka, a pitanje se ponavlja tek nakon 60 dana. Zato bi uz malo igrača većina pitanja prvih mjeseci radila bez prave statistike. Da nivoi od prvog dana dolaze od stvarnih ljudi iz regije:
 

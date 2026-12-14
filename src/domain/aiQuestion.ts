@@ -71,7 +71,7 @@ export function generateMessage(category: string, existingPrompts: string[]): st
   const existing = existingPrompts.length ? existingPrompts.map((p) => `- ${p}`).join("\n") : "(none)";
   return `Category: ${category}
 
-Existing questions in this category (do not repeat them or ask nearly the same thing):
+Existing questions in all categories (do not repeat any of them or ask nearly the same thing, even in other words):
 ${existing}
 
 Write one new question.`;
@@ -159,4 +159,15 @@ export function categoriesToFill(
     }))
     .filter((c) => c.stock < target)
     .sort((a, b) => a.stock - b.stock || a.id - b.id);
+}
+
+/** Splits a queue into batches of at most `size` run together, keeping the order; a batch never holds one category twice. */
+export function batches<T extends { id: number }>(queue: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (const item of queue) {
+    const last = out[out.length - 1];
+    if (last && last.length < size && !last.some((x) => x.id === item.id)) last.push(item);
+    else out.push([item]);
+  }
+  return out;
 }

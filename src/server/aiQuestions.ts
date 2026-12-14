@@ -4,6 +4,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import {
   applyReview,
+  batches,
   categoriesToFill,
   checkGenerated,
   GENERATE_SCHEMA,
@@ -23,6 +24,7 @@ import { repo } from "./http";
 /** Each category should have this many approved questions ready to use. */
 export const STOCK_TARGET = 7;
 const LOCALE = "bs";
+const PARALLEL = 4;
 
 export interface QuestionModel {
   generate(category: string, existingPrompts: string[]): Promise<unknown>;
@@ -73,20 +75,21 @@ export async function runQuestions(model: QuestionModel, max: number): Promise<Q
 
   const result: QuestionRunResult = { created: [], rejected: [], failed: 0 };
   // Round robin over the categories that need questions.
-  const queue = [];
+  const queue: typeof toFill = [];
   for (let round = 0; queue.length < max && toFill.some((c) => c.stock + round < STOCK_TARGET); round++) {
     for (const c of toFill) if (c.stock + round < STOCK_TARGET && queue.length < max) queue.push(c);
   }
 
-  const prompts = (id: number) => questions.filter((q: any) => q.category_id === id).map((q: any) => q.prompt as string);
-  for (const category of queue) {
-    const existing = prompts(category.id);
+  // Every existing question, of any category, so the model does not ask the same thing in another category.
+  const prompts = () => questions.map((q: any) => q.prompt as string);
+  const makeOne = async (category: (typeof queue)[number]) => {
+    const existing = prompts();
     try {
       const checked = checkGenerated(await model.generate(category.name, existing), category.id, existing);
       const reviewed = checked.ok ? applyReview(checked.question, await model.review(checked.question)) : checked;
       if (!reviewed.ok) {
         result.rejected.push({ category: category.name, reason: reviewed.reason });
-        continue;
+        return;
       }
       await save(db, reviewed.question);
       questions.push({ category_id: category.id, status: "approved", last_used_on: null, prompt: reviewed.question.prompt });
@@ -95,7 +98,10 @@ export async function runQuestions(model: QuestionModel, max: number): Promise<Q
       console.error("question job failed", e instanceof Error ? e.message : e);
       result.failed++;
     }
-  }
+  };
+  // A few at a time, never two of one category together, so a nightly run
+  // stays within the route's time limit and sees the questions made before.
+  for (const batch of batches(queue, PARALLEL)) await Promise.all(batch.map(makeOne));
   return result;
 }
 

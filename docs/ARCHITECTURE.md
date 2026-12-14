@@ -209,6 +209,7 @@ AI nikad ne radi unutar zahtjeva igrača. Sve se dešava u pozadinskim poslovima
 - AI vraća strukturiran JSON: pitanje, kategorija, kratki naziv, odgovori (kanonski naziv, sinonimi, nivo).
 - Drugi AI prolaz provjerava listu. Automatske provjere u kodu odbacuju pitanja s premalo odgovora, duplikate i sinonime koji se poklapaju između dva odgovora (`buildAnswerIndex` već baca grešku).
 - Pitanje koje prođe dobija `status = 'approved'`, `source = 'ai'`. Admin ga može izmijeniti ili arhivirati.
+- Izvedba: `POST /api/cron/questions` (`CRON_SECRET`), zadano 8 pitanja po pozivu (`?max=` do 20). Kategorije s manje od 7 upotrebljivih odobrenih pitanja dobijaju pitanja redom, najpraznije prvo; po 4 istovremeno, uvijek iz različitih kategorija, da poziv stane u 5 minuta. Kod (`src/domain/aiQuestion.ts`) traži bar 15 tačnih odgovora, odbacuje duplikate pitanja i sinonime koje dijele dva odgovora; drugi prolaz (effort `high`) izbacuje netačne odgovore ili odbija pitanje. Pitanje se upisuje kao nacrt i odobrava tek na kraju.
 
 **Presude (svakih ~10 min):**
 - Nova tabela `answer_verdicts`: `question_id`, `normalized` (unique zajedno), `verdict` (`alias` / `new` / `wrong` / `unsure`), `answer_id`, `tier`, `decided_by` (`ai` / `admin`), `model`, `decided_at`.

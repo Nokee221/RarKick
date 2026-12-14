@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyReview, categoriesToFill, checkGenerated, MIN_ANSWERS } from "./aiQuestion";
+import { applyReview, batches, categoriesToFill, checkGenerated, MIN_ANSWERS } from "./aiQuestion";
 
 const answers = (n: number) =>
   Array.from({ length: n }, (_, i) => ({ canonical: `Odgovor ${i + 1}`, aliases: [`odg${i + 1}`], tier: (i % 4) + 1 }));
@@ -69,5 +69,12 @@ describe("categoriesToFill", () => {
       { id: 2, name: "B", stock: 0 },
       { id: 1, name: "A", stock: 1 },
     ]);
+  });
+});
+
+describe("batches", () => {
+  it("groups up to the size, never the same category twice in a batch", () => {
+    const q = [1, 2, 3, 4, 5, 1, 2, 2].map((id) => ({ id }));
+    expect(batches(q, 4).map((b) => b.map((x) => x.id))).toEqual([[1, 2, 3, 4], [5, 1, 2], [2]]);
   });
 });

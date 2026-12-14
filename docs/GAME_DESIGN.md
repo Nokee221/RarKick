@@ -26,6 +26,7 @@ Otvori igru → prijava (Google) → današnja utakmica → 8 pitanja (~3–4 mi
 - Kategorije: geografija, historija, nauka i tehnologija, filmovi i serije, muzika, hrana i piće, priroda i životinje, sport, opća kultura, poznate ličnosti.
 - Svaki tačan odgovor ima kanonski naziv, listu sinonima (npr. Beč / Vienna / Wien / Беч) i urednički nivo rijetkosti.
 - **Pitanja pravi AI, unaprijed** (odluka iz Faze 4): noćni posao drži zalihu pitanja za nekoliko dana unaprijed. Za svako pitanje AI pravi tekst, kompletnu listu tačnih odgovora, sinonime i početne nivoe. Drugi AI prolaz provjerava tačnost liste. Automatske provjere (dovoljno odgovora, bez duplikata, ispravna kategorija) odlučuju da li pitanje ulazi u zalihu.
+  - Odluka (Faza 4): model Claude Opus 5.5, **8 novih pitanja po noći**. Cilj je biblioteka od oko 480 pitanja (8 dnevno × 60 dana bez ponavljanja); kad je skupljena, pitanja se vraćaju u igru nakon 60 dana i novo pravljenje skoro staje. Jedno pitanje košta oko 0,09 $ (izmjereno), dakle oko 0,70 $ po noći i oko 43 $ ukupno.
 - Admin **nije obavezan** odobravati svako pitanje. Može pregledati zalihu, ispraviti je ili izbaciti pitanje prije nego što dođe na red.
 - AI nikad ne radi tokom utakmice. Pitanje i lista odgovora za dan su gotovi prije ponoći.
 - Pitanje se može ponoviti najranije nakon **60 dana** (podesivo).

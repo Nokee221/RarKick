@@ -133,6 +133,8 @@ pg_cron svakih 10 min šalje `POST /api/cron/daily` s tajnim ključem. Job je **
    - Odredi AI protivnika (ime, grb, boja) deterministički iz datuma.
 4. **Rezervni put:** `/api/match/start` poziva istu funkciju za pripremu dana ako dan još nije pripremljen.
 
+**Izvedba (Faza 4):** `POST /api/cron/daily` (`src/server/daily.ts`) radi redom: zatvara napuštene utakmice, pokreće AI presude (ako postoji `ANTHROPIC_API_KEY`), zatvara prošle dane funkcijom `aggregate_day` (migracija `20261214000900`), pa priprema danas. Svaki korak se smije ponoviti, a greška u jednom ne zaustavlja ostale. `aggregate_day` dodaje +1 u `answer_stats` po prepoznatom odgovoru i +1 u `question_totals` po datom odgovoru (netačni uključeni, timeouti ne); dan se agregira samo jednom i tek kad nema otvorenih utakmica, a nakon toga nema ispravki. Raspored je u `supabase/schedule.sql` (pg_cron + pg_net, adresa i tajni ključ u Vaultu): dnevni posao svakih 10 min, pitanja u 01:30 UTC. Pokreće se jednom nakon objave na Vercelu. Lokalno: `npm run cron -- daily | verdicts | questions`.
+
 Admin ekran upozorava kad su ručni setovi pripremljeni za manje od 3 dana unaprijed.
 
 **Admin ekrani (`/admin`, Faza 4):**

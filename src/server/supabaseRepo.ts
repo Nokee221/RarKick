@@ -250,6 +250,11 @@ export class SupabaseRepo implements GameRepo {
     return r ? toMatch(r as MatchDb) : null;
   }
 
+  async listOpenMatches() {
+    const r = check(await this.db.from("matches").select(MATCH_COLUMNS).eq("status", "in_progress"));
+    return (r as MatchDb[]).map(toMatch);
+  }
+
   async createMatch(userId: string, date: string, locale: string) {
     const { error } = await this.db.from("matches").insert({ user_id: userId, date, locale });
     if (error && error.code !== "23505") throw new Error(error.message);

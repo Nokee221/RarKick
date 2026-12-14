@@ -16,7 +16,8 @@
     "db:verify": "node --env-file=.env.local scripts/verify-db.mjs",
     "db:seed-demo": "tsx --env-file=.env.local scripts/seed-demo.mts",
     "db:demo-user": "tsx --env-file=.env.local scripts/create-demo-user.mts",
-    "db:smoke": "tsx --env-file=.env.local scripts/smoke-db.mts"
+    "db:smoke": "tsx --env-file=.env.local scripts/smoke-db.mts",
+    "cron": "node --env-file=.env.local scripts/cron.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

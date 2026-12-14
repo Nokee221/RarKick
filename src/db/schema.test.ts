@@ -454,3 +454,37 @@ describe("re-scoring after a verdict", () => {
     expect(rows[0]).toEqual({ server: true, anon: false });
   });
 });
+
+describe("closing a day", () => {
+  const DAY = "2026-12-05";
+  const aggregate = async () => (await db.query<{ ok: boolean }>(`select public.aggregate_day('${DAY}', 'bs') as ok`)).rows[0].ok;
+
+  it("waits while a match of the day is open", async () => {
+    expect((await db.query(`select * from public.days_to_aggregate('2026-12-06')`)).rows).toContainEqual(expect.objectContaining({ locale: "bs" }));
+    expect(await aggregate()).toBe(false);
+  });
+
+  it("adds the day's answers to the statistics once", async () => {
+    await db.exec(`update public.matches set status = 'finished', finished_at = now() where date = '${DAY}' and status = 'in_progress'`);
+    const expected = await db.query<{ recognized: number; given: number }>(`
+      select count(*) filter (where a.answer_id is not null)::int as recognized, count(*) filter (where not a.timed_out)::int as given
+      from public.match_answers a join public.matches m on m.id = a.match_id where m.date = '${DAY}'`);
+
+    expect(await aggregate()).toBe(true);
+    expect(await aggregate()).toBe(false);
+
+    const stats = await db.query<{ n: number }>(`select coalesce(sum(count), 0)::int as n from public.answer_stats`);
+    const totals = await db.query<{ n: number }>(`select coalesce(sum(total_answers), 0)::int as n from public.question_totals`);
+    expect([stats.rows[0].n, totals.rows[0].n]).toEqual([expected.rows[0].recognized, expected.rows[0].given]);
+    expect(expected.rows[0].given).toBeGreaterThan(0);
+    const days = await db.query<{ date: string }>(`select date::text from public.days_to_aggregate('2026-12-06')`);
+    expect(days.rows.map((r) => r.date)).not.toContain(DAY);
+  });
+
+  it("is callable by the server role only", async () => {
+    const { rows } = await db.query<{ server: boolean; anon: boolean }>(`
+      select has_function_privilege('service_role', 'public.aggregate_day(date, text)', 'execute') as server,
+             has_function_privilege('anon', 'public.days_to_aggregate(date)', 'execute') as anon`);
+    expect(rows[0]).toEqual({ server: true, anon: false });
+  });
+});

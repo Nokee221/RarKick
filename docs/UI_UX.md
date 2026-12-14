@@ -48,8 +48,8 @@ Na oznaci piše **naziv poteza** iz fudbalskog žargona, a nivo rijetkosti stoji
 
 | Nivo | Naziv poteza | Pomak | Pozadina oznake | Tekst | Kvadrat za dijeljenje |
 |---|---|---|---|---|---|
-| Vrlo rijedak | Škarice | +3 | rgba(155,120,220,.20) | #C9B4F2 | #8B5FD0 / 🟪 |
-| Rijedak | Tunel | +2 | rgba(58,143,209,.20) | #9CCBF2 | #3A8FD1 / 🟦 |
+| Vrlo rijedak | Joga bonito | +3 | rgba(155,120,220,.20) | #C9B4F2 | #8B5FD0 / 🟪 |
+| Rijedak | Kroz noge | +2 | rgba(58,143,209,.20) | #9CCBF2 | #3A8FD1 / 🟦 |
 | Srednji | Pas u noge | +1 | rgba(63,191,110,.18) | #8FE0AB | #3FBF6E / 🟩 |
 | Čest | Pročitao te | −1 | rgba(255,255,255,.08) | #C7D3CB | #4A5E51 / ⬜ |
 | Netačno | Kiks | −2 | rgba(229,83,75,.20) | #FF9C94 | #E5534B / 🟥 |

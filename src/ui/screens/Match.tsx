@@ -6,6 +6,7 @@ import type { Club } from "@/server/repo";
 import { ApiError, api, errorMessage, serverNow } from "../api";
 import { Crest, ErrorText, PrimaryButton, TierBadge, VarBadge } from "../parts";
 import { Pitch, type Possession } from "../Pitch";
+import { CELEBRATION_MS, Celebration, type CelebrationKind } from "../Celebration";
 import { TIER_STYLES, answerSquare, shortClub, signed } from "../theme";
 
 
@@ -23,6 +24,7 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
   const [asked, setAsked] = useState<{ category: string; prompt: string } | null>(null);
   const [ball, setBall] = useState(match.ball);
   const [goal, setGoal] = useState<"for" | "against" | null>(null);
+  const [celebration, setCelebration] = useState<CelebrationKind | null>(null);
   const [possession, setPossession] = useState<Possession>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -59,15 +61,29 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
         setBall(r.displayBall);
         setPossession(r.delta > 0 ? "me" : "opp");
         onMatch(r.match);
+        // Joga bonito first (the rarest answers), then the goal scene once the ball reaches the net.
+        let after = 0;
+        if (r.tier === 4) {
+          setCelebration("joga");
+          after = CELEBRATION_MS.joga;
+        }
         if (r.goal) {
-          // Let the ball reach the net, show the banner, then kick off again from the centre.
           const g = r.goal;
-          setTimeout(() => setGoal(g), 750);
+          const kind: CelebrationKind = g === "for" ? "goal-for" : "goal-against";
+          const at = Math.max(after, 750);
+          setTimeout(() => {
+            setGoal(g);
+            setCelebration(kind);
+          }, at);
+          // Kick off again from the centre.
           setTimeout(() => {
             setGoal(null);
+            setCelebration(null);
             setBall(r.match.ball);
             setPossession(null);
-          }, 2600);
+          }, at + CELEBRATION_MS[kind]);
+        } else if (after) {
+          setTimeout(() => setCelebration(null), after);
         }
       } catch (e) {
         if (e instanceof ApiError && ["conflict", "wrong_position", "question_not_started", "no_open_match"].includes(e.code)) await resync();
@@ -103,6 +119,7 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
       const m = await api.next();
       setResult(null);
       setGoal(null);
+      setCelebration(null);
       setAnswer("");
       setBall(m.ball);
       setNow(serverNow());
@@ -124,6 +141,14 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
+      {celebration && (
+        <Celebration
+          kind={celebration}
+          score={`${match.goalsFor} : ${match.goalsAgainst}`}
+          club={club}
+          opponent={match.opponent}
+        />
+      )}
       {/* Scoreboard */}
       <div className="flex flex-none flex-col gap-3.5 px-[18px] pt-5 pb-3.5">
         <div className="flex items-center justify-between">
@@ -161,8 +186,9 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
             possession={possession}
             myColor={club.crestColor}
             oppColor={match.opponent.color}
+            // The full-screen celebration shows the goal; the pitch banner is only the fallback.
             banner={
-              goal
+              goal && !celebration
                 ? { text: goal === "for" ? "GOL!" : "GOL PROTIVNIKA", sub: `${match.goalsFor} : ${match.goalsAgainst}`, color: goal === "for" ? "#E7C873" : "#FF8A80" }
                 : null
             }

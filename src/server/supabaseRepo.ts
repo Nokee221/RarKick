@@ -26,9 +26,10 @@ interface MatchDb {
   goals_for: number;
   goals_against: number;
   question_started_at: string | null;
+  corrected_at: string | null;
 }
 
-const MATCH_COLUMNS = "id, user_id, date, locale, status, current_position, ball_pos, goals_for, goals_against, question_started_at";
+const MATCH_COLUMNS = "id, user_id, date, locale, status, current_position, ball_pos, goals_for, goals_against, question_started_at, corrected_at";
 
 function toMatch(r: MatchDb): MatchRow {
   return {
@@ -42,6 +43,7 @@ function toMatch(r: MatchDb): MatchRow {
     goalsFor: r.goals_for,
     goalsAgainst: r.goals_against,
     questionStartedAt: r.question_started_at ? Date.parse(r.question_started_at) : null,
+    corrected: r.corrected_at !== null,
   };
 }
 

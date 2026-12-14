@@ -71,6 +71,8 @@ export interface MatchRow {
   goalsAgainst: number;
   /** ms since epoch */
   questionStartedAt: number | null;
+  /** A verdict changed the result after the answers were given. */
+  corrected?: boolean;
 }
 
 export interface AnswerRow {

@@ -144,6 +144,22 @@ export function finishAbandoned(state: MatchState, config: GameConfig = DEFAULT_
   return current;
 }
 
+/**
+ * Plays the given answers again from kick-off, for a correction after a
+ * verdict. Timeouts stay timeouts. The result has the same number of answers,
+ * so a match in progress continues from the new ball position.
+ */
+export function replayAnswers(
+  answers: ReadonlyArray<{ tier: Tier; timedOut: boolean }>,
+  config: GameConfig = DEFAULT_CONFIG,
+): MatchState {
+  let state = createMatch();
+  for (const a of answers) {
+    state = record(state, a.timedOut ? 0 : a.tier, a.timedOut, config).state;
+  }
+  return state;
+}
+
 export function matchOutcome(state: Pick<MatchState, "goalsFor" | "goalsAgainst">): { outcome: Outcome; points: number } {
   if (state.goalsFor > state.goalsAgainst) return { outcome: "win", points: 3 };
   if (state.goalsFor === state.goalsAgainst) return { outcome: "draw", points: 1 };

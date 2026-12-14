@@ -394,3 +394,63 @@ describe("verdicts on unrecognized answers", () => {
     expect(rows[0]).toEqual({ server: true, anon: false });
   });
 });
+
+describe("re-scoring after a verdict", () => {
+  const Q1 = "30000000-0000-0000-0000-000000000002";
+  const DAY = "2026-12-05"; // two matches typed "jupiter" at position 1 (see "verdicts on unrecognized answers")
+  const toRescore = () =>
+    db.query<{ match_id: string; position: number; answer_id: string | null; tier: number }>(
+      `select * from public.answers_to_rescore('2026-12-01')`,
+    );
+  let jupiter = "";
+  let matches: string[] = [];
+
+  beforeAll(async () => {
+    jupiter = (await db.query<{ id: string }>(`select id from public.answers where question_id = '${Q1}' and canonical = 'Jupiter'`)).rows[0].id;
+    matches = (await db.query<{ id: string }>(`select id from public.matches where date = '${DAY}' and user_id in ('${U1}', '${U4}') order by id`)).rows.map((r) => r.id);
+    await db.query(`select public.record_verdict($1, 'jupiter', 'alias', $2, null, null, null, 'ai', 'test', $3)`, [Q1, jupiter, DAY]);
+  });
+
+  it("finds the unrecognized answers the verdict now accepts, with the day's tier", async () => {
+    const { rows } = await toRescore();
+    expect(rows.map((r) => [r.match_id, r.position, r.answer_id, r.tier])).toEqual(matches.map((m) => [m, 1, jupiter, 3]));
+  });
+
+  it("writes a replayed match unless the player answered in between", async () => {
+    const answers = JSON.stringify([
+      { position: 0, answer_id: null, tier: 0, delta: -2, ball_after: -2, goal: null, by_verdict: false },
+      { position: 1, answer_id: jupiter, tier: 3, delta: 2, ball_after: 0, goal: null, by_verdict: true },
+    ]);
+    const match = JSON.stringify({ ball_pos: 0, goals_for: 0, goals_against: 0 });
+    const call = (id: string, position: number) =>
+      db.query<{ ok: boolean }>(`select public.rescore_match($1, $2::smallint, $3::jsonb, $4::jsonb) as ok`, [id, position, answers, match]);
+
+    expect((await call(matches[0], 3)).rows[0].ok).toBe(false);
+    for (const id of matches) expect((await call(id, 2)).rows[0].ok).toBe(true);
+
+    const a = await db.query(`select tier, answer_id, by_verdict from public.match_answers where match_id = '${matches[0]}' and position = 1`);
+    expect(a.rows[0]).toEqual({ tier: 3, answer_id: jupiter, by_verdict: true });
+    const m = await db.query(`select corrected_at is not null as corrected from public.matches where id = '${matches[0]}'`);
+    expect(m.rows[0]).toEqual({ corrected: true });
+    expect((await toRescore()).rows).toEqual([]);
+  });
+
+  it("a verdict changed to wrong takes the accepted answer back", async () => {
+    await db.query(`select public.record_verdict($1, 'jupiter', 'wrong', null, null, null, null, 'admin', null, $2)`, [Q1, DAY]);
+    const { rows } = await toRescore();
+    expect(rows.map((r) => [r.position, r.answer_id, r.tier])).toEqual([[1, null, 0], [1, null, 0]]);
+  });
+
+  it("leaves aggregated days alone", async () => {
+    await db.exec(`insert into public.stats_aggregated_days (date, locale) values ('${DAY}', 'bs')`);
+    expect((await toRescore()).rows).toEqual([]);
+    await db.exec(`delete from public.stats_aggregated_days where date = '${DAY}'`);
+  });
+
+  it("are callable by the server role only", async () => {
+    const { rows } = await db.query<{ server: boolean; anon: boolean }>(`
+      select has_function_privilege('service_role', 'public.answers_to_rescore(date)', 'execute') as server,
+             has_function_privilege('anon', 'public.rescore_match(uuid, smallint, jsonb, jsonb)', 'execute') as anon`);
+    expect(rows[0]).toEqual({ server: true, anon: false });
+  });
+});

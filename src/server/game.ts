@@ -80,6 +80,8 @@ export interface MatchView {
   /** Present while a question's timer is running. */
   question: QuestionView | null;
   result: { outcome: Outcome; points: number } | null;
+  /** The result was corrected after an answer was accepted later (GAME_DESIGN § 10). */
+  corrected: boolean;
   /** Every question with the player's answer; only once the match is finished. */
   review: ReviewItem[] | null;
 }
@@ -259,6 +261,7 @@ async function view(repo: GameRepo, m: Loaded): Promise<MatchView> {
     history: state.answers.map((a) => ({ tier: a.tier, goal: a.goal })),
     question,
     result: state.status === "finished" ? matchOutcome(state) : null,
+    corrected: m.row.corrected === true,
     review: state.status === "finished" ? await review(repo, m) : null,
   };
 }

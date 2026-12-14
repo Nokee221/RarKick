@@ -86,6 +86,11 @@ export function Today({ date, club, opponent, match, rules, season, busy, error,
                   Sljedeća za <Countdown />
                 </span>
               </div>
+              {match.corrected && (
+                <p className="text-[13px] text-text-2">
+                  Rezultat je naknadno ispravljen nakon provjere tvojih odgovora.
+                </p>
+              )}
               <button type="button" onClick={onShowResult} className="h-[52px] rounded-2xl border border-accent bg-transparent text-base font-semibold text-accent">
                 Pogledaj svoje odgovore
               </button>

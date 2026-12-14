@@ -7,6 +7,7 @@ import {
   finishAbandoned,
   isQuestionExpired,
   matchOutcome,
+  replayAnswers,
   startQuestion,
   submitAnswer,
   type MatchState,
@@ -129,5 +130,30 @@ describe("finishAbandoned", () => {
   it("leaves a finished match untouched", () => {
     const done = play([2, 2, 2, 2, 2, 2, 2, 2]);
     expect(finishAbandoned(done)).toBe(done);
+  });
+});
+
+describe("replayAnswers", () => {
+  it("gives the same result as playing the answers live", () => {
+    const tiers: Tier[] = [4, 0, 3, 1, 2, 4, 0, 1];
+    const live = play(tiers);
+    const replayed = replayAnswers(tiers.map((tier) => ({ tier, timedOut: false })));
+    expect(replayed.answers).toEqual(live.answers);
+    expect([replayed.status, replayed.ballPosition, replayed.goalsFor, replayed.goalsAgainst]).toEqual([
+      live.status, live.ballPosition, live.goalsFor, live.goalsAgainst,
+    ]);
+  });
+
+  it("an accepted answer changes the goals that follow it", () => {
+    // Kiks, Kiks: against. With the second accepted as tier 4: −2 +3 = 1, no goal.
+    const before = replayAnswers([{ tier: 0, timedOut: false }, { tier: 0, timedOut: false }]);
+    const after = replayAnswers([{ tier: 0, timedOut: false }, { tier: 4, timedOut: false }]);
+    expect([before.goalsAgainst, before.ballPosition]).toEqual([1, 0]);
+    expect([after.goalsAgainst, after.ballPosition, after.status]).toEqual([0, 1, "in_progress"]);
+  });
+
+  it("a timeout stays a timeout", () => {
+    const s = replayAnswers([{ tier: 4, timedOut: true }]);
+    expect(s.answers[0]).toMatchObject({ tier: 0, timedOut: true, delta: -2 });
   });
 });

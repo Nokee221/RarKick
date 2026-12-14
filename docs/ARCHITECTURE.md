@@ -218,5 +218,11 @@ AI nikad ne radi unutar zahtjeva igrača. Sve se dešava u pozadinskim poslovima
 - **Ispravka:** za svaku utakmicu tog dana s tim odgovorom, domen ponovo odigra svih 8 odgovora (`submitAnswer` je čista funkcija) i u jednoj transakciji upiše nove `match_answers` i `matches`. Ako je utakmica još u toku, ispravljaju se samo već odigrana pitanja, a igrač nastavlja od nove pozicije lopte.
 - Ispravke staju kad dnevni job agregira dan (`stats_aggregated_days`), da statistika i tabela budu konačne.
 
+**Izvedba (Faza 4):**
+- Model: Claude Opus 5.5 (`claude-opus-5-5`) preko Anthropic API-ja, ključ `ANTHROPIC_API_KEY` samo na serveru. Odgovor je JSON po šemi (structured outputs); provjeru radi `src/domain/aiVerdict.ts`.
+- Posao: `POST /api/cron/verdicts` s `Authorization: Bearer CRON_SECRET`. Uzima tekstove od jučer i danas bez presude, najviše 10 pitanja po prolazu.
+- AI vraća broj odgovora s liste, ne id, pa ne može pokazati na tuđi odgovor. „Novi" odgovor čiji naziv već postoji postaje sinonim.
+- Ispravka: `answers_to_rescore` nalazi odgovore čiji rezultat ne odgovara presudi, `rescore_match` upisuje ponovo odigranu utakmicu (migracija `20261214000800`). `match_answers.by_verdict` označava rezultate koje je postavila presuda, pa ih promjena presude može vratiti; odgovor koji je lista prepoznala tokom igre se nikad ne dira. Isto se pokreće i nakon presude admina.
+
 **Troškovi i kvar:** ako AI nije dostupan, igra radi normalno. Sporni odgovori samo čekaju sljedeći prolaz.
 

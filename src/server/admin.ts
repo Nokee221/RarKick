@@ -21,6 +21,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { currentUser } from "@/lib/supabase/session";
 import { GameError } from "./game";
 import { repo } from "./http";
+import { rescoreMatches } from "./rescore";
 
 const LOCALE = "bs";
 const DAYS_SHOWN = 14;
@@ -389,5 +390,7 @@ export async function decide(body: Record<string, unknown>) {
       p_from_date: await today(),
     }),
   );
+  // Matches already played with this text are corrected right away.
+  await rescoreMatches(db(), await repo().getConfig(), addDays(await today(), -1));
   return listUnrecognized();
 }

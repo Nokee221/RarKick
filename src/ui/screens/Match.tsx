@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { AnswerResultView, MatchView } from "@/server/game";
 import type { Club } from "@/server/repo";
 import { ApiError, api, errorMessage, serverNow } from "../api";
-import { Crest, ErrorText, PrimaryButton, TierBadge } from "../parts";
+import { Crest, ErrorText, PrimaryButton, TierBadge, VarBadge } from "../parts";
 import { Pitch, type Possession } from "../Pitch";
-import { TIER_STYLES, shortClub, signed } from "../theme";
+import { TIER_STYLES, answerSquare, shortClub, signed } from "../theme";
 
 
 interface Props {
@@ -147,7 +147,7 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
         <div className="grid grid-cols-8 gap-[5px]" aria-hidden="true">
           {Array.from({ length: match.total }, (_, i) => {
             const h = match.history[i];
-            const bg = h ? TIER_STYLES[h.tier].square : i === match.position && phase === "question" ? "#E7C873" : "#24392B";
+            const bg = h ? answerSquare(h).square : i === match.position && phase === "question" ? "#E7C873" : "#24392B";
             return <div key={i} className="h-[5px] rounded-[3px]" style={{ background: bg }} />;
           })}
         </div>
@@ -233,7 +233,7 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
               <div className="flex min-w-0 flex-col gap-2">
                 <span className="text-xl font-semibold [overflow-wrap:anywhere]">{revealTitle(result, answer)}</span>
                 <div className="flex flex-wrap items-center gap-2">
-                  <TierBadge tier={result.tier} />
+                  {result.var ? <VarBadge status={result.var} /> : <TierBadge tier={result.tier} />}
                   <span className="text-[13px] text-text-2">{revealMessage(result)}</span>
                 </div>
               </div>
@@ -241,6 +241,11 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
                 {signed(result.delta)}
               </span>
             </div>
+            {result.var === "pending" && (
+              <p className="m-0 text-[13px] leading-normal text-text-2">
+                Odgovora nema na našoj listi, pa ga provjeravamo. Za sada se računa kao promašaj. Ako je tačan, rezultat se sam ispravi.
+              </p>
+            )}
             <ErrorText>{error}</ErrorText>
             <PrimaryButton onClick={next} disabled={busy}>
               {result.match.status === "finished" ? "Pogledaj rezultat" : "Sljedeće pitanje"}
@@ -273,7 +278,9 @@ function revealTitle(r: AnswerResultView, typed: string): string {
 
 function revealMessage(r: AnswerResultView): string {
   let why: string;
-  if (r.reason === "ambiguous") why = "Nije jasno koji odgovor si mislio";
+  if (r.var === "pending") why = "VAR provjera";
+  else if (r.var === "rejected") why = "Već provjereno: netačno";
+  else if (r.reason === "ambiguous") why = "Nije jasno koji odgovor si mislio";
   else if (r.reason === "no_match") why = "Nije među tačnim odgovorima";
   else if (r.tier === 0) why = "Bez odgovora";
   else why = `${TIER_STYLES[r.tier].label} odgovor`;

@@ -265,7 +265,7 @@ export class SupabaseRepo implements GameRepo {
     const rows = list(
       await this.db
         .from("match_answers")
-        .select("position, raw_input, normalized, answer_id, tier, delta, ball_after, goal, timed_out, answer_ms")
+        .select("position, raw_input, normalized, answer_id, tier, delta, ball_after, goal, timed_out, answer_ms, by_verdict")
         .eq("match_id", matchId)
         .order("position"),
     );
@@ -280,7 +280,21 @@ export class SupabaseRepo implements GameRepo {
       goal: r.goal,
       timedOut: r.timed_out,
       answerMs: r.answer_ms ?? DEFAULT_CONFIG.answerSeconds * 1000,
+      byVerdict: r.by_verdict === true,
     }));
+  }
+
+  async getVarInfo(date: string, locale: string, questionIds: string[]) {
+    const [verdicts, final] = await Promise.all([
+      this.db.from("answer_verdicts").select("question_id, normalized, verdict").in("question_id", questionIds),
+      this.db.from("stats_aggregated_days").select("date").eq("date", date).eq("locale", locale).maybeSingle(),
+    ]);
+    if (verdicts.error) throw new Error(verdicts.error.message);
+    if (final.error) throw new Error(final.error.message);
+    return {
+      verdicts: (verdicts.data ?? []).map((v) => ({ questionId: v.question_id as string, normalized: v.normalized as string, verdict: v.verdict as string })),
+      dayFinal: final.data !== null,
+    };
   }
 
   async startQuestion(matchId: string, position: number, at: number) {

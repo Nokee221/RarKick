@@ -12,6 +12,7 @@ import {
   startMatch,
 } from "./game";
 import { MemoryRepo, type SeedQuestion } from "./memoryRepo";
+import { LOCALE } from "./repo";
 
 // 10:00 in Sarajevo on 11 Dec 2026.
 const NOW = Date.parse("2026-12-11T09:00:00Z");
@@ -167,8 +168,34 @@ describe("timer", () => {
     await startMatch(repo, USER, NOW);
     const view = await currentMatch(repo, USER, NOW + 5 * 60_000);
     expect(view.position).toBe(1);
-    expect(view.history).toEqual([{ tier: 0, goal: null }]);
+    expect(view.history).toEqual([{ tier: 0, goal: null, var: null }]);
     expect(view.question).toBeNull();
+  });
+});
+
+describe("VAR", () => {
+  it("sends an unrecognized answer to VAR and shows the verdict later", async () => {
+    await startMatch(repo, USER, NOW);
+    const result = await answerQuestion(repo, USER, { position: 0, answer: "Nepostojeći odgovor" }, NOW + 1_000);
+    expect(result).toMatchObject({ accepted: false, reason: "no_match", tier: 0, delta: -2, var: "pending" });
+    expect(result.match.history[0].var).toBe("pending");
+
+    const { questionId } = await repo.getDayQuestion(TODAY, LOCALE, 0);
+    repo.verdicts.push({ questionId, normalized: "nepostojeci odgovor", verdict: "wrong" });
+    expect((await currentMatch(repo, USER, NOW + 2_000)).history[0].var).toBe("rejected");
+  });
+
+  it("closes VAR when the day is final without an accepted verdict", async () => {
+    await startMatch(repo, USER, NOW);
+    await answerQuestion(repo, USER, { position: 0, answer: "Nepostojeći odgovor" }, NOW + 1_000);
+    repo.finalDays.add(`${TODAY}|${LOCALE}`);
+    expect((await currentMatch(repo, USER, NOW + 2_000)).history[0].var).toBe("closed");
+  });
+
+  it("keeps timeouts and empty answers out of VAR", async () => {
+    await startMatch(repo, USER, NOW);
+    const result = await answerQuestion(repo, USER, { position: 0, answer: "  " }, NOW + 1_000);
+    expect(result.var).toBeNull();
   });
 });
 

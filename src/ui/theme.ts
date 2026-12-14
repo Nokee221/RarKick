@@ -52,6 +52,20 @@ export const TIER_STYLES: Record<Tier, TierStyle> = {
   0: { move: "Kiks", label: "Netačno", hint: "netačno, neprepoznato ili isteklo vrijeme", bg: "rgba(229,83,75,0.2)", fg: "#FF9C94", square: "#E5534B", emoji: "🟥" },
 };
 
+/** VAR: an unrecognized answer waiting for (or after) a check. */
+export const VAR_STYLES = {
+  pending: { badge: "VAR", note: "Na VAR provjeri", bg: "rgba(231,200,115,0.18)", fg: "#E7C873", square: "#B8962E", emoji: "🟨" },
+  accepted: { badge: "VAR ✓", note: "Priznato nakon VAR provjere", bg: "rgba(63,191,110,0.18)", fg: "#8FE0AB" },
+  rejected: { badge: "VAR ✗", note: "VAR: nije priznato", bg: "rgba(229,83,75,0.2)", fg: "#FF9C94" },
+  closed: { badge: "VAR", note: "VAR: bez promjene, dan je zatvoren", bg: "rgba(255,255,255,0.08)", fg: "#C7D3CB" },
+} as const;
+
+/** Square colour and share emoji of one answer; a pending VAR answer is shown apart from a Kiks. */
+export function answerSquare(h: { tier: Tier; var: keyof typeof VAR_STYLES | null }): { square: string; emoji: string } {
+  if (h.var === "pending") return VAR_STYLES.pending;
+  return TIER_STYLES[h.tier];
+}
+
 export const TIER_DELTAS: Record<Tier, number> = { 4: 3, 3: 2, 2: 1, 1: -1, 0: -2 };
 
 export function signed(n: number): string {

@@ -23,6 +23,7 @@ import { CREST_COLORS, pickOpponent, type Opponent } from "@/domain/opponent";
 import { seedFrom, seededRandom } from "@/domain/random";
 import { TIER_LABELS, resolveTier } from "@/domain/tiers";
 import { localDate, monthRange } from "@/domain/time";
+import { varStatus, type VarStatus } from "@/domain/var";
 import { LOCALE, type AnswerRow, type Club, type DayInfo, type GameRepo, type MatchRow } from "./repo";
 
 export type GameErrorCode =
@@ -76,7 +77,8 @@ export interface MatchView {
   goalsFor: number;
   goalsAgainst: number;
   opponent: Opponent;
-  history: Array<{ tier: Tier; goal: "for" | "against" | null }>;
+  /** var: null unless the answer went to VAR (unrecognized text). */
+  history: Array<{ tier: Tier; goal: "for" | "against" | null; var: VarStatus | null }>;
   /** Present while a question's timer is running. */
   question: QuestionView | null;
   result: { outcome: Outcome; points: number } | null;
@@ -95,6 +97,7 @@ export interface ReviewItem {
   tier: Tier;
   delta: number;
   timedOut: boolean;
+  var: VarStatus | null;
 }
 
 export interface AnswerResultView {
@@ -106,6 +109,8 @@ export interface AnswerResultView {
   tierLabel: string;
   delta: number;
   goal: "for" | "against" | null;
+  /** "pending" when the answer goes to VAR, "rejected" if it was already judged wrong. */
+  var: VarStatus | null;
   /** Ball position to animate to (goal line after a goal). */
   displayBall: number;
   match: MatchView;
@@ -234,8 +239,24 @@ async function load(repo: GameRepo, row: MatchRow): Promise<Loaded> {
   return { row, answers, state: toState(row, answers, config.goalDistance), day, config };
 }
 
+/** VAR status of each answer; reads verdicts only if an answer can have one. */
+async function varStatuses(repo: GameRepo, m: Loaded): Promise<Array<VarStatus | null>> {
+  const candidates = m.answers.filter((a) => a.byVerdict || varStatus(a, null, false) !== null);
+  if (candidates.length === 0) return m.answers.map(() => null);
+  const ids = new Map<number, string>();
+  for (const a of candidates) ids.set(a.position, (await repo.getDayQuestion(m.day.date, m.day.locale, a.position)).questionId);
+  const info = await repo.getVarInfo(m.day.date, m.day.locale, [...new Set(ids.values())]);
+  return m.answers.map((a) => {
+    const qid = ids.get(a.position);
+    if (!qid) return null;
+    const v = info.verdicts.find((x) => x.questionId === qid && x.normalized === a.normalized)?.verdict;
+    return varStatus(a, v, info.dayFinal);
+  });
+}
+
 async function view(repo: GameRepo, m: Loaded): Promise<MatchView> {
   const { state, config, day } = m;
+  const vars = await varStatuses(repo, m);
   let question: QuestionView | null = null;
   if (state.status === "in_progress" && state.questionStartedAt !== null) {
     const q = await repo.getDayQuestion(day.date, day.locale, state.currentPosition);
@@ -258,23 +279,23 @@ async function view(repo: GameRepo, m: Loaded): Promise<MatchView> {
     goalsFor: state.goalsFor,
     goalsAgainst: state.goalsAgainst,
     opponent: day.opponent,
-    history: state.answers.map((a) => ({ tier: a.tier, goal: a.goal })),
+    history: state.answers.map((a, i) => ({ tier: a.tier, goal: a.goal, var: vars[i] ?? null })),
     question,
     result: state.status === "finished" ? matchOutcome(state) : null,
     corrected: m.row.corrected === true,
-    review: state.status === "finished" ? await review(repo, m) : null,
+    review: state.status === "finished" ? await review(repo, m, vars) : null,
   };
 }
 
-async function review(repo: GameRepo, m: Loaded): Promise<ReviewItem[]> {
+async function review(repo: GameRepo, m: Loaded, vars: Array<VarStatus | null>): Promise<ReviewItem[]> {
   const { date, locale } = m.day;
   return Promise.all(
-    m.answers.map(async (a) => {
+    m.answers.map(async (a, i) => {
       const q = await repo.getDayQuestion(date, locale, a.position);
       const answer = a.answerId
         ? ((await repo.getSnapshotAnswers(date, locale, q.questionId)).find((s) => s.answerId === a.answerId)?.canonical ?? null)
         : null;
-      return { position: a.position, shortLabel: q.shortLabel, input: a.rawInput, answer, tier: a.tier, delta: a.delta, timedOut: a.timedOut };
+      return { position: a.position, shortLabel: q.shortLabel, input: a.rawInput, answer, tier: a.tier, delta: a.delta, timedOut: a.timedOut, var: vars[i] ?? null };
     }),
   );
 }
@@ -448,6 +469,7 @@ export async function answerQuestion(
     },
   ]);
 
+  const matchView = await view(repo, saved);
   return {
     accepted: a.tier > 0,
     reason: a.timedOut ? "timeout" : reason,
@@ -456,8 +478,9 @@ export async function answerQuestion(
     tierLabel: TIER_LABELS[a.tier],
     delta: a.delta,
     goal: a.goal,
+    var: matchView.history[position]?.var ?? null,
     displayBall: a.displayPosition,
-    match: await view(repo, saved),
+    match: matchView,
   };
 }
 

@@ -87,6 +87,14 @@ export interface AnswerRow {
   timedOut: boolean;
   /** Time taken in ms (full answer time for timeouts); leaderboard tie-breaker. */
   answerMs: number;
+  /** The tier came from a later verdict (match replayed). */
+  byVerdict?: boolean;
+}
+
+export interface VarInfo {
+  verdicts: Array<{ questionId: string; normalized: string; verdict: string }>;
+  /** The day is aggregated: results are final. */
+  dayFinal: boolean;
 }
 
 export interface LeaderboardRow {
@@ -129,6 +137,8 @@ export interface GameRepo {
   }): Promise<boolean>;
   getDayQuestion(date: string, locale: string, position: number): Promise<DayQuestion>;
   getSnapshotAnswers(date: string, locale: string, questionId: string): Promise<SnapshotAnswer[]>;
+  /** Verdicts on the given questions and whether the day is final, for VAR. */
+  getVarInfo(date: string, locale: string, questionIds: string[]): Promise<VarInfo>;
 
   getClub(userId: string): Promise<Club | null>;
   /** "name_taken" if another club uses the name (any letter case), "exists" if the user has a club. */

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { MatchView } from "@/server/game";
 import type { Club } from "@/server/repo";
 import type { Opponent } from "@/domain/opponent";
-import { Crest, ErrorText, PitchLines } from "../parts";
+import { Crest, ErrorText, PitchLines, VarNote } from "../parts";
 import { OUTCOME } from "../theme";
 import { dateLabel, matchesWord, monthName, untilMidnight } from "../time";
 import { serverNow, type TodayView } from "../api";
@@ -45,7 +45,7 @@ export function Today({ date, club, opponent, match, rules, season, busy, error,
     <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 pt-1 pb-5">
       <span className="text-xs font-semibold tracking-[2px] text-gold">{dateLabel(date)}</span>
 
-      <div className="overflow-hidden rounded-[22px] border border-line bg-surface shadow-[0_18px_40px_rgba(0,0,0,0.35)]">
+      <div className="flex-none overflow-hidden rounded-[22px] border border-line bg-surface shadow-[0_18px_40px_rgba(0,0,0,0.35)]">
         <div className="pitch relative px-[18px] pt-[26px] pb-[22px]">
           <PitchLines />
           <div className="relative flex items-center justify-between">
@@ -86,6 +86,7 @@ export function Today({ date, club, opponent, match, rules, season, busy, error,
                   Sljedeća za <Countdown />
                 </span>
               </div>
+              {match.history.some((h) => h.var === "pending") && <VarNote count={match.history.filter((h) => h.var === "pending").length} />}
               {match.corrected && (
                 <p className="text-[13px] text-text-2">
                   Rezultat je naknadno ispravljen nakon provjere tvojih odgovora.

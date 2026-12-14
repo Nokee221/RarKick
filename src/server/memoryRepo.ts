@@ -8,7 +8,7 @@ import { DEFAULT_CONFIG, type GameConfig } from "@/domain/config";
 import type { QuestionCandidate } from "@/domain/dailySet";
 import { normalizeAnswer } from "@/domain/normalize";
 import type { AnswerTier } from "@/domain/tiers";
-import type { AnswerRow, Club, DayInfo, DayQuestion, GameRepo, LeaderboardRow, MatchRow, SnapshotRow, TierInputRow } from "./repo";
+import type { AnswerRow, VarInfo, Club, DayInfo, DayQuestion, GameRepo, LeaderboardRow, MatchRow, SnapshotRow, TierInputRow } from "./repo";
 
 export interface SeedQuestion {
   id: string;
@@ -31,6 +31,9 @@ export class MemoryRepo implements GameRepo {
   clubs = new Map<string, Club>();
   matches = new Map<string, MatchRow>();
   answers = new Map<string, AnswerRow[]>();
+  verdicts: VarInfo["verdicts"] = [];
+  /** "date|locale" of aggregated days. */
+  finalDays = new Set<string>();
   private nextId = 1;
 
   constructor(questions: SeedQuestion[] = []) {
@@ -188,6 +191,13 @@ export class MemoryRepo implements GameRepo {
     this.matches.set(row.id, row);
     this.answers.set(row.id, []);
     return { ...row };
+  }
+
+  async getVarInfo(date: string, locale: string, questionIds: string[]) {
+    return {
+      verdicts: this.verdicts.filter((v) => questionIds.includes(v.questionId)),
+      dayFinal: this.finalDays.has(`${date}|${locale}`),
+    };
   }
 
   async getMatchAnswers(matchId: string) {

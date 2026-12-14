@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Tier } from "@/domain/config";
-import { TIER_STYLES, crestColor, crestShape } from "./theme";
+import { TIER_STYLES, VAR_STYLES, crestColor, crestShape } from "./theme";
+import type { VarStatus } from "@/domain/var";
 
 /** Crests from the ComfyUI set have ids from 101 and a mask at /assets/crests/<id>.webp; ids below are placeholders. */
 export const FIRST_IMAGE_CREST = 101;
@@ -46,6 +47,19 @@ export function TierBadge({ tier, small = false }: { tier: Tier; small?: boolean
   );
 }
 
+export function VarBadge({ status, small = false }: { status: VarStatus; small?: boolean }) {
+  const s = VAR_STYLES[status];
+  return (
+    <span
+      className={`inline-block flex-none rounded-full font-bold uppercase ${small ? "px-2 py-1 text-[10px] tracking-[0.5px]" : "px-2.5 py-1 text-[11px] tracking-[1px]"}`}
+      style={{ background: s.bg, color: s.fg }}
+      title={s.note}
+    >
+      {s.badge}
+    </span>
+  );
+}
+
 export function PrimaryButton({ children, onClick, disabled, className = "" }: { children: ReactNode; onClick?: () => void; disabled?: boolean; className?: string }) {
   return (
     <button
@@ -84,5 +98,14 @@ export function PitchLines({ opacity = 0.35, inset = 10 }: { opacity?: number; i
       <div className="absolute rounded" style={{ inset, border }} />
       <div className="absolute left-1/2" style={{ top: inset, bottom: inset, borderLeft: border }} />
     </div>
+  );
+}
+
+/** Tells the player the result can still change; shared with the Today screen. */
+export function VarNote({ count }: { count: number }) {
+  return (
+    <p className="m-0 rounded-[14px] px-3.5 py-3 text-[13px] leading-normal" style={{ background: VAR_STYLES.pending.bg, color: VAR_STYLES.pending.fg }}>
+      {count === 1 ? "Jedan odgovor je" : `${count} odgovora je`} na VAR provjeri. Rezultat je privremen: ako je odgovor tačan, ispravi se sam.
+    </p>
   );
 }

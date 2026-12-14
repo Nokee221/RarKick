@@ -147,6 +147,8 @@ Cilj je da nijedan tačan odgovor ne ostane odbijen samo zato što ga nema na li
 6. Ispravke se rade dok se dan ne zatvori (dnevni job nakon ponoći). Poslije toga prihvaćen odgovor samo ostaje na listi za sljedeća pojavljivanja.
 7. Svaka presuda se čuva (ko ili šta je odlučilo i kada), pa admin može promijeniti odluku. I tada vrijedi ista ispravka za sve.
 
+**VAR (odluka iz Faze 4):** neprepoznat upisan odgovor igrač vidi kao „VAR provjera". Do presude se računa kao Kiks (**privremeno −2**, lopta se pomjera kao inače); razmatrana opcija „lopta stoji do presude" je odbijena, jer bi rezultat češće padao nadole poslije meča, upisana besmislica bi privremeno bila bolja od isteklog vremena, a neriješeni odgovori na kraju dana bi trajno vrijedili 0. Isteklo vrijeme i prazan odgovor ne idu na VAR. Status po odgovoru: na provjeri, priznato, nije priznato, ili bez promjene ako se dan zatvorio prije prihvatanja. Dok ima odgovora na provjeri, ekrani pišu da je rezultat privremen.
+
 Nivo novog tačnog odgovora (odluka): **AI procjena** koju AI daje uz presudu. Važi cijeli dan za sve igrače, pa jutarnji i večernji igrači dobijaju isto. Prava statistika ga kasnije zamijeni po uobičajenom pravilu (dio 4).
 
 Otvoreno, odlučuje se pri izradi:

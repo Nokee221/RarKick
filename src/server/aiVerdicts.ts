@@ -13,10 +13,11 @@ import {
 import { normalizeAnswer } from "@/domain/normalize";
 import { addDays, localDate } from "@/domain/time";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { AI_MODEL, askJson } from "./claude";
 import { repo } from "./http";
 import { rescoreMatches } from "./rescore";
 
-export const VERDICT_MODEL = "claude-opus-5-5";
+export const VERDICT_MODEL = AI_MODEL;
 /** Per run, so one run stays short and cheap; the rest waits for the next run. */
 const MAX_QUESTIONS = 10;
 const MAX_TEXTS = 40;
@@ -25,26 +26,8 @@ const MAX_TEXTS = 40;
 export type VerdictModel = (group: VerdictGroup) => Promise<unknown>;
 
 export function claudeVerdictModel(client = new Anthropic()): VerdictModel {
-  return async (group) => {
-    const response = await client.beta.messages.create({
-      model: VERDICT_MODEL,
-      max_tokens: 16000,
-      // On a refusal the API retries the same request on a fallback model.
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "medium", format: { type: "json_schema", schema: VERDICT_SCHEMA as any } },
-      system: VERDICT_SYSTEM_PROMPT,
-      messages: [{ role: "user", content: verdictMessage(group) }],
-    });
-    if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") return null;
-    const text = response.content.find((b) => b.type === "text");
-    if (!text || text.type !== "text") return null;
-    try {
-      return JSON.parse(text.text);
-    } catch {
-      return null;
-    }
-  };
+  return async (group) =>
+    (await askJson(client, { system: VERDICT_SYSTEM_PROMPT, message: verdictMessage(group), schema: VERDICT_SCHEMA, effort: "medium", maxTokens: 16000 })).json;
 }
 
 export interface VerdictRunResult {

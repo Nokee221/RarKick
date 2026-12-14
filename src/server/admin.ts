@@ -145,7 +145,7 @@ function asDefinition(a: { id: string; canonical: string; aliases: string[] }): 
   return { id: a.id, canonical: a.canonical, aliases: a.aliases, editorialTier: 1 };
 }
 
-async function insertAnswer(questionId: string, answer: AnswerInput) {
+export async function insertAnswer(questionId: string, answer: AnswerInput) {
   const row = must(
     await db().from("answers").insert({ question_id: questionId, canonical: answer.canonical, editorial_tier: answer.tier }).select("id").single(),
   ) as { id: string };

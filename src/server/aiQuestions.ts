@@ -1,0 +1,118 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- untyped Supabase rows, each is mapped to a typed shape right where it is read. */
+import "server-only";
+
+import Anthropic from "@anthropic-ai/sdk";
+import {
+  applyReview,
+  categoriesToFill,
+  checkGenerated,
+  GENERATE_SCHEMA,
+  GENERATE_SYSTEM_PROMPT,
+  generateMessage,
+  REVIEW_SCHEMA,
+  REVIEW_SYSTEM_PROMPT,
+  reviewMessage,
+  type QuestionDraft,
+} from "@/domain/aiQuestion";
+import { addDays, localDate } from "@/domain/time";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { insertAnswer } from "./admin";
+import { askJson } from "./claude";
+import { repo } from "./http";
+
+/** Each category should have this many approved questions ready to use. */
+export const STOCK_TARGET = 7;
+const LOCALE = "bs";
+
+export interface QuestionModel {
+  generate(category: string, existingPrompts: string[]): Promise<unknown>;
+  review(question: QuestionDraft): Promise<unknown>;
+}
+
+export function claudeQuestionModel(client = new Anthropic()) {
+  const tokens = { input: 0, output: 0 };
+  const ask = async (system: string, message: string, schema: object, effort: "low" | "medium" | "high") => {
+    const r = await askJson(client, { system, message, schema, effort });
+    tokens.input += r.inputTokens;
+    tokens.output += r.outputTokens;
+    return r.json;
+  };
+  const model: QuestionModel = {
+    generate: (category, existing) => ask(GENERATE_SYSTEM_PROMPT, generateMessage(category, existing), GENERATE_SCHEMA, "medium"),
+    review: (question) => ask(REVIEW_SYSTEM_PROMPT, reviewMessage(question), REVIEW_SCHEMA, "high"),
+  };
+  return { model, tokens };
+}
+
+export interface QuestionRunResult {
+  created: Array<{ category: string; prompt: string; answers: number }>;
+  rejected: Array<{ category: string; reason: string }>;
+  failed: number;
+}
+
+/**
+ * One pass of the question job: for the categories short of stock (emptiest
+ * first), at most `max` new questions are written, reviewed and, if they pass
+ * every check, saved as approved with source 'ai'.
+ */
+export async function runQuestions(model: QuestionModel, max: number): Promise<QuestionRunResult> {
+  const db = supabaseAdmin();
+  const config = await repo().getConfig();
+  const today = localDate(new Date(), config.timezone);
+
+  const [categories, questions] = await Promise.all([
+    rows(db.from("categories").select("id, name").order("id")),
+    rows(db.from("questions").select("category_id, status, last_used_on, prompt").eq("locale", LOCALE)),
+  ]);
+  const toFill = categoriesToFill(
+    categories,
+    questions.map((q: any) => ({ categoryId: q.category_id, status: q.status, lastUsedOn: q.last_used_on })),
+    addDays(today, -config.questionRepeatDays),
+    STOCK_TARGET,
+  );
+
+  const result: QuestionRunResult = { created: [], rejected: [], failed: 0 };
+  // Round robin over the categories that need questions.
+  const queue = [];
+  for (let round = 0; queue.length < max && toFill.some((c) => c.stock + round < STOCK_TARGET); round++) {
+    for (const c of toFill) if (c.stock + round < STOCK_TARGET && queue.length < max) queue.push(c);
+  }
+
+  const prompts = (id: number) => questions.filter((q: any) => q.category_id === id).map((q: any) => q.prompt as string);
+  for (const category of queue) {
+    const existing = prompts(category.id);
+    try {
+      const checked = checkGenerated(await model.generate(category.name, existing), category.id, existing);
+      const reviewed = checked.ok ? applyReview(checked.question, await model.review(checked.question)) : checked;
+      if (!reviewed.ok) {
+        result.rejected.push({ category: category.name, reason: reviewed.reason });
+        continue;
+      }
+      await save(db, reviewed.question);
+      questions.push({ category_id: category.id, status: "approved", last_used_on: null, prompt: reviewed.question.prompt });
+      result.created.push({ category: category.name, prompt: reviewed.question.prompt, answers: reviewed.question.answers.length });
+    } catch (e) {
+      console.error("question job failed", e instanceof Error ? e.message : e);
+      result.failed++;
+    }
+  }
+  return result;
+}
+
+/** Saved as a draft first and approved last, so a failure halfway leaves only a draft for the admin. */
+async function save(db: ReturnType<typeof supabaseAdmin>, q: QuestionDraft) {
+  const row = (await rows(
+    db.from("questions")
+      .insert({ locale: LOCALE, category_id: q.categoryId, prompt: q.prompt, short_label: q.shortLabel, status: "draft", source: "ai" })
+      .select("id")
+      .single(),
+  )) as { id: string };
+  for (const a of q.answers) await insertAnswer(row.id, a);
+  await rows(db.from("questions").update({ status: "approved" }).eq("id", row.id));
+}
+
+async function rows(q: PromiseLike<{ data: any; error: { message: string } | null }>): Promise<any> {
+  const r = await q;
+  if (r.error) throw new Error(r.error.message);
+  return r.data;
+}

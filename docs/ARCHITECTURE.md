@@ -14,6 +14,7 @@ Status: **zaključeno** · Datum: 2026-12-11 · Povezano: [GAME_DESIGN.md](GAME_
 | Prijava | Supabase Auth, **samo Google** |
 | Scheduler | Supabase pg_cron (+ pg_net) poziva `/api/cron/daily` |
 | Hosting | Vercel |
+| Planovi (odluka iz Faze 4) | Supabase Free i Vercel Hobby: igra je za sada bez zarade (bez reklama). Prelazak na Supabase Pro kad baza pređe ~400 MB ili saobraćaj ~4 GB mjesečno; na Vercel Pro ako igra ikad počne donositi zaradu (Hobby je samo za nekomercijalnu upotrebu). |
 | Verzionisanje | GitHub |
 
 Referenca: dokle.eu koristi Next.js (App Router) s vlastitim API rutama na vlastitom serveru (Caddy) iza Cloudflarea. Mi koristimo Vercel i Supabase jer nema servera za održavanje. Prelazak na vlastiti server kasnije je moguć bez prepisivanja koda.

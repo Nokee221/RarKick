@@ -25,6 +25,8 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
   const [ball, setBall] = useState(match.ball);
   const [goal, setGoal] = useState<"for" | "against" | null>(null);
   const [celebration, setCelebration] = useState<CelebrationKind | null>(null);
+  /** Score shown until the goal scene starts, so the scoreboard does not give the goal away early. */
+  const [heldScore, setHeldScore] = useState<{ for: number; against: number } | null>(null);
   const [possession, setPossession] = useState<Possession>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -71,9 +73,14 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
           const g = r.goal;
           const kind: CelebrationKind = g === "for" ? "goal-for" : "goal-against";
           const at = Math.max(after, 750);
+          setHeldScore({
+            for: r.match.goalsFor - (g === "for" ? 1 : 0),
+            against: r.match.goalsAgainst - (g === "against" ? 1 : 0),
+          });
           setTimeout(() => {
             setGoal(g);
             setCelebration(kind);
+            setHeldScore(null);
           }, at);
           // Kick off again from the centre.
           setTimeout(() => {
@@ -120,6 +127,7 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
       setResult(null);
       setGoal(null);
       setCelebration(null);
+      setHeldScore(null);
       setAnswer("");
       setBall(m.ball);
       setNow(serverNow());
@@ -134,6 +142,7 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
   }
 
   const left = q ? Math.max(0, q.endsAt - now) : 0;
+  const score = heldScore ?? { for: match.goalsFor, against: match.goalsAgainst };
   const seconds = Math.ceil(left / 1000);
   const timerColor = seconds <= 5 ? "#FF8A80" : "#3FBF6E";
   const shownPosition = result ? result.match.position : match.position; // 0-based index of the question on screen
@@ -157,8 +166,8 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
             <span className="max-w-[104px] truncate font-display text-sm font-semibold tracking-[1px]">{shortClub(club.name)}</span>
           </div>
           <div className="flex flex-col items-center gap-1">
-            <span className="font-display text-[52px] leading-none font-bold tracking-[2px] tabular-nums" aria-label={`Rezultat ${match.goalsFor} : ${match.goalsAgainst}`}>
-              {match.goalsFor} : {match.goalsAgainst}
+            <span className="font-display text-[52px] leading-none font-bold tracking-[2px] tabular-nums" aria-label={`Rezultat ${score.for} : ${score.against}`}>
+              {score.for} : {score.against}
             </span>
             <span className="text-[11px] font-semibold tracking-[2px] text-gold">
               PITANJE {questionNumber} / {match.total}
@@ -260,7 +269,7 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
                 <span className="text-xl font-semibold [overflow-wrap:anywhere]">{revealTitle(result, answer)}</span>
                 <div className="flex flex-wrap items-center gap-2">
                   {result.var ? <VarBadge status={result.var} /> : <TierBadge tier={result.tier} />}
-                  <span className="text-[13px] text-text-2">{revealMessage(result)}</span>
+                  <span className="text-[13px] text-text-2">{revealMessage(result, heldScore === null)}</span>
                 </div>
               </div>
               <span className="font-display text-[38px] font-bold" style={{ color: result.delta > 0 ? "#3FBF6E" : "#FF8A80" }}>
@@ -302,7 +311,8 @@ function revealTitle(r: AnswerResultView, typed: string): string {
   return typed.trim();
 }
 
-function revealMessage(r: AnswerResultView): string {
+/** showGoal is false until the goal scene starts. */
+function revealMessage(r: AnswerResultView, showGoal: boolean): string {
   let why: string;
   if (r.var === "pending") why = "VAR provjera";
   else if (r.var === "rejected") why = "Već provjereno: netačno";
@@ -310,7 +320,7 @@ function revealMessage(r: AnswerResultView): string {
   else if (r.reason === "no_match") why = "Nije među tačnim odgovorima";
   else if (r.tier === 0) why = "Bez odgovora";
   else why = `${TIER_STYLES[r.tier].label} odgovor`;
-  if (r.goal === "for") return `${why} · gol!`;
-  if (r.goal === "against") return `${why} · gol protivnika`;
+  if (showGoal && r.goal === "for") return `${why} · gol!`;
+  if (showGoal && r.goal === "against") return `${why} · gol protivnika`;
   return why;
 }

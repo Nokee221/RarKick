@@ -13,6 +13,7 @@ import {
 } from "./game";
 import { MemoryRepo, type SeedQuestion } from "./memoryRepo";
 import { LOCALE } from "./repo";
+import { normalizeAnswer } from "@/domain/normalize";
 
 // 10:00 in Sarajevo on 11 Dec 2026.
 const NOW = Date.parse("2026-12-11T09:00:00Z");
@@ -196,6 +197,33 @@ describe("VAR", () => {
     await startMatch(repo, USER, NOW);
     const result = await answerQuestion(repo, USER, { position: 0, answer: "  " }, NOW + 1_000);
     expect(result.var).toBeNull();
+  });
+});
+
+describe("blocked texts", () => {
+  /** A one-letter typo of a listed answer of the first question, accepted as a typo by default. */
+  async function typo() {
+    await ensureDay(repo, TODAY);
+    const { questionId } = await repo.getDayQuestion(TODAY, LOCALE, 0);
+    const answers = await repo.getSnapshotAnswers(TODAY, LOCALE, questionId);
+    const a = answers.find((x) => normalizeAnswer(x.canonical).length >= 5 && normalizeAnswer(x.canonical).length <= 8)!;
+    return { questionId, text: normalizeAnswer(a.canonical) + "x" };
+  }
+
+  it("refuses a text judged wrong before the day, even within the typo tolerance", async () => {
+    const { questionId, text } = await typo();
+    repo.verdicts.push({ questionId, normalized: text, verdict: "wrong", decidedAt: NOW - 24 * 3600_000 });
+    await startMatch(repo, USER, NOW);
+    const result = await answerQuestion(repo, USER, { position: 0, answer: text }, NOW + 1_000);
+    expect(result).toMatchObject({ accepted: false, tier: 0, var: "rejected" });
+  });
+
+  it("keeps the day's rule: a verdict from today does not block yet", async () => {
+    const { questionId, text } = await typo();
+    repo.verdicts.push({ questionId, normalized: text, verdict: "wrong", decidedAt: NOW - 60_000 });
+    await startMatch(repo, USER, NOW);
+    const result = await answerQuestion(repo, USER, { position: 0, answer: text }, NOW + 1_000);
+    expect(result.accepted).toBe(true);
   });
 });
 

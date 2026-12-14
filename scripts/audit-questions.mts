@@ -87,6 +87,7 @@ function report(qs: AuditQuestion[], results: Array<{ findings: AuditFindings | 
   out.push(`| Prijedlozi promjene nivoa | ${count((x) => x.tierChanges.length)} (od toga za 2+ nivoa: ${count((x) => x.tierChanges.filter((c) => Math.abs(c.from - c.to) >= 2).length)}) |`);
   out.push(`| Tačni upisi koje lista ne prepoznaje | ${count((x) => x.misses.length)} |`);
   out.push(`| Netačni upisi koje lista pogrešno prizna | ${count((x) => x.falseHits.length)} |`);
+  out.push(`| Opasne slične riječi (postaju zabranjene) | ${count((x) => x.decoys.length)} |`);
   out.push(`| Odgovori koji nedostaju | ${count((x) => x.missing.length)} |`);
   out.push(`| Sumnjivi odgovori na listi | ${count((x) => x.wrong.length)} |`, "");
 
@@ -108,6 +109,7 @@ function report(qs: AuditQuestion[], results: Array<{ findings: AuditFindings | 
     } else out.push("**Nivoi:** bez prijedloga promjene.", "");
     if (f.misses.length) out.push("**Tačni upisi koje lista ne prepoznaje** (išli bi na VAR):", ...f.misses.map((m) => `- „${m.text}" → trebalo bi ${m.expected}${m.got ? `, a prepoznato je kao ${m.got}` : ""}`), "");
     if (f.falseHits.length) out.push("**Netačni upisi koje lista pogrešno prizna:**", ...f.falseHits.map((m) => `- „${m.text}" → prepoznato kao ${m.got}`), "");
+    if (f.decoys.length) out.push("**Opasne slične riječi** (netačne, a tolerancija bi ih priznala):", ...f.decoys.map((d) => `- „${d.text}" → liči na ${d.got}`), "");
     if (f.missing.length) out.push("**Odgovori koji nedostaju:**", ...f.missing.map((m) => `- ${m.canonical} (${m.percent} % → ${TIER_NAMES[m.tier]})${m.aliases.length ? `; zapisi: ${m.aliases.join(", ")}` : ""}`), "");
     if (f.wrong.length) out.push("**Sumnjivi odgovori na listi:**", ...f.wrong.map((w) => `- ${w.canonical}: ${w.why}`), "");
   });

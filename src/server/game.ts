@@ -239,6 +239,19 @@ async function load(repo: GameRepo, row: MatchRow): Promise<Loaded> {
   return { row, answers, state: toState(row, answers, config.goalDistance), day, config };
 }
 
+/**
+ * Texts judged wrong for a question, which never pass as a typo. Only verdicts
+ * from before the day count, so the rule is the same for everyone that day.
+ */
+async function blockedTexts(repo: GameRepo, day: DayInfo, questionId: string, config: GameConfig): Promise<Set<string>> {
+  const { verdicts } = await repo.getVarInfo(day.date, day.locale, [questionId]);
+  return new Set(
+    verdicts
+      .filter((v) => v.verdict === "wrong" && (v.decidedAt === undefined || localDate(new Date(v.decidedAt), config.timezone) < day.date))
+      .map((v) => v.normalized),
+  );
+}
+
 /** VAR status of each answer; reads verdicts only if an answer can have one. */
 async function varStatuses(repo: GameRepo, m: Loaded): Promise<Array<VarStatus | null>> {
   const candidates = m.answers.filter((a) => a.byVerdict || varStatus(a, null, false) !== null);
@@ -440,7 +453,7 @@ export async function answerQuestion(
     const index = buildAnswerIndex(
       answers.map((a) => ({ id: a.answerId, canonical: a.canonical, aliases: a.aliases, editorialTier: a.tier })),
     );
-    const match = matchAnswer(index, raw);
+    const match = matchAnswer(index, raw, await blockedTexts(repo, m.day, q.questionId, m.config));
     if (match.matched) {
       const hit = answers.find((a) => a.answerId === match.answerId)!;
       answerId = hit.answerId;

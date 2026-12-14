@@ -46,7 +46,9 @@ describe("question audit", () => {
       ],
       missing: [{ canonical: "Una", aliases: ["una"], percent: 9 }, { canonical: "Drina", aliases: [], percent: 1 }],
       wrong: [{ n: 3, why: "test" }, { n: 9, why: "nema" }],
+      decoys: ["Drima", "Drina", "Dunav"],
     })!;
+    expect(f.decoys).toEqual([{ text: "Drima", got: "Drina" }]);
     expect(f.misses).toEqual([{ text: "Rijeka Drinaa", expected: "Drina", got: null }]);
     expect(f.falseHits).toEqual([{ text: "Drima", got: "Drina" }]);
     expect(f.missing).toEqual([{ canonical: "Una", aliases: ["una"], percent: 9, tier: 1 }]);

@@ -39,6 +39,8 @@ Otvori igru → prijava (Google) → današnja utakmica → 8 pitanja (~3–4 mi
 - Nema automatskog dopunjavanja (autocomplete), jer bi otkrilo odgovore.
 - Validacija i bodovanje rade isključivo na backendu. Nijedan LLM ne učestvuje u realnom vremenu: tokom utakmice odlučuje samo lista.
 
+**Zabranjeni zapisi (odluka iz Faze 4):** stvarna, ali netačna riječ koja se od tačnog odgovora razlikuje za slovo („malina" kraj „Maslina", „Kupa" kraj „Krupa") ne prolazi kao greška u kucanju kad je jednom proglašena netačnom (VAR, admin, ili provjera pitanja koja takve riječi traži unaprijed). Tačan zapis odgovora uvijek ima prednost. Zabrana važi od sljedećeg dana, da pravilo bude isto za sve igrače tog dana. Greške u kucanju i padežni oblici tačnog odgovora se ne zabranjuju.
+
 **Bez prijedloga „Jeste li mislili…?“ (odluka iz Faze 4):** igra ne nudi odgovore ni dok igrač kuca ni poslije slanja. Prijedlozi bi otkrivali listu, a izbor između ponuđenih odgovora nagrađivao bi biranje rjeđeg umjesto znanja. Greške u kucanju pokrivaju tolerancija, VAR (dio 10) i sinonimi iz provjere pitanja.
 
 ## 4. Rijetkost odgovora (4 nivoa)

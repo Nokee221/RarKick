@@ -92,7 +92,8 @@ export interface AnswerRow {
 }
 
 export interface VarInfo {
-  verdicts: Array<{ questionId: string; normalized: string; verdict: string }>;
+  /** decidedAt: ms since epoch; missing means long ago. */
+  verdicts: Array<{ questionId: string; normalized: string; verdict: string; decidedAt?: number }>;
   /** The day is aggregated: results are final. */
   dayFinal: boolean;
 }

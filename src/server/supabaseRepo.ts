@@ -286,13 +286,13 @@ export class SupabaseRepo implements GameRepo {
 
   async getVarInfo(date: string, locale: string, questionIds: string[]) {
     const [verdicts, final] = await Promise.all([
-      this.db.from("answer_verdicts").select("question_id, normalized, verdict").in("question_id", questionIds),
+      this.db.from("answer_verdicts").select("question_id, normalized, verdict, decided_at").in("question_id", questionIds),
       this.db.from("stats_aggregated_days").select("date").eq("date", date).eq("locale", locale).maybeSingle(),
     ]);
     if (verdicts.error) throw new Error(verdicts.error.message);
     if (final.error) throw new Error(final.error.message);
     return {
-      verdicts: (verdicts.data ?? []).map((v) => ({ questionId: v.question_id as string, normalized: v.normalized as string, verdict: v.verdict as string })),
+      verdicts: (verdicts.data ?? []).map((v) => ({ questionId: v.question_id as string, normalized: v.normalized as string, verdict: v.verdict as string, decidedAt: Date.parse(v.decided_at as string) })),
       dayFinal: final.data !== null,
     };
   }

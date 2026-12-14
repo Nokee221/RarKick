@@ -132,3 +132,18 @@ describe("buildAnswerIndex", () => {
     expect(index.all).toHaveLength(1);
   });
 });
+
+describe("blocked texts", () => {
+  const trees = buildAnswerIndex([{ id: "olive", canonical: "Maslina", aliases: [], editorialTier: 3 }]);
+
+  it("does not accept a text judged wrong as a typo", () => {
+    expect(matchAnswer(trees, "malina")).toMatchObject({ matched: true, kind: "fuzzy" });
+    expect(matchAnswer(trees, "Malina", new Set(["malina"]))).toEqual({ matched: false, reason: "no_match" });
+  });
+
+  it("still accepts the exact spelling and other typos", () => {
+    const blocked = new Set(["malina", "maslina"]);
+    expect(matchAnswer(trees, "Maslina", blocked)).toMatchObject({ matched: true, kind: "exact" });
+    expect(matchAnswer(trees, "maslna", blocked)).toMatchObject({ matched: true, kind: "fuzzy" });
+  });
+});

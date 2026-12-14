@@ -76,12 +76,18 @@ export function buildAnswerIndex(answers: AnswerDefinition[]): AnswerIndex {
   return { answers, exact, all };
 }
 
-export function matchAnswer(index: AnswerIndex, input: string): MatchResult {
+/**
+ * `blocked`: normalized texts judged wrong for this question (a real word one
+ * letter from an answer, like "malina" next to "Maslina"). They never pass as a
+ * typo; an exact spelling of an answer still wins.
+ */
+export function matchAnswer(index: AnswerIndex, input: string, blocked?: ReadonlySet<string>): MatchResult {
   const normalized = normalizeAnswer(input);
   if (!normalized) return { matched: false, reason: "empty" };
 
   const exactId = index.exact.get(normalized);
   if (exactId) return { matched: true, answerId: exactId, kind: "exact", distance: 0 };
+  if (blocked?.has(normalized)) return { matched: false, reason: "no_match" };
 
   let best = Infinity;
   const bestIds = new Set<string>();

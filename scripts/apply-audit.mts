@@ -4,7 +4,11 @@
  * share-based tiers, and archives questions with too few answers.
  * Writes backup.json first and applied.json after, for an undo.
  *
- *   npx tsx --env-file=.env.local scripts/apply-audit.mts <audit-dir> [--dry]
+ *   npx tsx --env-file=.env.local scripts/apply-audit.mts <audit-dir> [--dry | --only-blocks]
+ *
+ * Wrong inputs the list accepted and look-alike decoys are stored as 'wrong'
+ * verdicts: from the next day they never pass as a typo (src/domain/matchAnswer.ts).
+ * --only-blocks stores just those, for a second audit of already fixed questions.
  */
 
 import { createClient } from "@supabase/supabase-js";
@@ -18,6 +22,7 @@ import { normalizeAnswer } from "../src/domain/normalize";
 const [dir, flag] = process.argv.slice(2);
 if (!dir) throw new Error("usage: apply-audit.mts <audit-dir> [--dry]");
 const dry = flag === "--dry";
+const onlyBlocks = flag === "--only-blocks";
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 const { questions, results } = JSON.parse(readFileSync(join(dir, "audit.json"), "utf8")) as {
   questions: AuditQuestion[];
@@ -31,7 +36,7 @@ function must<T>(r: { data: T; error: { message: string } | null }): T {
 
 // Backup of everything the audit covers.
 const ids = questions.map((q) => q.id);
-if (!dry) {
+if (!dry && !onlyBlocks) {
   writeFileSync(
     join(dir, "backup.json"),
     JSON.stringify({
@@ -41,7 +46,7 @@ if (!dry) {
   );
 }
 
-const applied = { archived: [] as string[], tiers: [] as Array<{ id: string; from: number; to: number }>, aliasIds: [] as number[], answerIds: [] as string[] };
+const applied = { blocks: [] as Array<{ questionId: string; normalized: string }>, archived: [] as string[], tiers: [] as Array<{ id: string; from: number; to: number }>, aliasIds: [] as number[], answerIds: [] as string[] };
 const skipped: string[] = [];
 let aliasCount = 0;
 
@@ -49,6 +54,20 @@ for (let i = 0; i < questions.length; i++) {
   const q = questions[i];
   const f = results[i].findings;
   if (!f) continue;
+
+  // Blocked texts. A text already judged (by VAR or an admin) keeps its verdict.
+  for (const text of new Set([...f.falseHits, ...(f.decoys ?? [])].map((x) => normalizeAnswer(x.text)).filter(Boolean))) {
+    if (!dry) {
+      const r = await db
+        .from("answer_verdicts")
+        .upsert({ question_id: q.id, normalized: text, verdict: "wrong", decided_by: "ai", model: "claude-opus-5-5" }, { onConflict: "question_id,normalized", ignoreDuplicates: true })
+        .select("normalized");
+      if (r.error) throw new Error(r.error.message);
+      if (!r.data?.length) continue;
+    }
+    applied.blocks.push({ questionId: q.id, normalized: text });
+  }
+  if (onlyBlocks) continue;
 
   if (f.codeIssues.some((x) => x.includes("najmanje"))) {
     if (!dry) must(await db.from("questions").update({ status: "archived" }).eq("id", q.id));
@@ -115,8 +134,8 @@ for (let i = 0; i < questions.length; i++) {
   }
 }
 
-if (!dry) writeFileSync(join(dir, "applied.json"), JSON.stringify(applied, null, 1));
+if (!dry) writeFileSync(join(dir, onlyBlocks ? "applied-blocks.json" : "applied.json"), JSON.stringify(applied, null, 1));
 console.log(
-  `${dry ? "PROBA, ništa nije upisano. " : ""}arhivirano pitanja: ${applied.archived.length}, promjena nivoa: ${applied.tiers.length}, novih sinonima: ${aliasCount}, novih odgovora: ${applied.answerIds.length}, preskočeno: ${skipped.length}`,
+  `${dry ? "PROBA, ništa nije upisano. " : ""}zabranjenih zapisa: ${applied.blocks.length}, arhivirano pitanja: ${applied.archived.length}, promjena nivoa: ${applied.tiers.length}, novih sinonima: ${aliasCount}, novih odgovora: ${applied.answerIds.length}, preskočeno: ${skipped.length}`,
 );
 for (const s of skipped) console.log("  preskočeno: " + s);

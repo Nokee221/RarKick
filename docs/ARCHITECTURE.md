@@ -144,6 +144,10 @@ Admin ekran upozorava kad su ručni setovi pripremljeni za manje od 3 dana unapr
 - **Neprepoznati odgovori:** zadnjih 7 dana, po pitanju i normalizovanom tekstu, s brojem igrača (`unrecognized_answers`). Admin bira sinonim, novi tačan odgovor s nivoom, ili netačno. Presuda se upisuje funkcijom `record_verdict` (migracija `20261212000700`), koju će koristiti i AI posao. Novi tačan odgovor odmah ulazi u snapshot već pripremljenih dana od danas, pa važi isto za sve. Ponovni obračun već odigranih utakmica dolazi s AI presudama.
 - Validacija je u `src/domain/admin.ts`, server u `src/server/admin.ts`, rute u `src/app/api/admin/`.
 
+### Podsjetnik (web push)
+
+Igrač na ekranu rezultata uključi podsjetnik (`src/ui/Reminder.tsx`): preglednik registruje `public/sw.js`, napravi pretplatu s javnim VAPID ključem i pošalje je na `POST /api/push` (gasi se s `DELETE`). Pretplate su u `push_subscriptions` (samo server). `POST /api/cron/remind` (`CRON_SECRET`, svaki dan u 17:00 UTC) šalje obavještenje samo pretplatama igrača koji taj dan nisu započeli utakmicu i briše pretplate koje push servis odbije s 404/410. Na iPhoneu radi samo kad je igra dodana na početni ekran (`src/app/manifest.ts`). Ključevi: `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`.
+
 ## 7. Sigurnost
 
 - RLS je uključen na svim tabelama bez politika za `anon`/`authenticated`. Klijent ne pristupa bazi direktno.

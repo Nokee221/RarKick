@@ -40,3 +40,7 @@ select cron.schedule('nocna-pitanja', '30 1 * * *', $$ select public.call_job('/
 
 -- To check:  select * from cron.job;  select * from cron.job_run_details order by start_time desc limit 10;
 -- To stop:   select cron.unschedule('dnevni-posao'); select cron.unschedule('nocna-pitanja');
+
+-- Daily reminder at 17:00 UTC (18:00 in Sarajevo in winter, 19:00 in summer)
+-- to players who allowed notifications and have not played yet.
+select cron.schedule('podsjetnik', '0 17 * * *', $$ select public.call_job('/api/cron/remind') $$);

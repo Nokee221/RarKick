@@ -18,6 +18,7 @@ export default function PrivacyPage() {
         <li>Kad se prijaviš preko Googlea, dobijamo tvoje ime, email adresu i Google oznaku naloga. Koristimo ih da te prepoznamo pri sljedećoj prijavi, a email i da ti se javimo ako osvojiš nagradu.</li>
         <li>Naziv kluba, grb i ime koje sam izabereš za tabelu.</li>
         <li>Tvoje odgovore i rezultate utakmica.</li>
+        <li>Ako uključiš podsjetnik, adresu za obavještenja koju tvoj preglednik napravi za ovu igru. Isključiš ga jednim klikom, a adresa se tada briše.</li>
       </ul>
 
       <h2 className="m-0 text-lg font-semibold text-white">Šta drugi vide</h2>

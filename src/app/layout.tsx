@@ -12,6 +12,8 @@ const saira = Saira_Condensed({
 export const metadata: Metadata = {
   title: "Dnevni derbi",
   description: "Jedna utakmica dnevno. Osam pitanja. Što je tvoj odgovor rjeđi, to lopta ide dalje.",
+  appleWebApp: { capable: true, title: "Derbi", statusBarStyle: "black" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {

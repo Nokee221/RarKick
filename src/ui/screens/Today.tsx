@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { MatchView } from "@/server/game";
 import type { Club } from "@/server/repo";
 import type { Opponent } from "@/domain/opponent";
-import { Crest, ErrorText, PitchLines, VarNote } from "../parts";
+import { Crest, ErrorText, MadeBy, PitchLines, VarNote } from "../parts";
 import { OUTCOME } from "../theme";
 import { dateLabel, matchesWord, monthName, untilMidnight } from "../time";
 import { serverNow, type TodayView } from "../api";
@@ -123,6 +123,8 @@ export function Today({ date, club, opponent, match, rules, season, busy, error,
 
       <InstallApp />
       <Reminder />
+
+      <MadeBy className="mt-auto pt-2 opacity-80" />
 
       {demo && finished && (
         <div className="flex flex-col gap-2 rounded-[18px] border border-dashed border-line p-4">

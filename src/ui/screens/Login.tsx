@@ -1,4 +1,4 @@
-import { ErrorText } from "../parts";
+import { ErrorText, MadeBy } from "../parts";
 
 export function Login({ demo, busy, error, onDemo }: { demo: boolean; busy: boolean; error: string; onDemo: () => void }) {
   const line = "2px solid rgba(255,255,255,0.45)";
@@ -50,6 +50,7 @@ export function Login({ demo, busy, error, onDemo }: { demo: boolean; busy: bool
             Privatnost
           </a>
         </p>
+        <MadeBy className="mt-2" />
       </div>
     </div>
   );

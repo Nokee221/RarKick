@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Image from "next/image";
 import type { Tier } from "@/domain/config";
 import { TIER_STYLES, VAR_STYLES, crestColor, crestShape } from "./theme";
 import type { VarStatus } from "@/domain/var";
@@ -107,5 +108,33 @@ export function VarNote({ count }: { count: number }) {
     <p className="m-0 rounded-[14px] px-3.5 py-3 text-[13px] leading-normal" style={{ background: VAR_STYLES.pending.bg, color: VAR_STYLES.pending.fg }}>
       {count === 1 ? "Jedan odgovor je" : `${count} odgovora je`} na VAR provjeri. Rezultat je privremen: ako je odgovor tačan, ispravi se sam.
     </p>
+  );
+}
+
+/** "Kreirao fourthwave": the company behind the game. */
+export function MadeBy({ className = "" }: { className?: string }) {
+  return (
+    <div className={`flex items-center justify-center gap-2.5 ${className}`}>
+      <span className="text-[11px] font-semibold tracking-[2px] text-text-4">KREIRAO</span>
+      <Image src="/brand/fourthwave.webp" alt="fourthwave" width={104} height={36} className="rounded-[5px]" />
+    </div>
+  );
+}
+
+/** First screen while the game loads. */
+export function Splash() {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-between px-6 pt-[18vh] pb-10">
+      <div className="flex flex-col items-center gap-5">
+        <Image src="/icons/icon-192.png" alt="" width={96} height={96} priority className="splash-icon rounded-[24px] shadow-[0_14px_30px_rgba(0,0,0,0.45)]" />
+        <span className="font-display text-[44px] leading-[0.9] font-bold tracking-[2px] text-center">
+          DNEVNI
+          <br />
+          DERBI
+        </span>
+        <span className="text-[13px] text-text-3">Učitavam…</span>
+      </div>
+      <MadeBy />
+    </div>
   );
 }

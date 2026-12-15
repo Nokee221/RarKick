@@ -239,3 +239,15 @@ button:not(:disabled) {
   letter-spacing: 1.5px;
   text-transform: uppercase;
 }
+
+/* Loading screen: the app icon breathes while the game loads. */
+.splash-icon {
+  animation: splash-breathe 1.4s ease-in-out infinite;
+}
+@keyframes splash-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash-icon { animation: none; }
+}

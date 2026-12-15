@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { MatchView } from "@/server/game";
 import type { Club } from "@/server/repo";
 import { ApiError, api, errorMessage, type TodayView } from "./api";
-import { Crest } from "./parts";
+import { Crest, Splash } from "./parts";
 import { CreateClub } from "./screens/CreateClub";
 import { HowTo } from "./screens/HowTo";
 import { Login } from "./screens/Login";
@@ -157,7 +157,7 @@ export function Game({ demo }: { demo: boolean }) {
         </div>
       )}
 
-      {screen === "loading" && <div className="flex flex-1 items-center justify-center text-text-3">Učitavam…</div>}
+      {screen === "loading" && <Splash />}
       {screen === "error" && (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
           <p className="m-0 text-text-2">{error}</p>

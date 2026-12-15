@@ -13,15 +13,24 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
-export function Admin() {
+export function Admin({ demo = false }: { demo?: boolean }) {
   const [tab, setTab] = useState<Tab>("questions");
+  // Local only: sign in as the demo admin without going through the game first.
+  const demoLogin = () => void fetch("/api/dev/login", { method: "POST" }).then(() => window.location.reload());
   return (
     <div className="min-h-dvh bg-bg">
       <header className="flex h-16 items-center justify-between border-b border-line px-6">
         <span className="font-display text-2xl font-bold tracking-[1.5px]">DNEVNA UTAKMICA · ADMIN</span>
-        <Link href="/" className="text-sm font-semibold text-text-3 hover:text-white">
-          ← Igra
-        </Link>
+        <div className="flex items-center gap-4">
+          {demo && (
+            <button type="button" onClick={demoLogin} className={secondary}>
+              Demo prijava
+            </button>
+          )}
+          <Link href="/" className="text-sm font-semibold text-text-3 hover:text-white">
+            ← Igra
+          </Link>
+        </div>
       </header>
       <nav className="flex gap-1 border-b border-line px-6" aria-label="Admin">
         {TABS.map(([id, label]) => (

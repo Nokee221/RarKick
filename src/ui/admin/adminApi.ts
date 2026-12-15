@@ -63,7 +63,7 @@ export function adminError(e: unknown): string {
     const fields = (e.details?.fields ?? null) as Record<string, string> | null;
     if (fields) return Object.values(fields).join(" ");
     if (e.code === "forbidden") return "Ovaj nalog nema admin pristup.";
-    if (e.code === "unauthorized") return "Prijavi se pa otvori admin ponovo.";
+    if (e.code === "unauthorized") return "Nisi prijavljen. Klikni „Demo prijava\" gore desno (lokalno) ili se prijavi u igri.";
     if (e.code === "not_found") return "Ne postoji.";
     if (e.code === "network") return "Nema veze sa serverom.";
   }

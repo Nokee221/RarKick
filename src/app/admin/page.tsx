@@ -5,5 +5,7 @@ export const metadata: Metadata = { title: "Admin · Dnevna utakmica", robots: {
 
 /** Admin screens. Every /api/admin route checks app_metadata.role = 'admin' itself. */
 export default function AdminPage() {
-  return <Admin />;
+  // Same condition as the game's demo login (src/app/page.tsx).
+  const demo = process.env.NODE_ENV === "development" && Boolean(process.env.DEMO_EMAIL);
+  return <Admin demo={demo} />;
 }

@@ -6,7 +6,6 @@ import type { Club } from "@/server/repo";
 import { Crest, PitchLines, PrimaryButton, TierBadge, VarBadge, VarNote } from "../parts";
 import { OUTCOME, VAR_STYLES, answerSquare, signed } from "../theme";
 import { Countdown } from "./Today";
-import { Reminder } from "../Reminder";
 
 export function shareText(match: MatchView): string {
   const squares = match.history.map((h) => answerSquare(h).emoji).join("");
@@ -84,8 +83,6 @@ export function Result({ club, match, onBack }: { club: Club; match: MatchView; 
           {copied ? "Kopirano!" : "Podijeli rezultat"}
         </button>
       </div>
-
-      <Reminder />
 
       <PrimaryButton onClick={onBack}>Nazad na Danas</PrimaryButton>
       <span className="text-center text-[13px] text-text-3">

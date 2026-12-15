@@ -28,6 +28,7 @@ function supported(): boolean {
 /** "Podsjeti me" card: daily push reminder at 18:00 if today's match is not played yet. */
 export function Reminder() {
   const [state, setState] = useState<State>("loading");
+  const [help, setHelp] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -75,41 +76,49 @@ export function Reminder() {
 
   if (state === "loading" || state === "unsupported") return null;
 
+  if (state === "on") {
+    return (
+      <div className="flex items-center justify-between gap-3 rounded-[18px] border border-line bg-surface px-[18px] py-3">
+        <span className="text-[14px] text-text-2">🔔 Podsjetnik uključen · 18:00</span>
+        <button type="button" onClick={turnOff} className="text-[13px] font-semibold text-text-3 underline">
+          Isključi
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col gap-2.5 rounded-[20px] border border-line bg-surface px-[18px] py-4">
-      <span className="text-xs font-semibold tracking-[2px] text-text-2">PODSJETNIK</span>
-      {state === "iphone" ? (
-        <span className="text-[14px] leading-snug text-text-3">
-          Na iPhoneu podsjetnik radi kad igru dodaš na početni ekran: u Safariju dodirni <b className="text-text-2">Podijeli</b>, pa{" "}
-          <b className="text-text-2">Dodaj na početni ekran</b>. Otvori Derbi s ikonice i ovdje uključi podsjetnik.
-        </span>
-      ) : state === "denied" ? (
-        <span className="text-[14px] leading-snug text-text-3">
-          Obavještenja su blokirana za ovu stranicu. Dozvoli ih u postavkama preglednika pa se vrati ovdje.
-        </span>
-      ) : state === "on" ? (
-        <>
-          <span className="text-[14px] leading-snug text-text-3">
-            Uključen ✓ Javimo ti se u 18:00, samo ako taj dan još nisi odigrao.
-          </span>
-          <button type="button" onClick={turnOff} className="self-start text-[13px] font-semibold text-text-3 underline">
-            Isključi podsjetnik
-          </button>
-        </>
-      ) : (
-        <>
-          <span className="text-[14px] leading-snug text-text-3">
-            {state === "error" ? "Nije uspjelo. Pokušaj ponovo." : "Javimo ti se u 18:00, samo ako taj dan još nisi odigrao."}
-          </span>
-          <button
-            type="button"
-            onClick={turnOn}
-            disabled={state === "busy"}
-            className="h-12 rounded-[14px] border border-accent bg-transparent text-[15px] font-semibold text-accent disabled:opacity-60"
-          >
-            {state === "busy" ? "Uključujem…" : "🔔 Podsjeti me svaki dan"}
-          </button>
-        </>
+    <div className="flex flex-col gap-2.5 rounded-[18px] border border-line bg-surface px-[18px] py-4">
+      <span className="text-[14px] leading-snug text-text-3">
+        {state === "denied"
+          ? "Obavještenja su blokirana za ovu stranicu. Dozvoli ih u postavkama preglednika pa se vrati ovdje."
+          : state === "error"
+            ? "Nije uspjelo. Pokušaj ponovo."
+            : "Ne propusti derbi: javimo ti se u 18:00, samo ako taj dan još nisi odigrao."}
+      </span>
+      {state !== "denied" && (
+        <button
+          type="button"
+          onClick={state === "iphone" ? () => setHelp((h) => !h) : turnOn}
+          disabled={state === "busy"}
+          className="h-12 rounded-[14px] border border-accent bg-transparent text-[15px] font-semibold text-accent disabled:opacity-60"
+        >
+          {state === "busy" ? "Uključujem…" : "🔔 Podsjeti me svaki dan"}
+        </button>
+      )}
+      {state === "iphone" && help && (
+        <ol className="m-0 flex list-decimal flex-col gap-1.5 pl-5 text-[14px] leading-snug text-text-2">
+          <li>
+            U Safariju dodirni <b className="text-white">Podijeli</b> (kvadrat sa strelicom gore).
+          </li>
+          <li>
+            Izaberi <b className="text-white">Dodaj na početni ekran</b>, pa <b className="text-white">Dodaj</b>.
+          </li>
+          <li>Otvori Derbi s nove ikonice na početnom ekranu.</li>
+          <li>
+            Dodirni ponovo <b className="text-white">Podsjeti me svaki dan</b> i dozvoli obavještenja.
+          </li>
+        </ol>
       )}
     </div>
   );

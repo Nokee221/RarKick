@@ -8,6 +8,7 @@ import { Crest, ErrorText, PitchLines, VarNote } from "../parts";
 import { OUTCOME } from "../theme";
 import { dateLabel, matchesWord, monthName, untilMidnight } from "../time";
 import { serverNow, type TodayView } from "../api";
+import { Reminder } from "../Reminder";
 
 export function Countdown() {
   const [now, setNow] = useState<number | null>(null);
@@ -118,6 +119,8 @@ export function Today({ date, club, opponent, match, rules, season, busy, error,
           <span className="text-sm font-semibold text-accent">Tabela →</span>
         </button>
       )}
+
+      <Reminder />
 
       {demo && finished && (
         <div className="flex flex-col gap-2 rounded-[18px] border border-dashed border-line p-4">

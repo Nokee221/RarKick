@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { MatchView } from "@/server/game";
 import type { Club } from "@/server/repo";
@@ -44,6 +45,7 @@ function TabBar({ active, onChange }: { active: "today" | "table"; onChange: (s:
 }
 
 export function Game({ demo }: { demo: boolean }) {
+  const router = useRouter();
   const [screen, setScreen] = useState<Screen>("loading");
   const [today, setToday] = useState<TodayView | null>(null);
   const [match, setMatch] = useState<MatchView | null>(null);
@@ -156,6 +158,14 @@ export function Game({ demo }: { demo: boolean }) {
           <button type="button" onClick={() => void load()} className="h-12 rounded-2xl bg-accent px-6 font-bold text-bg">
             Pokušaj ponovo
           </button>
+          {demo && (
+            // Without today's questions the login screen never shows; the admin still needs a way in.
+            <div className="flex gap-3">
+              <button type="button" disabled={busy} onClick={() => void api.demoLogin().then(() => router.push("/admin"), fail)} className="h-12 rounded-2xl border border-line px-5 text-text-2">
+                Demo prijava → admin
+              </button>
+            </div>
+          )}
         </div>
       )}
       {screen === "login" && <Login demo={demo} busy={busy} error={error} onDemo={demoLogin} />}

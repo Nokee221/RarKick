@@ -8,6 +8,7 @@ import { Crest, ErrorText, PitchLines, VarNote } from "../parts";
 import { OUTCOME } from "../theme";
 import { dateLabel, matchesWord, monthName, untilMidnight } from "../time";
 import { serverNow, type TodayView } from "../api";
+import { InstallApp } from "../InstallApp";
 import { Reminder } from "../Reminder";
 
 export function Countdown() {
@@ -120,6 +121,7 @@ export function Today({ date, club, opponent, match, rules, season, busy, error,
         </button>
       )}
 
+      <InstallApp />
       <Reminder />
 
       {demo && finished && (

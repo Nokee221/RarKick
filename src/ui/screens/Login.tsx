@@ -17,9 +17,9 @@ export function Login({ demo, busy, error, onDemo }: { demo: boolean; busy: bool
         <div className="flex flex-col gap-3">
           <span className="text-xs font-semibold tracking-[3px] text-gold">JEDNA UTAKMICA DNEVNO</span>
           <h1 className="m-0 font-display text-[52px] leading-[0.95] font-bold tracking-[1px]">
-            DNEVNA
+            DNEVNI
             <br />
-            UTAKMICA
+            DERBI
           </h1>
           <p className="m-0 text-base leading-[1.55] text-text-2">
             Osam pitanja. Što je tvoj odgovor rjeđi među igračima, to lopta ide dalje.

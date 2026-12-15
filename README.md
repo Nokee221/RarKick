@@ -1,4 +1,6 @@
-# Dnevna utakmica
+# Dnevni derbi
+
+Igra „Dnevni derbi“ (projekat RarKick).
 
 Dnevna igra znanja s fudbalskom prezentacijom: jedna utakmica dnevno, 8 pitanja, a što je odgovor rjeđi među igračima, to lopta ide dalje.
 

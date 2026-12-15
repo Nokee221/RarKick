@@ -10,7 +10,7 @@ import { Countdown } from "./Today";
 export function shareText(match: MatchView): string {
   const squares = match.history.map((h) => answerSquare(h).emoji).join("");
   const outcome = match.result ? OUTCOME[match.result.outcome].label : "";
-  return `Dnevna utakmica ${match.date}\n${match.goalsFor}:${match.goalsAgainst} · ${outcome}\n${squares}`;
+  return `Dnevni derbi ${match.date}\n${match.goalsFor}:${match.goalsAgainst} · ${outcome}\n${squares}`;
 }
 
 export function Result({ club, match, onBack }: { club: Club; match: MatchView; onBack: () => void }) {

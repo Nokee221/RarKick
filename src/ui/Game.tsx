@@ -237,7 +237,7 @@ function Shell({ club, inMatch, onLogout, children }: { club: Club | null; inMat
             </g>
             <circle cx="52" cy="22" r="5" fill="#FFFFFF" />
           </svg>
-          <span className="font-display text-2xl font-bold tracking-[1.5px]">DNEVNA UTAKMICA</span>
+          <span className="font-display text-2xl font-bold tracking-[1.5px]">DNEVNI DERBI</span>
         </div>
         {inMatch && <span className="text-xs font-semibold tracking-[2px] text-gold">UTAKMICA U TOKU</span>}
         <div className="flex w-[300px] items-center justify-end gap-3">

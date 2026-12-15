@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "Privatnost · Dnevna utakmica" };
+export const metadata: Metadata = { title: "Privatnost · Dnevni derbi" };
 
 /** Privacy policy, linked from the sign-in screen and required by Google sign-in. */
 export default function PrivacyPage() {
@@ -11,7 +11,7 @@ export default function PrivacyPage() {
         ← Igra
       </Link>
       <h1 className="m-0 font-display text-4xl font-bold text-white">Privatnost</h1>
-      <p className="m-0">Dnevna utakmica je besplatna kviz igra. Ovdje piše koje podatke čuvamo i zašto.</p>
+      <p className="m-0">Dnevni derbi je besplatna kviz igra. Ovdje piše koje podatke čuvamo i zašto.</p>
 
       <h2 className="m-0 text-lg font-semibold text-white">Šta čuvamo</h2>
       <ul className="m-0 flex flex-col gap-1.5 pl-5">

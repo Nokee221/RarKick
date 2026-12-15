@@ -10,7 +10,7 @@ const saira = Saira_Condensed({
 });
 
 export const metadata: Metadata = {
-  title: "Dnevna utakmica",
+  title: "Dnevni derbi",
   description: "Jedna utakmica dnevno. Osam pitanja. Što je tvoj odgovor rjeđi, to lopta ide dalje.",
 };
 

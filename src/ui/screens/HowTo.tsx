@@ -1,12 +1,12 @@
 import type { Tier } from "@/domain/config";
-import { TIER_DELTAS, TIER_STYLES, signed } from "../theme";
+import { TIER_DELTAS, TIER_STYLES, VAR_STYLES, signed } from "../theme";
 
 const ORDER: Tier[] = [4, 3, 2, 1, 0];
 
 export function HowTo({ cta, answerSeconds, onClose }: { cta: string; answerSeconds: number; onClose: () => void }) {
   return (
     <div className="absolute inset-0 z-20 flex flex-col justify-end bg-[rgba(5,12,8,0.72)]" role="dialog" aria-modal="true" aria-labelledby="howto-title">
-      <div className="flex flex-col gap-3.5 rounded-t-[26px] border-t border-line bg-surface px-[22px] pt-[26px] pb-7">
+      <div className="flex max-h-full flex-col gap-3.5 overflow-y-auto rounded-t-[26px] border-t border-line bg-surface px-[22px] pt-[26px] pb-7">
         <div className="h-1 w-10 self-center rounded-sm bg-line" aria-hidden="true" />
         <h2 id="howto-title" className="m-0 font-display text-[32px] font-bold tracking-[1px]">KAKO SE IGRA</h2>
         <p className="m-0 text-[15px] leading-[1.55] text-[#C7D3CB]">
@@ -35,6 +35,18 @@ export function HowTo({ cta, answerSeconds, onClose }: { cta: string; answerSeco
         <p className="m-0 text-[15px] leading-[1.55] text-[#C7D3CB]">
           Kad lopta stigne do protivničkog gola, pada gol i lopta se vraća na centar. Pobjeda donosi 3 boda, remi 1.
         </p>
+        <div className="flex items-start gap-2.5">
+          <span
+            className="mt-0.5 w-28 flex-none rounded-full px-2.5 py-[5px] text-center text-[11px] font-bold tracking-[0.5px]"
+            style={{ background: VAR_STYLES.pending.bg, color: VAR_STYLES.pending.fg }}
+          >
+            VAR
+          </span>
+          <p className="m-0 text-sm leading-[1.5] text-[#C7D3CB]">
+            Odgovor koji ne prepoznamo, npr. drugačije napisan, ide na VAR provjeru i dok čeka računa se kao Kiks −2. Ako je tačan, priznaje
+            se i rezultat se sam ispravi. Odluka stiže obično za desetak minuta, najkasnije do kraja dana.
+          </p>
+        </div>
         <button type="button" onClick={onClose} autoFocus className="h-14 rounded-2xl bg-accent text-[17px] font-bold text-bg">
           {cta}
         </button>

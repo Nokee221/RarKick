@@ -241,7 +241,7 @@ function QuestionEditor({ id, categories, onChanged }: { id: string; categories:
           Odgovori · {active.length} u igri{q.totalAnswers > 0 ? ` · ${q.totalAnswers} odgovora igrača do sada` : ""}
         </h2>
         <Help>
-          Odgovori su složeni kao u igri: što je odgovor rjeđi, to lopta ide dalje. Klikni „Uredi“ da ispraviš naziv, premjestiš ga u drugi nivo ili dodaš drugi
+          Odgovori su složeni kao u igri: što je odgovor rjeđi, to lopta ide dalje. Gore je uvijek najviše odgovora jer rijetkih ima mnogo, ali ih zajedno upiše malo igrača; onih nekoliko dole upiše većina. Klikni „Uredi“ da ispraviš naziv, premjestiš ga u drugi nivo ili dodaš drugi
           način pisanja (npr. „Sutjeska“ za „Bitka na Sutjesci“). Kad se skupi dovoljno igrača, nivo se sam računa iz stvarnih odgovora.
         </Help>
         {TIERS.map((t) => {

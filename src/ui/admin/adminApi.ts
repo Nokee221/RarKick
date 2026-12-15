@@ -80,8 +80,8 @@ export const STATUS_HINT: Record<QuestionStatus, string> = {
 
 /** Answer tiers as the player sees them in the game. */
 export const TIER_NAMES: Record<1 | 2 | 3 | 4, { move: string; delta: string; hint: string }> = {
-  4: { move: "Joga bonito", delta: "+3", hint: "rijetko ko se sjeti, manje od 0,5 % igrača" },
-  3: { move: "Kroz noge", delta: "+2", hint: "rijedak, 0,5–2 % igrača" },
-  2: { move: "Pas u noge", delta: "+1", hint: "srednji, 2–8 % igrača" },
-  1: { move: "Pročitao te", delta: "−1", hint: "svi ga znaju, 8 % igrača i više" },
+  4: { move: "Joga bonito", delta: "+3", hint: "svaki od ovih upiše manje od 1 na 200 igrača" },
+  3: { move: "Kroz noge", delta: "+2", hint: "svaki od ovih upiše 1–4 od 200 igrača" },
+  2: { move: "Pas u noge", delta: "+1", hint: "svaki od ovih upiše 2–8 od 100 igrača" },
+  1: { move: "Pročitao te", delta: "−1", hint: "svaki od ovih upiše 8 ili više od 100 igrača" },
 };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, localDate, monthRange } from "./time";
+import { addDays, localDate, localMinutes, monthRange } from "./time";
 
 describe("localDate", () => {
   it("switches day at midnight in Sarajevo, not UTC", () => {
@@ -22,5 +22,13 @@ describe("addDays / monthRange", () => {
   it("returns the whole month, including leap February", () => {
     expect(monthRange("2026-12-11")).toEqual({ from: "2026-12-01", to: "2026-12-31" });
     expect(monthRange("2028-02-10")).toEqual({ from: "2028-02-01", to: "2028-02-29" });
+  });
+});
+
+describe("localMinutes", () => {
+  it("counts minutes since midnight in Sarajevo, winter and summer", () => {
+    expect(localMinutes(new Date("2026-12-15T10:30:00Z"), "Europe/Sarajevo")).toBe(11 * 60 + 30);
+    expect(localMinutes(new Date("2026-07-01T09:30:00Z"), "Europe/Sarajevo")).toBe(11 * 60 + 30);
+    expect(localMinutes(new Date("2026-12-15T23:05:00Z"), "Europe/Sarajevo")).toBe(5);
   });
 });

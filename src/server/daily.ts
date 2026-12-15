@@ -1,6 +1,6 @@
 import "server-only";
 
-import { localDate } from "@/domain/time";
+import { addDays, localDate, localMinutes } from "@/domain/time";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { runVerdicts, type VerdictRunResult } from "./aiVerdicts";
 import { closeAbandoned, ensureDay, GameError } from "./game";
@@ -12,7 +12,15 @@ export interface DailyRunResult {
   verdicts: VerdictRunResult | "skipped" | "failed";
   aggregatedDays: string[];
   todayPrepared: boolean | string;
+  tomorrowPrepared: boolean | string;
 }
+
+/**
+ * From this local time on, tomorrow's set is prepared a day early, so it is
+ * ready (and visible in admin) before the match unlocks at midnight. A manual
+ * set for tomorrow must be published before this time: a prepared day is locked.
+ */
+export const PREPARE_AHEAD_FROM = 11 * 60 + 30;
 
 /**
  * The daily job, run every ~10 minutes (docs/ARCHITECTURE.md § 6). Every step
@@ -20,14 +28,14 @@ export interface DailyRunResult {
  *   1. close abandoned matches
  *   2. AI verdicts and corrections (needs ANTHROPIC_API_KEY)
  *   3. aggregate finished days: statistics, and the day becomes final
- *   4. prepare today
+ *   4. prepare today, and from 11:30 also tomorrow
  */
 export async function runDaily(now = Date.now()): Promise<DailyRunResult> {
   const r = repo();
   const db = supabaseAdmin();
   const config = await r.getConfig();
   const today = localDate(new Date(now), config.timezone);
-  const result: DailyRunResult = { today, closedMatches: 0, verdicts: "skipped", aggregatedDays: [], todayPrepared: false };
+  const result: DailyRunResult = { today, closedMatches: 0, verdicts: "skipped", aggregatedDays: [], todayPrepared: false, tomorrowPrepared: false };
 
   try {
     result.closedMatches = await closeAbandoned(r, await r.listOpenMatches(), now, today);
@@ -62,6 +70,16 @@ export async function runDaily(now = Date.now()): Promise<DailyRunResult> {
   } catch (e) {
     result.todayPrepared = e instanceof GameError ? e.code : "failed";
     report("prepare today", e);
+  }
+
+  if (localMinutes(new Date(now), config.timezone) >= PREPARE_AHEAD_FROM) {
+    try {
+      await ensureDay(r, addDays(today, 1));
+      result.tomorrowPrepared = true;
+    } catch (e) {
+      result.tomorrowPrepared = e instanceof GameError ? e.code : "failed";
+      report("prepare tomorrow", e);
+    }
   }
 
   return result;

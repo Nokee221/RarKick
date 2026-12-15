@@ -7,6 +7,7 @@ import { ApiError, api, errorMessage, serverNow } from "../api";
 import { Crest, ErrorText, PrimaryButton, TierBadge, VarBadge } from "../parts";
 import { Pitch, type Possession } from "../Pitch";
 import { CELEBRATION_MS, Celebration, type CelebrationKind } from "../Celebration";
+import { playSound, setSoundOn, soundOn, stopSound, unlockSounds } from "../sound";
 import { TIER_STYLES, answerSquare, shortClub, signed } from "../theme";
 
 
@@ -65,6 +66,8 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
         onMatch(r.match);
         // Joga bonito first (the rarest answers), then the goal scene once the ball reaches the net.
         let after = 0;
+        if (r.tier === 4) playSound("joga");
+        else if (r.delta < 0 && !r.goal) playSound("minus");
         if (r.tier === 4) {
           setCelebration("joga");
           after = CELEBRATION_MS.joga;
@@ -78,6 +81,7 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
             against: r.match.goalsAgainst - (g === "against" ? 1 : 0),
           });
           setTimeout(() => {
+            playSound(g === "for" ? "goal" : "minus");
             setGoal(g);
             setCelebration(kind);
             setHeldScore(null);
@@ -114,11 +118,24 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
     return () => clearInterval(t);
   }, [phase, q, submit]);
 
+  // Phones allow sound only after a tap: unlock on the first one, stop on leaving.
+  useEffect(() => {
+    const unlock = () => unlockSounds();
+    window.addEventListener("pointerdown", unlock, { once: true });
+    window.addEventListener("keydown", unlock, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+      stopSound();
+    };
+  }, []);
+
   useEffect(() => {
     if (phase === "question") inputRef.current?.focus();
   }, [phase, q?.position]);
 
   async function next() {
+    stopSound();
     if (match.status === "finished") return onFinished(match);
     setBusy(true);
     setError("");
@@ -159,7 +176,8 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
         />
       )}
       {/* Scoreboard */}
-      <div className="flex flex-none flex-col gap-3.5 px-[18px] pt-5 pb-3.5">
+      <div className="relative flex flex-none flex-col gap-3.5 px-[18px] pt-5 pb-3.5">
+        <SoundToggle />
         <div className="flex items-center justify-between">
           <div className="flex w-[104px] flex-col items-center gap-[5px]">
             <Crest crestId={club.crestId} color={club.crestColor} size={36} />
@@ -323,4 +341,21 @@ function revealMessage(r: AnswerResultView, showGoal: boolean): string {
   if (showGoal && r.goal === "for") return `${why} · gol!`;
   if (showGoal && r.goal === "against") return `${why} · gol protivnika`;
   return why;
+}
+
+function SoundToggle() {
+  const [on, setOn] = useState(soundOn);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        setSoundOn(!on);
+        setOn(!on);
+      }}
+      aria-label={on ? "Isključi zvuk" : "Uključi zvuk"}
+      className="absolute top-1.5 right-2 z-10 rounded-full px-2 py-1 text-base opacity-80"
+    >
+      {on ? "🔊" : "🔇"}
+    </button>
+  );
 }

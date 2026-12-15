@@ -4,6 +4,14 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 
 export const AI_MODEL = "claude-opus-5-5";
+/** Cheaper model the question job can use instead (decision pending, Phase 4). */
+export const AI_MODEL_SONNET = "claude-sonnet-5-5";
+
+/** $ per million tokens (input, output), to report what a job cost. */
+export const AI_PRICES: Record<string, { input: number; output: number }> = {
+  [AI_MODEL]: { input: 4, output: 20 },
+  [AI_MODEL_SONNET]: { input: 2, output: 10 },
+};
 
 export interface AskResult {
   /** Parsed JSON reply, or null on a refusal, a cut-off reply or invalid JSON. */
@@ -18,10 +26,10 @@ export interface AskResult {
  */
 export async function askJson(
   client: Anthropic,
-  args: { system: string; message: string; schema: object; effort: "low" | "medium" | "high"; maxTokens?: number },
+  args: { system: string; message: string; schema: object; effort: "low" | "medium" | "high"; maxTokens?: number; model?: string },
 ): Promise<AskResult> {
   const stream = client.beta.messages.stream({
-    model: AI_MODEL,
+    model: args.model ?? AI_MODEL,
     max_tokens: args.maxTokens ?? 32000,
     // On a refusal the API retries the same request on a fallback model.
     betas: ["server-side-fallback-2026-07-01"],

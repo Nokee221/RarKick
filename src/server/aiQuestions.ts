@@ -20,7 +20,7 @@ import { MIN_ANSWERS } from "@/domain/aiQuestion";
 import { addDays, localDate } from "@/domain/time";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { insertAnswer } from "./admin";
-import { AI_MODEL, askJson } from "./claude";
+import { AI_MODEL, AI_PRICES, askJson } from "./claude";
 import { repo } from "./http";
 
 /** Each category should have this many approved questions ready to use. */
@@ -33,20 +33,25 @@ export interface QuestionModel {
   review(question: QuestionDraft): Promise<unknown>;
   /** Shares, simulated players, missing answers and look-alikes (src/domain/audit.ts). */
   audit(question: AuditQuestion): Promise<unknown>;
+  /** Model id, stored with the verdicts it makes. */
+  name: string;
 }
 
-export function claudeQuestionModel(client = new Anthropic()) {
-  const tokens = { input: 0, output: 0 };
+export function claudeQuestionModel(modelName: string = AI_MODEL, client = new Anthropic()) {
+  const tokens = { input: 0, output: 0, model: modelName, cost: 0 };
   const ask = async (system: string, message: string, schema: object, effort: "low" | "medium" | "high") => {
-    const r = await askJson(client, { system, message, schema, effort });
+    const r = await askJson(client, { system, message, schema, effort, model: modelName });
     tokens.input += r.inputTokens;
     tokens.output += r.outputTokens;
+    const price = AI_PRICES[modelName] ?? AI_PRICES[AI_MODEL];
+    tokens.cost = Math.round(((tokens.input * price.input + tokens.output * price.output) / 1e6) * 1000) / 1000;
     return r.json;
   };
   const model: QuestionModel = {
     generate: (category, existing) => ask(GENERATE_SYSTEM_PROMPT, generateMessage(category, existing), GENERATE_SCHEMA, "medium"),
     review: (question) => ask(REVIEW_SYSTEM_PROMPT, reviewMessage(question), REVIEW_SCHEMA, "high"),
     audit: (question) => ask(AUDIT_SYSTEM_PROMPT, auditMessage(question), AUDIT_SCHEMA, "high"),
+    name: modelName,
   };
   return { model, tokens };
 }
@@ -101,7 +106,7 @@ export async function runQuestions(model: QuestionModel, max: number): Promise<Q
         result.rejected.push({ category: category.name, reason: audited.reason });
         return;
       }
-      await save(db, audited.question, audited.blocked);
+      await save(db, audited.question, audited.blocked, model.name);
       questions.push({ category_id: category.id, status: "approved", last_used_on: null, prompt: audited.question.prompt });
       result.created.push({ category: category.name, prompt: audited.question.prompt, answers: audited.question.answers.length, blocked: audited.blocked.length });
     } catch (e) {
@@ -133,7 +138,7 @@ async function audit(
 }
 
 /** Saved as a draft first and approved last, so a failure halfway leaves only a draft for the admin. */
-async function save(db: ReturnType<typeof supabaseAdmin>, q: QuestionDraft, blocked: string[]) {
+async function save(db: ReturnType<typeof supabaseAdmin>, q: QuestionDraft, blocked: string[], modelName: string) {
   const row = (await rows(
     db.from("questions")
       .insert({ locale: LOCALE, category_id: q.categoryId, prompt: q.prompt, short_label: q.shortLabel, status: "draft", source: "ai" })
@@ -144,7 +149,7 @@ async function save(db: ReturnType<typeof supabaseAdmin>, q: QuestionDraft, bloc
   // Look-alike wrong words never pass as a typo (src/domain/matchAnswer.ts).
   if (blocked.length) {
     await rows(
-      db.from("answer_verdicts").insert(blocked.map((normalized) => ({ question_id: row.id, normalized, verdict: "wrong", decided_by: "ai", model: AI_MODEL }))),
+      db.from("answer_verdicts").insert(blocked.map((normalized) => ({ question_id: row.id, normalized, verdict: "wrong", decided_by: "ai", model: modelName }))),
     );
   }
   await rows(db.from("questions").update({ status: "approved" }).eq("id", row.id));

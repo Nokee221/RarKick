@@ -132,7 +132,7 @@ export function Splash() {
           <br />
           DERBI
         </span>
-        <span className="text-[13px] text-text-3">Učitavam…</span>
+        <span role="status" aria-label="Učitavam" className="spinner mt-2 h-9 w-9 rounded-full border-[3px] border-track border-t-accent" />
       </div>
       <MadeBy />
     </div>

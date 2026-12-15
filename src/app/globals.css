@@ -248,6 +248,13 @@ button:not(:disabled) {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.06); }
 }
+.spinner {
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
 @media (prefers-reduced-motion: reduce) {
   .splash-icon { animation: none; }
+  .spinner { animation-duration: 2s; }
 }

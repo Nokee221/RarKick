@@ -1,11 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { adminApi, adminError, STATUS_LABEL, type AnswerDetail, type Category, type QuestionDetail, type QuestionListItem } from "./adminApi";
-import { input, Notice, primary, secondary, TIER_OPTIONS } from "./Admin";
+import { adminApi, adminError, STATUS_HINT, STATUS_LABEL, TIER_NAMES, type AnswerDetail, type Category, type QuestionDetail, type QuestionListItem } from "./adminApi";
+import { Help, input, Notice, primary, secondary, TIER_OPTIONS } from "./Admin";
 
-export function Questions() {
-  const [status, setStatus] = useState("");
+const TIERS = [4, 3, 2, 1] as const;
+
+export function Questions({ onChanged }: { onChanged: () => void }) {
+  const [status, setStatus] = useState("approved");
+  const [category, setCategory] = useState(0);
   const [search, setSearch] = useState("");
   const [list, setList] = useState<QuestionListItem[] | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -28,58 +31,82 @@ export function Questions() {
     return () => clearTimeout(t);
   }, [load]);
 
+  const changed = () => {
+    load();
+    onChanged();
+  };
+  const shown = list?.filter((q) => !category || q.categoryId === category) ?? null;
+
+  if (selected) {
+    return (
+      <div className="flex flex-col gap-4">
+        <button type="button" className="self-start text-sm font-semibold text-text-3 hover:text-white" onClick={() => setSelected(null)}>
+          ← Nazad na listu
+        </button>
+        {selected === "new" ? (
+          <NewQuestion categories={categories} onCreated={(q) => (setSelected(q.id), changed())} />
+        ) : (
+          <QuestionEditor key={selected} id={selected} categories={categories} onChanged={changed} />
+        )}
+      </div>
+    );
+  }
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-      <section className="flex flex-col gap-3">
-        <div className="flex gap-2">
-          <input className={`${input} flex-1`} placeholder="Traži pitanje…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Traži pitanje" />
-          <select className={input} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
-            <option value="">Svi statusi</option>
-            {Object.entries(STATUS_LABEL).map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </select>
-          <button type="button" className={primary} onClick={() => setSelected("new")}>
-            Novo pitanje
-          </button>
-        </div>
-        <Notice>{error}</Notice>
-        <div className="flex flex-col overflow-hidden rounded-xl border border-line">
-          {list === null && <p className="m-0 p-4 text-sm text-text-3">Učitavam…</p>}
-          {list?.length === 0 && <p className="m-0 p-4 text-sm text-text-3">Nema pitanja.</p>}
-          {list?.map((q) => (
-            <button
-              key={q.id}
-              type="button"
-              onClick={() => setSelected(q.id)}
-              className={`flex flex-col gap-1 border-b border-divider px-4 py-3 text-left last:border-b-0 ${selected === q.id ? "bg-surface" : "hover:bg-surface/60"}`}
-            >
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        <input className={`${input} flex-1 basis-56`} placeholder="Traži pitanje…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Traži pitanje" />
+        <select className={input} value={category} onChange={(e) => setCategory(Number(e.target.value))} aria-label="Kategorija">
+          <option value={0}>Sve kategorije</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <select className={input} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+          <option value="">Sva pitanja</option>
+          {Object.entries(STATUS_LABEL).map(([v, l]) => (
+            <option key={v} value={v}>
+              {l}
+            </option>
+          ))}
+        </select>
+        <button type="button" className={primary} onClick={() => setSelected("new")}>
+          + Novo pitanje
+        </button>
+      </div>
+      <Notice>{error}</Notice>
+      <div className="flex flex-col overflow-hidden rounded-xl border border-line">
+        {shown === null && <p className="m-0 p-4 text-sm text-text-3">Učitavam…</p>}
+        {shown?.length === 0 && <p className="m-0 p-4 text-sm text-text-3">Nema pitanja za ovaj izbor.</p>}
+        {shown?.map((q) => (
+          <button
+            key={q.id}
+            type="button"
+            onClick={() => setSelected(q.id)}
+            className="flex items-center gap-3 border-b border-divider px-4 py-3 text-left last:border-b-0 hover:bg-surface"
+          >
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
               <span className="text-sm font-medium">{q.prompt}</span>
               <span className="text-xs text-text-3">
-                {q.category} · {STATUS_LABEL[q.status]} · {q.answers} odg.{q.source === "ai" ? " · AI" : ""}
-                {q.lastUsedOn ? ` · zadnji put ${q.lastUsedOn}` : ""}
+                {q.category} · {q.answers} odgovora{q.lastUsedOn ? ` · igrano ${q.lastUsedOn}` : " · još nije igrano"}
               </span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section>
-        {selected === "new" && (
-          <NewQuestion
-            categories={categories}
-            onCreated={(q) => {
-              setSelected(q.id);
-              load();
-            }}
-          />
-        )}
-        {selected && selected !== "new" && <QuestionEditor key={selected} id={selected} categories={categories} onChanged={load} />}
-        {!selected && <p className="m-0 text-sm text-text-3">Izaberi pitanje s liste ili napravi novo.</p>}
-      </section>
+            </span>
+            <StatusBadge status={q.status} />
+          </button>
+        ))}
+      </div>
     </div>
+  );
+}
+
+function StatusBadge({ status }: { status: QuestionListItem["status"] }) {
+  const color = status === "approved" ? "#3FBF6E" : status === "draft" ? "#E7C873" : "#7E9686";
+  return (
+    <span className="flex-none rounded-full border px-2.5 py-0.5 text-[11px] font-semibold" style={{ color, borderColor: color }}>
+      {STATUS_LABEL[status]}
+    </span>
   );
 }
 
@@ -93,29 +120,27 @@ function QuestionFields({
   onChange: (v: { prompt: string; shortLabel: string; categoryId: number }) => void;
 }) {
   return (
-    <>
-      <label className="flex flex-col gap-1 text-xs font-semibold text-text-3">
-        Pitanje
+    <div className="grid gap-3 sm:grid-cols-2">
+      <label className="flex flex-col gap-1 text-xs font-semibold text-text-3 sm:col-span-2">
+        Pitanje (počinje s „Navedi…“)
         <input className={input} value={value.prompt} onChange={(e) => onChange({ ...value, prompt: e.target.value })} />
       </label>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="flex flex-col gap-1 text-xs font-semibold text-text-3">
-          Kratki naziv (za pregled odgovora)
-          <input className={input} value={value.shortLabel} onChange={(e) => onChange({ ...value, shortLabel: e.target.value })} />
-        </label>
-        <label className="flex flex-col gap-1 text-xs font-semibold text-text-3">
-          Kategorija
-          <select className={input} value={value.categoryId} onChange={(e) => onChange({ ...value, categoryId: Number(e.target.value) })}>
-            <option value={0}>Izaberi…</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-    </>
+      <label className="flex flex-col gap-1 text-xs font-semibold text-text-3">
+        Kratki naziv (vidi se u pregledu poslije meča)
+        <input className={input} value={value.shortLabel} onChange={(e) => onChange({ ...value, shortLabel: e.target.value })} />
+      </label>
+      <label className="flex flex-col gap-1 text-xs font-semibold text-text-3">
+        Kategorija
+        <select className={input} value={value.categoryId} onChange={(e) => onChange({ ...value, categoryId: Number(e.target.value) })}>
+          <option value={0}>Izaberi…</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
   );
 }
 
@@ -126,6 +151,7 @@ function NewQuestion({ categories, onCreated }: { categories: Category[]; onCrea
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-line p-4">
       <h2 className="m-0 font-display text-xl font-bold">Novo pitanje</h2>
+      <Help>Pitanje prvo nastaje kao nacrt koji igrači ne vide. Poslije dodaš odgovore (najmanje 15) i klikneš „Pusti u igru“.</Help>
       <QuestionFields value={value} categories={categories} onChange={setValue} />
       <Notice>{error}</Notice>
       <button
@@ -142,7 +168,6 @@ function NewQuestion({ categories, onCreated }: { categories: Category[]; onCrea
       >
         Napravi nacrt
       </button>
-      <p className="m-0 text-xs text-text-3">Pitanje počinje kao nacrt. Dodaj odgovore pa ga odobri.</p>
     </div>
   );
 }
@@ -176,16 +201,19 @@ function QuestionEditor({ id, categories, onChanged }: { id: string; categories:
     );
 
   if (!q) return <Notice>{message?.text}</Notice>;
+  const dirty = fields.prompt !== q.prompt || fields.shortLabel !== q.shortLabel || fields.categoryId !== q.categoryId;
+  const active = q.answers.filter((a) => a.active);
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-line p-4">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold tracking-[1px] text-text-3">
-          {STATUS_LABEL[q.status].toUpperCase()} · {q.source === "ai" ? "AI" : "RUČNO"} · {q.totalAnswers} odgovora igrača
-        </span>
-        <div className="flex gap-2">
+    <div className="flex flex-col gap-5">
+      <section className="flex flex-col gap-3 rounded-xl border border-line p-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <StatusBadge status={q.status} />
+          <span className="flex-1 text-xs text-text-3">
+            {STATUS_HINT[q.status]} {q.source === "ai" ? "Napravio AI." : "Napravljeno ručno."}
+          </span>
           {q.status !== "approved" && (
-            <button type="button" className={primary} onClick={() => save(adminApi.updateQuestion(id, { status: "approved" }), "Pitanje je odobreno.")}>
-              Odobri
+            <button type="button" className={primary} onClick={() => save(adminApi.updateQuestion(id, { status: "approved" }), "Pitanje je u igri.")}>
+              Pusti u igru
             </button>
           )}
           {q.status !== "archived" && (
@@ -199,23 +227,43 @@ function QuestionEditor({ id, categories, onChanged }: { id: string; categories:
             </button>
           )}
         </div>
-      </div>
-      <QuestionFields value={fields} categories={categories} onChange={setFields} />
-      <button type="button" className={`${secondary} self-start`} onClick={() => save(adminApi.updateQuestion(id, fields), "Sačuvano.")}>
-        Sačuvaj pitanje
-      </button>
-      {message && <Notice kind={message.kind}>{message.text}</Notice>}
+        <QuestionFields value={fields} categories={categories} onChange={setFields} />
+        {dirty && (
+          <button type="button" className={`${primary} self-start`} onClick={() => save(adminApi.updateQuestion(id, fields), "Pitanje je sačuvano.")}>
+            Sačuvaj izmjene pitanja
+          </button>
+        )}
+        {message && <Notice kind={message.kind}>{message.text}</Notice>}
+      </section>
 
-      <h3 className="m-0 mt-2 text-sm font-semibold">Odgovori ({q.answers.length})</h3>
-      <p className="m-0 text-xs text-text-3">
-        Sinonimi su odvojeni zarezom. Nivo važi dok odgovor nema dovoljno statistike. Već pripremljeni dani se ne mijenjaju.
-      </p>
-      <div className="flex flex-col gap-2">
-        {q.answers.map((a) => (
-          <AnswerRow key={a.id + a.tier + a.aliases.join() + a.active} answer={a} onSave={(input, ok) => save(adminApi.updateAnswer(a.id, input), ok)} />
-        ))}
+      <section className="flex flex-col gap-3">
+        <h2 className="m-0 text-base font-semibold">
+          Odgovori · {active.length} u igri{q.totalAnswers > 0 ? ` · ${q.totalAnswers} odgovora igrača do sada` : ""}
+        </h2>
+        <Help>
+          Odgovori su složeni kao u igri: što je odgovor rjeđi, to lopta ide dalje. Klikni „Uredi“ da ispraviš naziv, premjestiš ga u drugi nivo ili dodaš drugi
+          način pisanja (npr. „Sutjeska“ za „Bitka na Sutjesci“). Kad se skupi dovoljno igrača, nivo se sam računa iz stvarnih odgovora.
+        </Help>
+        {TIERS.map((t) => {
+          const answers = q.answers.filter((a) => a.tier === t);
+          return (
+            <div key={t} className="overflow-hidden rounded-xl border border-line">
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-divider bg-surface px-4 py-2.5">
+                <span className="font-semibold">
+                  {TIER_NAMES[t].move} {TIER_NAMES[t].delta}
+                </span>
+                <span className="text-xs text-text-3">{TIER_NAMES[t].hint}</span>
+                <span className="ml-auto text-xs text-text-3">{answers.length}</span>
+              </div>
+              {answers.length === 0 && <p className="m-0 px-4 py-2.5 text-sm text-text-4">Nijedan odgovor.</p>}
+              {answers.map((a) => (
+                <AnswerRow key={a.id + a.tier + a.canonical + a.aliases.join() + a.active} answer={a} onSave={(input, ok) => save(adminApi.updateAnswer(a.id, input), ok)} />
+              ))}
+            </div>
+          );
+        })}
         <NewAnswer onAdd={(input) => save(adminApi.addAnswer(id, input), "Odgovor je dodan.")} />
-      </div>
+      </section>
     </div>
   );
 }
@@ -233,38 +281,68 @@ function AnswerRow({
   answer: AnswerDetail;
   onSave: (input: { canonical?: string; tier?: number; aliases?: string[]; active?: boolean }, ok: string) => Promise<boolean>;
 }) {
+  const [editing, setEditing] = useState(false);
   const [canonical, setCanonical] = useState(answer.canonical);
   const [tier, setTier] = useState<number>(answer.tier);
   const [aliases, setAliases] = useState(answer.aliases.join(", "));
-  const dirty = canonical !== answer.canonical || tier !== answer.tier || aliases !== answer.aliases.join(", ");
-  return (
-    <div className={`grid grid-cols-[1.2fr_150px_1.6fr_auto] items-center gap-2 ${answer.active ? "" : "opacity-50"}`}>
-      <input className={input} value={canonical} onChange={(e) => setCanonical(e.target.value)} aria-label="Odgovor" />
-      <select className={input} value={tier} onChange={(e) => setTier(Number(e.target.value))} aria-label="Nivo">
-        {TIER_OPTIONS.map(([v, l]) => (
-          <option key={v} value={v}>
-            {l}
-          </option>
-        ))}
-      </select>
-      <input className={input} value={aliases} onChange={(e) => setAliases(e.target.value)} placeholder="sinonimi" aria-label="Sinonimi" />
-      <div className="flex items-center gap-2">
-        <span className="w-10 text-right text-xs text-text-3 tabular-nums" title="Igrača koji su dali ovaj odgovor">
-          {answer.count}
+
+  if (!editing) {
+    return (
+      <div className={`flex items-center gap-3 border-b border-divider px-4 py-2 last:border-b-0 ${answer.active ? "" : "opacity-50"}`}>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-sm">
+            {answer.canonical}
+            {!answer.active && <span className="ml-2 text-xs text-text-3">(isključen, ne priznaje se)</span>}
+          </span>
+          {answer.aliases.length > 0 && <span className="truncate text-xs text-text-3">piše se i: {answer.aliases.join(", ")}</span>}
         </span>
-        {dirty ? (
-          <button type="button" className={primary} onClick={() => void onSave({ canonical, tier, aliases: splitAliases(aliases) }, "Odgovor je sačuvan.")}>
-            Sačuvaj
-          </button>
-        ) : (
-          <button
-            type="button"
-            className={secondary}
-            onClick={() => void onSave({ active: !answer.active }, answer.active ? "Odgovor je isključen." : "Odgovor je uključen.")}
-          >
-            {answer.active ? "Isključi" : "Uključi"}
-          </button>
+        {answer.count > 0 && (
+          <span className="text-xs text-text-3 tabular-nums" title="Koliko igrača je dalo ovaj odgovor">
+            {answer.count} igr.
+          </span>
         )}
+        <button type="button" className="text-xs font-semibold text-text-3 hover:text-white" onClick={() => setEditing(true)}>
+          Uredi
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2 border-b border-divider bg-surface/60 px-4 py-3 last:border-b-0">
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label className="flex flex-col gap-1 text-xs font-semibold text-text-3">
+          Naziv
+          <input className={input} value={canonical} onChange={(e) => setCanonical(e.target.value)} />
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-semibold text-text-3">
+          Nivo
+          <select className={input} value={tier} onChange={(e) => setTier(Number(e.target.value))}>
+            {TIER_OPTIONS.map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-semibold text-text-3 sm:col-span-2">
+          Drugi načini pisanja, odvojeni zarezom (male greške u kucanju se već same priznaju)
+          <input className={input} value={aliases} onChange={(e) => setAliases(e.target.value)} placeholder="sutjeska, bitka kod sutjeske" />
+        </label>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={primary} onClick={() => void onSave({ canonical, tier, aliases: splitAliases(aliases) }, "Odgovor je sačuvan.")}>
+          Sačuvaj
+        </button>
+        <button type="button" className={secondary} onClick={() => setEditing(false)}>
+          Odustani
+        </button>
+        <button
+          type="button"
+          className={`${secondary} ml-auto`}
+          onClick={() => void onSave({ active: !answer.active }, answer.active ? "Odgovor je isključen." : "Odgovor je uključen.")}
+        >
+          {answer.active ? "Isključi (nije tačan)" : "Uključi ponovo"}
+        </button>
       </div>
     </div>
   );
@@ -275,19 +353,28 @@ function NewAnswer({ onAdd }: { onAdd: (input: { canonical: string; tier: number
   const [tier, setTier] = useState(2);
   const [aliases, setAliases] = useState("");
   return (
-    <div className="grid grid-cols-[1.2fr_150px_1.6fr_auto] items-center gap-2 border-t border-divider pt-3">
-      <input className={input} value={canonical} onChange={(e) => setCanonical(e.target.value)} placeholder="Novi odgovor" aria-label="Novi odgovor" />
-      <select className={input} value={tier} onChange={(e) => setTier(Number(e.target.value))} aria-label="Nivo novog odgovora">
-        {TIER_OPTIONS.map(([v, l]) => (
-          <option key={v} value={v}>
-            {l}
-          </option>
-        ))}
-      </select>
-      <input className={input} value={aliases} onChange={(e) => setAliases(e.target.value)} placeholder="sinonimi" aria-label="Sinonimi novog odgovora" />
+    <div className="flex flex-col gap-2 rounded-xl border border-dashed border-line p-4">
+      <span className="text-sm font-semibold">Dodaj tačan odgovor</span>
+      <div className="grid gap-2 sm:grid-cols-[1fr_180px]">
+        <input className={input} value={canonical} onChange={(e) => setCanonical(e.target.value)} placeholder="Naziv odgovora" aria-label="Novi odgovor" />
+        <select className={input} value={tier} onChange={(e) => setTier(Number(e.target.value))} aria-label="Nivo novog odgovora">
+          {TIER_OPTIONS.map(([v, l]) => (
+            <option key={v} value={v}>
+              {l}
+            </option>
+          ))}
+        </select>
+        <input
+          className={`${input} sm:col-span-2`}
+          value={aliases}
+          onChange={(e) => setAliases(e.target.value)}
+          placeholder="Drugi načini pisanja (nije obavezno), odvojeni zarezom"
+          aria-label="Drugi načini pisanja"
+        />
+      </div>
       <button
         type="button"
-        className={primary}
+        className={`${primary} self-start`}
         disabled={!canonical.trim()}
         onClick={() =>
           void onAdd({ canonical, tier, aliases: splitAliases(aliases) }).then((ok) => {

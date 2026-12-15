@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { adminApi, adminError, type DayView, type DaysView, type QuestionListItem } from "./adminApi";
-import { input, Notice, primary, secondary } from "./Admin";
+import { Help, input, Notice, primary, secondary } from "./Admin";
 import { dateLabel } from "../time";
 
-export function Days() {
+export function Days({ covered, todayReady }: { covered: number | null; todayReady: boolean }) {
   const [view, setView] = useState<DaysView | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -16,55 +16,65 @@ export function Days() {
 
   if (!view) return <Notice>{error || null}</Notice>;
   const day = view.days.find((d) => d.date === editing) ?? null;
+  if (day) {
+    return (
+      <div className="flex flex-col gap-4">
+        <button type="button" className="self-start text-sm font-semibold text-text-3 hover:text-white" onClick={() => setEditing(null)}>
+          ← Nazad na raspored
+        </button>
+        <DayEditor key={day.date + JSON.stringify(day.set)} day={day} onSaved={setView} />
+      </div>
+    );
+  }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <section className="flex flex-col gap-3">
-        {view.manualAhead < 3 && (
-          <Notice kind="warn">
-            Ručni setovi su spremni za {view.manualAhead} {view.manualAhead === 1 ? "dan" : "dana"} unaprijed. Za dane bez seta sistem sam bira 8 odobrenih pitanja.
-          </Notice>
-        )}
-        <div className="flex flex-col overflow-hidden rounded-xl border border-line">
-          {view.days.map((d) => (
+    <div className="flex flex-col gap-3">
+      <Help>
+        Ne moraš ništa slagati: svako jutro sistem sam izabere 8 pitanja iz 8 različitih kategorija. Ovdje vidiš za koje dane ima dovoljno pitanja. Ako želiš
+        poseban dan (npr. tematski), klikni na dan i složi ga sam.
+      </Help>
+      <div className="flex flex-col overflow-hidden rounded-xl border border-line">
+        {view.days.map((d, i) => {
+          const ahead = i - (todayReady ? 1 : 0);
+          const enough = covered === null || ahead < covered;
+          return (
             <button
               key={d.date}
               type="button"
               onClick={() => setEditing(d.date)}
-              className={`flex items-center justify-between gap-3 border-b border-divider px-4 py-3 text-left last:border-b-0 ${editing === d.date ? "bg-surface" : "hover:bg-surface/60"}`}
+              className="flex items-center justify-between gap-3 border-b border-divider px-4 py-3 text-left last:border-b-0 hover:bg-surface"
             >
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="text-sm font-semibold">
                   {dateLabel(d.date)}
-                  {d.date === view.today ? " · DANAS" : ""}
+                  {d.date === view.today ? " · danas" : ""}
                 </span>
-                <span className="truncate text-xs text-text-3">
-                  {d.set?.questions.length ? d.set.questions.map((q) => q.shortLabel).join(" · ") : "Automatska rezerva"}
+                <span className={`truncate text-xs ${d.set || enough ? "text-text-3" : "text-danger"}`}>
+                  {d.set?.questions.length
+                    ? d.set.questions.map((q) => q.shortLabel).join(" · ")
+                    : enough
+                      ? "Sistem bira pitanja tog jutra"
+                      : "Nema dovoljno pitanja: igra taj dan neće raditi"}
                 </span>
               </div>
-              <DayBadge day={d} />
+              <DayBadge day={d} enough={enough} />
             </button>
-          ))}
-        </div>
-      </section>
-      <section>
-        {day ? (
-          <DayEditor key={day.date + JSON.stringify(day.set)} day={day} onSaved={setView} />
-        ) : (
-          <p className="m-0 text-sm text-text-3">Izaberi dan da mu složiš set od 8 pitanja.</p>
-        )}
-      </section>
+          );
+        })}
+      </div>
     </div>
   );
 }
 
-function DayBadge({ day }: { day: DayView }) {
+function DayBadge({ day, enough }: { day: DayView; enough: boolean }) {
   const [label, color] = !day.set
-    ? ["Auto", "#7E9686"]
+    ? enough
+      ? ["Pokriveno", "#3FBF6E"]
+      : ["Fali pitanja", "#FF9C94"]
     : day.set.prepared
-      ? ["Zaključan", "#A9C2B1"]
+      ? ["Spremno", "#A9C2B1"]
       : day.set.source === "manual" && day.set.published
-        ? ["Ručni", "#3FBF6E"]
+        ? ["Ručno složen", "#3FBF6E"]
         : day.set.source === "manual"
           ? ["Nacrt", "#E7C873"]
           : ["Auto", "#7E9686"];
@@ -108,7 +118,11 @@ function DayEditor({ day, onSaved }: { day: DayView; onSaved: (v: DaysView) => v
     <div className="flex flex-col gap-3 rounded-xl border border-line p-4">
       <h2 className="m-0 font-display text-xl font-bold">{dateLabel(day.date)}</h2>
       {day.set && <span className="text-xs text-text-3">Protivnik: {day.set.opponent}</span>}
-      {locked && <Notice kind="warn">Dan je pripremljen i zaključan: nivoi su zamrznuti i set se više ne mijenja.</Notice>}
+      {locked ? (
+        <Notice kind="warn">Ovaj dan je već spreman i igra se: pitanja se više ne mijenjaju.</Notice>
+      ) : (
+        <Help>Izaberi 8 pitanja iz 8 različitih kategorija s liste ispod. „Sačuvaj i objavi“ znači da će se taj dan igrati baš ova pitanja.</Help>
+      )}
 
       <ol className="m-0 flex list-none flex-col gap-1.5 p-0">
         {Array.from({ length: 8 }, (_, i) => {

@@ -1,8 +1,8 @@
-import type { AnswerDetail, DayView, QuestionListItem, UnrecognizedItem } from "@/server/admin";
+import type { AnswerDetail, DayView, Overview, QuestionListItem, UnrecognizedItem } from "@/server/admin";
 import type { QuestionStatus } from "@/domain/admin";
 import { ApiError, call } from "../api";
 
-export type { AnswerDetail, DayView, QuestionListItem, UnrecognizedItem };
+export type { AnswerDetail, DayView, Overview, QuestionListItem, UnrecognizedItem };
 
 export interface QuestionDetail {
   id: string;
@@ -37,6 +37,7 @@ export interface UnrecognizedView {
 const q = encodeURIComponent;
 
 export const adminApi = {
+  overview: () => call<Overview>("GET", "/api/admin/overview"),
   questions: (status: string, search: string) =>
     call<{ questions: QuestionListItem[]; categories: Category[] }>("GET", `/api/admin/questions?status=${q(status)}&q=${q(search)}`),
   question: (id: string) => call<QuestionDetail>("GET", `/api/admin/questions/${id}`),
@@ -70,4 +71,17 @@ export function adminError(e: unknown): string {
   return "Nešto nije u redu na serveru.";
 }
 
-export const STATUS_LABEL: Record<QuestionStatus, string> = { draft: "Nacrt", approved: "Odobreno", archived: "Arhivirano" };
+export const STATUS_LABEL: Record<QuestionStatus, string> = { draft: "Nacrt", approved: "U igri", archived: "Arhivirano" };
+export const STATUS_HINT: Record<QuestionStatus, string> = {
+  draft: "Nacrt: igrači ga još ne vide. Dodaj odgovore pa klikni „Pusti u igru\".",
+  approved: "U igri: sistem ga može izabrati za neki dan.",
+  archived: "Arhivirano: skriveno, nikad se ne bira.",
+};
+
+/** Answer tiers as the player sees them in the game. */
+export const TIER_NAMES: Record<1 | 2 | 3 | 4, { move: string; delta: string; hint: string }> = {
+  4: { move: "Joga bonito", delta: "+3", hint: "rijetko ko se sjeti, manje od 0,5 % igrača" },
+  3: { move: "Kroz noge", delta: "+2", hint: "rijedak, 0,5–2 % igrača" },
+  2: { move: "Pas u noge", delta: "+1", hint: "srednji, 2–8 % igrača" },
+  1: { move: "Pročitao te", delta: "−1", hint: "svi ga znaju, 8 % igrača i više" },
+};

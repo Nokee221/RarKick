@@ -16,6 +16,7 @@ import {
 import type { AnswerDefinition } from "@/domain/matchAnswer";
 import { normalizeAnswer } from "@/domain/normalize";
 import { pickOpponent } from "@/domain/opponent";
+import { daysCovered } from "@/domain/stock";
 import { addDays, localDate } from "@/domain/time";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { currentUser } from "@/lib/supabase/session";
@@ -24,7 +25,7 @@ import { repo } from "./http";
 import { rescoreMatches } from "./rescore";
 
 const LOCALE = "bs";
-const DAYS_SHOWN = 14;
+const DAYS_SHOWN = 15;
 const UNRECOGNIZED_DAYS = 7;
 
 export async function requireAdmin(): Promise<string> {
@@ -50,6 +51,44 @@ function invalid(errors: FieldErrors): never {
 async function today(): Promise<string> {
   const config = await repo().getConfig();
   return localDate(new Date(), config.timezone);
+}
+
+// ---------------------------------------------------------------------------
+// Overview
+// ---------------------------------------------------------------------------
+
+export interface Overview {
+  today: string;
+  /** Today's set exists (someone opened the game or the morning job ran). */
+  todayReady: boolean;
+  /** Further days the unused questions cover (after today when today is ready). */
+  daysCovered: number;
+  categories: Array<{ id: number; name: string; ready: number; total: number }>;
+  varPending: number;
+}
+
+export async function overview(): Promise<Overview> {
+  const config = await repo().getConfig();
+  const day = localDate(new Date(), config.timezone);
+  const cutoff = addDays(day, -config.questionRepeatDays);
+  const [categories, questions, set, unrecognized] = await Promise.all([
+    db().from("categories").select("id, name").order("id"),
+    db().from("questions").select("category_id, last_used_on").eq("locale", LOCALE).eq("status", "approved"),
+    db().from("daily_sets").select("date").eq("locale", LOCALE).eq("date", day).maybeSingle(),
+    listUnrecognized(),
+  ]);
+  const rows = must(questions) as Array<{ category_id: number; last_used_on: string | null }>;
+  const list = (must(categories) as Array<{ id: number; name: string }>).map((c) => {
+    const mine = rows.filter((q) => q.category_id === c.id);
+    return { ...c, total: mine.length, ready: mine.filter((q) => q.last_used_on === null || q.last_used_on <= cutoff).length };
+  });
+  return {
+    today: day,
+    todayReady: must(set) !== null,
+    daysCovered: daysCovered(list.map((c) => c.ready), config.questionsPerMatch),
+    categories: list,
+    varPending: unrecognized.items.length,
+  };
 }
 
 // ---------------------------------------------------------------------------

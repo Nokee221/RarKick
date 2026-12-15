@@ -1,26 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { adminApi, type Overview as OverviewData } from "./adminApi";
 import { Days } from "./Days";
+import { Overview } from "./Overview";
 import { Questions } from "./Questions";
 import { Unrecognized } from "./Unrecognized";
 
 const TABS = [
-  ["questions", "Pitanja i odgovori"],
-  ["days", "Dnevni setovi"],
-  ["unrecognized", "Neprepoznati odgovori"],
+  ["overview", "Pregled"],
+  ["questions", "Pitanja"],
+  ["days", "Raspored"],
+  ["var", "VAR"],
 ] as const;
-type Tab = (typeof TABS)[number][0];
+export type Tab = (typeof TABS)[number][0];
 
 export function Admin({ demo = false }: { demo?: boolean }) {
-  const [tab, setTab] = useState<Tab>("questions");
+  const [tab, setTab] = useState<Tab>("overview");
+  const [summary, setSummary] = useState<OverviewData | null>(null);
   // Local only: sign in as the demo admin without going through the game first.
   const demoLogin = () => void fetch("/api/dev/login", { method: "POST" }).then(() => window.location.reload());
+  const refresh = useCallback(() => {
+    adminApi.overview().then(setSummary, () => setSummary(null));
+  }, []);
+  useEffect(refresh, [refresh, tab]);
+
   return (
     <div className="min-h-dvh bg-bg">
-      <header className="flex h-16 items-center justify-between border-b border-line px-6">
-        <span className="font-display text-2xl font-bold tracking-[1.5px]">DNEVNA UTAKMICA · ADMIN</span>
+      <header className="flex h-16 items-center justify-between gap-3 border-b border-line px-4 sm:px-6">
+        <span className="font-display text-xl font-bold tracking-[1.5px] sm:text-2xl">ADMIN</span>
         <div className="flex items-center gap-4">
           {demo && (
             <button type="button" onClick={demoLogin} className={secondary}>
@@ -32,30 +41,34 @@ export function Admin({ demo = false }: { demo?: boolean }) {
           </Link>
         </div>
       </header>
-      <nav className="flex gap-1 border-b border-line px-6" aria-label="Admin">
+      <nav className="flex gap-1 overflow-x-auto border-b border-line px-2 sm:px-6" aria-label="Admin">
         {TABS.map(([id, label]) => (
           <button
             key={id}
             type="button"
             onClick={() => setTab(id)}
             aria-current={tab === id ? "page" : undefined}
-            className={`-mb-px border-b-2 px-4 py-3 text-sm font-semibold ${tab === id ? "border-accent text-white" : "border-transparent text-text-3 hover:text-white"}`}
+            className={`-mb-px flex flex-none items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold ${tab === id ? "border-accent text-white" : "border-transparent text-text-3 hover:text-white"}`}
           >
             {label}
+            {id === "var" && summary && summary.varPending > 0 && (
+              <span className="rounded-full bg-gold px-2 text-[11px] font-bold text-bg">{summary.varPending}</span>
+            )}
           </button>
         ))}
       </nav>
-      <main className="mx-auto max-w-6xl p-6">
-        {tab === "questions" && <Questions />}
-        {tab === "days" && <Days />}
-        {tab === "unrecognized" && <Unrecognized />}
+      <main className="mx-auto max-w-5xl p-4 sm:p-6">
+        {tab === "overview" && <Overview data={summary} go={setTab} />}
+        {tab === "questions" && <Questions onChanged={refresh} />}
+        {tab === "days" && <Days covered={summary?.daysCovered ?? null} todayReady={summary?.todayReady ?? false} />}
+        {tab === "var" && <Unrecognized onChanged={refresh} />}
       </main>
     </div>
   );
 }
 
-export const input = "h-10 rounded-lg border border-line bg-surface px-3 text-sm text-white outline-none focus:border-accent";
-export const button = "h-10 rounded-lg px-4 text-sm font-semibold disabled:opacity-50";
+export const input = "h-10 min-w-0 rounded-lg border border-line bg-surface px-3 text-sm text-white outline-none focus:border-accent";
+export const button = "h-10 flex-none rounded-lg px-4 text-sm font-semibold disabled:opacity-50";
 export const primary = `${button} bg-accent text-bg`;
 export const secondary = `${button} border border-line bg-surface text-text-2 hover:text-white`;
 
@@ -69,9 +82,14 @@ export function Notice({ kind = "error", children }: { kind?: "error" | "ok" | "
   );
 }
 
+/** A short explanation shown on each screen, so nothing needs to be remembered. */
+export function Help({ children }: { children: React.ReactNode }) {
+  return <p className="m-0 rounded-lg border border-divider bg-surface/50 px-4 py-3 text-sm leading-relaxed text-text-2">{children}</p>;
+}
+
 export const TIER_OPTIONS = [
-  [4, "4 · Vrlo rijedak"],
-  [3, "3 · Rijedak"],
-  [2, "2 · Srednji"],
-  [1, "1 · Čest"],
+  [4, "Joga bonito +3"],
+  [3, "Kroz noge +2"],
+  [2, "Pas u noge +1"],
+  [1, "Pročitao te −1"],
 ] as const;

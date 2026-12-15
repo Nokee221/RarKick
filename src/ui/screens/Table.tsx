@@ -48,7 +48,7 @@ export function Table({ today }: { today: string }) {
         ))}
       </div>
 
-      <div className="pitch relative flex items-center gap-3.5 overflow-hidden rounded-[18px] px-[18px] py-4">
+      <div className="pitch relative flex flex-none items-center gap-3.5 overflow-hidden rounded-[18px] px-[18px] py-4">
         <div className="relative flex flex-col items-center">
           <span className="text-[10px] font-semibold tracking-[1.5px] text-[#E8F3E9]">POZICIJA</span>
           <span className="font-display text-4xl leading-none font-bold text-gold">{me ? `${me.rank}.` : "–"}</span>

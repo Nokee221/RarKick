@@ -258,3 +258,9 @@ button:not(:disabled) {
   .splash-icon { animation: none; }
   .spinner { animation-duration: 2s; }
 }
+
+/* Dark, thin scrollbars on desktop instead of the browser's white ones. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2C4434 transparent;
+}

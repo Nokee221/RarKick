@@ -71,7 +71,13 @@ export function Game({ demo }: { demo: boolean }) {
   const load = useCallback(() => api.today().then(apply, fail), [apply, fail]);
 
   useEffect(() => {
-    api.today().then(apply, fail);
+    // /auth/callback sends the player back with ?prijava=greska when Google sign-in failed.
+    const failed = new URLSearchParams(window.location.search).get("prijava") === "greska";
+    if (failed) window.history.replaceState(null, "", "/");
+    api.today().then((t) => {
+      apply(t);
+      if (failed) setError("Google prijava nije uspjela. Pokušaj ponovo.");
+    }, fail);
   }, [apply, fail]);
 
   async function run(fn: () => Promise<void>) {

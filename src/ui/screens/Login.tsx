@@ -27,15 +27,13 @@ export function Login({ demo, busy, error, onDemo }: { demo: boolean; busy: bool
         </div>
         <div className="flex-1" />
         <ErrorText>{error}</ErrorText>
-        <button
-          type="button"
-          disabled
-          title="Google prijava dolazi uskoro"
-          className="flex h-14 items-center justify-center gap-2.5 rounded-2xl bg-white text-base font-semibold text-bg opacity-50"
+        <a
+          href="/auth/google"
+          className="flex h-14 items-center justify-center gap-2.5 rounded-2xl bg-white text-base font-semibold text-bg"
         >
           <span className="flex h-6 w-6 items-center justify-center rounded-full border-[1.5px] border-bg text-[13px] font-bold">G</span>
           Nastavi s Google računom
-        </button>
+        </a>
         {demo && (
           <button
             type="button"
@@ -47,7 +45,10 @@ export function Login({ demo, busy, error, onDemo }: { demo: boolean; busy: bool
           </button>
         )}
         <p className="m-0 text-center text-[13px] leading-normal text-text-3">
-          {demo ? "Demo prijava radi samo lokalno, za testiranje. Google prijava dolazi uskoro." : "Na tabeli se prikazuju samo naziv kluba i ime koje sam izabereš."}
+          {demo ? "Demo prijava radi samo lokalno, za testiranje." : "Na tabeli se prikazuju samo naziv kluba i ime koje sam izabereš."}{" "}
+          <a href="/privatnost" className="underline hover:text-white">
+            Privatnost
+          </a>
         </p>
       </div>
     </div>

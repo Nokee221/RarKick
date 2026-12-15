@@ -6,7 +6,7 @@ export const OPPONENT_NAMES = [
   "FK Ponoć", "NK Svitanje", "FK Sumrak", "FK Oluja", "NK Munja", "FK Vihor",
   "FK Planina", "NK Rijeka", "FK Kamen", "FK Hrast", "NK Jelen", "FK Soko",
   "FK Vuk", "NK Orao", "FK Ris", "FK Lisica", "NK Galeb", "FK Bura",
-  "FK Jugo", "NK Magla", "FK Iskra", "FK Plamen", "NK Zora", "FK Mjesec",
+  "FK Jugo", "NK Magla", "FK Bedem", "FK Plamen", "NK Zora", "FK Mjesec",
   "FK Zvijezda", "NK Sjever", "FK Kanjon", "FK Izvor", "NK Dolina", "FK Vrh",
 ];
 

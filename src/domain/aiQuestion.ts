@@ -19,9 +19,12 @@ export interface QuestionDraft extends QuestionInput {
 
 export type Checked = { ok: true; question: QuestionDraft } | { ok: false; reason: string };
 
+/** "npr. vuk, medvjed" in a question gives the answer away. */
+export const GIVES_EXAMPLES = /\bnpr\.|\bna primjer\b|\bkao što su\b|\bpoput\b/i;
+
 export const GENERATE_SYSTEM_PROMPT = `You write questions for a daily Bosnian-language trivia game played in Bosnia and Herzegovina. Every question asks the player to name ONE item of a category ("Navedi …"), and every correct item counts. Common answers score little, rare ones score more, so a good question has many correct answers, from obvious to obscure, and a clear rule for what is correct.
 
-Write the question in Bosnian (ijekavian, Latin script), starting with "Navedi", at most 120 characters. Give a short label of 2–40 characters for the results screen.
+Write the question in Bosnian (ijekavian, Latin script), starting with "Navedi", at most 120 characters. Give a short label of 2–40 characters for the results screen. Never put example answers in the question (no "npr.", "na primjer", "kao što su", "poput"): an example hands every player the same answer.
 
 List the correct answers as completely as you can (at least 25 when the category allows it). For each answer:
 - "canonical": the usual Bosnian name, Latin script, properly capitalized.
@@ -93,6 +96,7 @@ export function checkGenerated(reply: unknown, categoryId: number, existingPromp
   const { value, errors } = parseQuestion({ prompt: r.prompt, shortLabel: r.short_label, categoryId });
   if (Object.keys(errors).length) return { ok: false, reason: Object.values(errors)[0] };
   if (!value.prompt.startsWith("Navedi ")) return { ok: false, reason: "Pitanje ne počinje s „Navedi“." };
+  if (GIVES_EXAMPLES.test(value.prompt)) return { ok: false, reason: "Pitanje daje primjer odgovora." };
   const key = normalizeAnswer(value.prompt);
   if (existingPrompts.some((p) => normalizeAnswer(p) === key)) return { ok: false, reason: "Isto pitanje već postoji." };
 

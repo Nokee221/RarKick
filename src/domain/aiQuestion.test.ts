@@ -15,6 +15,9 @@ describe("checkGenerated", () => {
   it("rejects too few answers, a duplicate question, or a prompt not starting with Navedi", () => {
     expect(checkGenerated(reply({ answers: answers(MIN_ANSWERS - 1) }), 1, [])).toMatchObject({ ok: false });
     expect(checkGenerated(reply(), 1, ["Navedi rijeku u Evropi!"])).toMatchObject({ ok: false, reason: "Isto pitanje već postoji." });
+    const examples = { ok: false, reason: "Pitanje daje primjer odgovora." };
+    expect(checkGenerated(reply({ prompt: "Navedi sir (npr. kajmak, jogurt)" }), 1, [])).toMatchObject(examples);
+    expect(checkGenerated(reply({ prompt: "Navedi planine kao što su Alpi" }), 1, [])).toMatchObject(examples);
     expect(checkGenerated(reply({ prompt: "Koja je najduža rijeka?" }), 1, [])).toMatchObject({ ok: false });
     expect(checkGenerated("nešto drugo", 1, [])).toMatchObject({ ok: false });
   });

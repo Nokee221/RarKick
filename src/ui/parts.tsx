@@ -91,13 +91,29 @@ export function ErrorText({ children }: { children: ReactNode }) {
   );
 }
 
-/** Field markings drawn over a `.pitch` box. */
+/**
+ * Field markings drawn over a `.pitch` box: floodlight from above, darker
+ * edges, touchline, halfway line, centre circle and both penalty areas.
+ */
 export function PitchLines({ opacity = 0.35, inset = 10 }: { opacity?: number; inset?: number }) {
-  const border = `1.5px solid rgba(255,255,255,${opacity})`;
+  const line = `rgba(255,255,255,${opacity})`;
+  const border = `1.5px solid ${line}`;
+  const box = { top: "27%", bottom: "27%", width: "15%", border } as const;
   return (
     <div aria-hidden="true">
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(120% 70% at 50% -10%, rgba(255,255,240,0.22), transparent 60%), radial-gradient(140% 120% at 50% 50%, transparent 55%, rgba(0,0,0,0.38))",
+        }}
+      />
       <div className="absolute rounded" style={{ inset, border }} />
       <div className="absolute left-1/2" style={{ top: inset, bottom: inset, borderLeft: border }} />
+      <div className="absolute top-1/2 left-1/2 h-[68px] w-[68px] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ border }} />
+      <div className="absolute top-1/2 left-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: line }} />
+      <div className="absolute" style={{ ...box, left: inset, borderLeft: "none" }} />
+      <div className="absolute" style={{ ...box, right: inset, borderRight: "none" }} />
     </div>
   );
 }

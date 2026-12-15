@@ -60,7 +60,7 @@ export function Today({ date, club, opponent, match, rules, season, busy, error,
               </span>
             </div>
             <div className="relative flex items-center justify-between">
-              <Team name={club.name} crestId={club.crestId} color={club.crestColor} />
+              <Team name={club.name} crestId={club.crestId} color={club.crestColor} mine />
               <span className={`font-display font-bold tracking-[1px] ${finished || inProgress ? "text-[44px]" : "text-[26px]"}`}>
                 {finished || inProgress ? `${match!.goalsFor}:${match!.goalsAgainst}` : "VS"}
               </span>
@@ -191,11 +191,16 @@ function Form({ history, total }: { history: MatchView["history"]; total: number
   );
 }
 
-function Team({ name, crestId, color }: { name: string; crestId: number | null; color: number }) {
+function Team({ name, crestId, color, mine = false }: { name: string; crestId: number | null; color: number; mine?: boolean }) {
   return (
     <div className="flex w-28 flex-col items-center gap-2 text-center">
       <Crest crestId={crestId} color={color} size={60} />
       <span className="font-display text-lg leading-[1.05] font-bold tracking-[0.5px] break-words">{name.toUpperCase()}</span>
+      <span
+        className={`rounded-full px-2 py-0.5 text-[10px] font-bold tracking-[2px] ${mine ? "bg-gold text-bg" : "bg-black/35 text-[#E8F3E9]"}`}
+      >
+        {mine ? "TI" : "GOST"}
+      </span>
     </div>
   );
 }

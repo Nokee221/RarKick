@@ -67,7 +67,8 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
         // Joga bonito first (the rarest answers), then the goal scene once the ball reaches the net.
         let after = 0;
         if (r.tier === 4) playSound("joga");
-        else if (r.delta < 0 && !r.goal) playSound("minus");
+        else if (r.delta > 0) playSound("cheer");
+        else if (!r.goal) playSound("minus");
         if (r.tier === 4) {
           setCelebration("joga");
           after = CELEBRATION_MS.joga;

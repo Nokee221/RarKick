@@ -1,10 +1,12 @@
-/** Match sounds: goal, Joga bonito (+3) and minus answers. Off switch is remembered. */
+/** Match sounds: goal, Joga bonito (+3), crowd (+1/+2) and minus answers. Off switch is remembered. */
 
-export type SoundKind = "goal" | "joga" | "minus";
+export type SoundKind = "goal" | "joga" | "cheer" | "minus";
 
 const FILES: Record<SoundKind, string[]> = {
   goal: ["/sounds/gol-1.mp3", "/sounds/gol-2.mp3"],
   joga: ["/sounds/joga.mp3"],
+  // CC0, BigSoundBank #0236 and #0237 (DenisChardonnet)
+  cheer: ["/sounds/navijaci-1.mp3", "/sounds/navijaci-2.mp3"],
   minus: ["/sounds/minus-1.mp3", "/sounds/minus-2.mp3", "/sounds/minus-3.mp3", "/sounds/minus-4.mp3"],
 };
 

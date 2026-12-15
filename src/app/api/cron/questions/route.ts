@@ -1,4 +1,4 @@
-import { claudeQuestionModel, runQuestions } from "@/server/aiQuestions";
+import { claudeQuestionModel, runQuestions, STOCK_TARGET } from "@/server/aiQuestions";
 import { AI_MODEL, AI_MODEL_SONNET } from "@/server/claude";
 import { requireCron } from "@/server/cron";
 import { handle } from "@/server/http";
@@ -14,7 +14,9 @@ export async function POST(request: Request) {
     const max = Math.min(20, Math.max(1, Math.floor(Number(params.get("max") ?? 8) || 8)));
     // ?model=sonnet tries the cheaper model (Phase 4 comparison).
     const { model, tokens } = claudeQuestionModel(params.get("model") === "sonnet" ? AI_MODEL_SONNET : AI_MODEL);
-    const result = await runQuestions(model, max);
+    // ?target=N fills each category up to N usable questions (default 7), e.g. to stock up before a launch.
+    const target = Math.min(30, Math.max(1, Math.floor(Number(params.get("target") ?? 0)) || STOCK_TARGET));
+    const result = await runQuestions(model, max, target);
     return { ...result, tokens };
   });
 }

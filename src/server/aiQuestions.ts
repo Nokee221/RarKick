@@ -67,7 +67,7 @@ export interface QuestionRunResult {
  * first), at most `max` new questions are written, reviewed and, if they pass
  * every check, saved as approved with source 'ai'.
  */
-export async function runQuestions(model: QuestionModel, max: number): Promise<QuestionRunResult> {
+export async function runQuestions(model: QuestionModel, max: number, target = STOCK_TARGET): Promise<QuestionRunResult> {
   const db = supabaseAdmin();
   const config = await repo().getConfig();
   const today = localDate(new Date(), config.timezone);
@@ -80,14 +80,14 @@ export async function runQuestions(model: QuestionModel, max: number): Promise<Q
     categories,
     questions.map((q: any) => ({ categoryId: q.category_id, status: q.status, lastUsedOn: q.last_used_on })),
     addDays(today, -config.questionRepeatDays),
-    STOCK_TARGET,
+    target,
   );
 
   const result: QuestionRunResult = { created: [], rejected: [], failed: 0 };
   // Round robin over the categories that need questions.
   const queue: typeof toFill = [];
-  for (let round = 0; queue.length < max && toFill.some((c) => c.stock + round < STOCK_TARGET); round++) {
-    for (const c of toFill) if (c.stock + round < STOCK_TARGET && queue.length < max) queue.push(c);
+  for (let round = 0; queue.length < max && toFill.some((c) => c.stock + round < target); round++) {
+    for (const c of toFill) if (c.stock + round < target && queue.length < max) queue.push(c);
   }
 
   // Every existing question, of any category, so the model does not ask the same thing in another category.

@@ -13,6 +13,11 @@
   --color-accent: #3fbf6e;
   --color-gold: #e7c873;
   --color-danger: #ff9c94;
+  /* "Tribina": the blue panel under the pitch on Danas. */
+  --color-stand: #101b2b;
+  --color-stand-2: #172740;
+  --color-stand-line: #263b5c;
+  --color-stand-text: #9db1cf;
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-saira), "Arial Narrow", sans-serif;
 }

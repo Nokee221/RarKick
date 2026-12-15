@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { call } from "./api";
+import { Tile, TileSteps } from "./Tile";
 
 type State = "loading" | "off" | "on" | "busy" | "denied" | "iphone" | "unsupported" | "error";
 
@@ -78,36 +79,35 @@ export function Reminder() {
 
   if (state === "on") {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-[18px] border border-line bg-surface px-[18px] py-3">
-        <span className="text-[14px] text-text-2">🔔 Podsjetnik uključen · 18:00</span>
-        <button type="button" onClick={turnOff} className="text-[13px] font-semibold text-text-3 underline">
-          Isključi
-        </button>
-      </div>
+      <Tile
+        icon="🔔"
+        title="Podsjetnik uključen"
+        sub="Svaki dan u 18:00, ako nisi igrao"
+        on
+        extra={
+          <button type="button" onClick={turnOff} className="mt-0.5 text-[12px] font-semibold text-stand-text underline">
+            Isključi
+          </button>
+        }
+      />
     );
   }
 
+  if (state === "denied") {
+    return <Tile icon="🔕" title="Obavještenja blokirana" sub="Dozvoli ih u postavkama preglednika pa se vrati ovdje" />;
+  }
+
   return (
-    <div className="flex flex-col gap-2.5 rounded-[18px] border border-line bg-surface px-[18px] py-4">
-      <span className="text-[14px] leading-snug text-text-3">
-        {state === "denied"
-          ? "Obavještenja su blokirana za ovu stranicu. Dozvoli ih u postavkama preglednika pa se vrati ovdje."
-          : state === "error"
-            ? "Nije uspjelo. Pokušaj ponovo."
-            : "Ne propusti derbi: javimo ti se u 18:00, samo ako taj dan još nisi odigrao."}
-      </span>
-      {state !== "denied" && (
-        <button
-          type="button"
-          onClick={state === "iphone" ? () => setHelp((h) => !h) : turnOn}
-          disabled={state === "busy"}
-          className="h-12 rounded-[14px] border border-accent bg-transparent text-[15px] font-semibold text-accent disabled:opacity-60"
-        >
-          {state === "busy" ? "Uključujem…" : "🔔 Podsjeti me svaki dan"}
-        </button>
-      )}
+    <>
+      <Tile
+        icon="🔔"
+        title="Podsjeti me"
+        sub={state === "error" ? "Nije uspjelo. Dodirni za ponovo" : state === "iphone" ? "U 18:00 · prvo dodaj Derbi na početni ekran" : "Javimo ti se u 18:00, ako još nisi igrao"}
+        busy={state === "busy"}
+        onClick={state === "iphone" ? () => setHelp((h) => !h) : turnOn}
+      />
       {state === "iphone" && help && (
-        <ol className="m-0 flex list-decimal flex-col gap-1.5 pl-5 text-[14px] leading-snug text-text-2">
+        <TileSteps>
           <li>
             U Safariju dodirni <b className="text-white">Podijeli</b> (kvadrat sa strelicom gore).
           </li>
@@ -116,10 +116,10 @@ export function Reminder() {
           </li>
           <li>Otvori Derbi s nove ikonice na početnom ekranu.</li>
           <li>
-            Dodirni ponovo <b className="text-white">Podsjeti me svaki dan</b> i dozvoli obavještenja.
+            Dodirni ponovo <b className="text-white">Podsjeti me</b> i dozvoli obavještenja.
           </li>
-        </ol>
+        </TileSteps>
       )}
-    </div>
+    </>
   );
 }

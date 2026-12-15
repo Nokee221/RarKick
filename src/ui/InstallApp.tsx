@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Tile, TileSteps } from "./Tile";
 
 /** Chrome's install event (Android, desktop). Not in the TypeScript DOM types yet. */
 interface InstallPromptEvent extends Event {
@@ -11,30 +12,36 @@ interface InstallPromptEvent extends Event {
 /** Caught by the script in the root layout, which runs before the game loads. */
 type InstallWindow = Window & { __installPrompt?: InstallPromptEvent | null };
 
-/** Android outside the installed app: if Chrome makes no offer, we show the steps instead. */
-function isAndroidBrowser(): boolean {
-  return /Android/i.test(navigator.userAgent) && !window.matchMedia("(display-mode: standalone)").matches;
+type Phone = "android" | "iphone" | null;
+
+/** The phone, if the game runs in its browser rather than from the home screen. */
+function phoneBrowser(): Phone {
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
+  if (standalone) return null;
+  if (/Android/i.test(navigator.userAgent)) return "android";
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "iphone";
+  return null;
 }
 
 /**
- * "Add to home screen": one tap where Chrome allows it, otherwise (Samsung
- * Internet, Viber/WhatsApp/Instagram browsers) the steps, on Android only.
+ * "Add to home screen": one tap where Chrome allows it, otherwise the steps
+ * (iPhone Safari, Samsung Internet, Viber/WhatsApp/Instagram browsers).
  */
 export function InstallApp() {
   const [event, setEvent] = useState<InstallPromptEvent | null>(null);
-  const [android, setAndroid] = useState(false);
+  const [phone, setPhone] = useState<Phone>(null);
   const [help, setHelp] = useState(false);
 
   useEffect(() => {
     const w = window as InstallWindow;
     const take = () => {
       setEvent(w.__installPrompt ?? null);
-      setAndroid(isAndroidBrowser());
+      setPhone(phoneBrowser());
     };
     const onInstalled = () => {
       w.__installPrompt = null;
       setEvent(null);
-      setAndroid(false);
+      setPhone(null);
     };
     take();
     window.addEventListener("install-ready", take);
@@ -45,7 +52,7 @@ export function InstallApp() {
     };
   }, []);
 
-  if (!event && !android) return null;
+  if (!event && !phone) return null;
 
   async function install() {
     if (!event) return setHelp((h) => !h);
@@ -56,16 +63,21 @@ export function InstallApp() {
   }
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <button
-        type="button"
-        onClick={install}
-        className="h-12 rounded-[14px] border border-line bg-surface text-[15px] font-semibold text-text-2"
-      >
-        📲 Dodaj Derbi na početni ekran
-      </button>
-      {!event && help && (
-        <ol className="m-0 flex list-decimal flex-col gap-1.5 rounded-[18px] border border-line bg-surface py-4 pl-9 pr-[18px] text-[14px] leading-snug text-text-2">
+    <>
+      <Tile icon="📲" title="Derbi kao aplikacija" sub={event ? "Dodaj na početni ekran jednim dodirom" : "Dodaj na početni ekran · upute"} onClick={install} />
+      {!event && help && phone === "iphone" && (
+        <TileSteps>
+          <li>
+            U Safariju dodirni <b className="text-white">Podijeli</b> (kvadrat sa strelicom gore).
+          </li>
+          <li>
+            Izaberi <b className="text-white">Dodaj na početni ekran</b>, pa <b className="text-white">Dodaj</b>.
+          </li>
+          <li>Derbi otvaraj s nove ikonice na početnom ekranu.</li>
+        </TileSteps>
+      )}
+      {!event && help && phone === "android" && (
+        <TileSteps>
           <li>
             Ako si link otvorio iz Vibera, WhatsAppa ili Instagrama, dodirni <b className="text-white">⋮</b> i izaberi{" "}
             <b className="text-white">Otvori u Chromeu</b>.
@@ -77,8 +89,8 @@ export function InstallApp() {
             Izaberi <b className="text-white">Dodaj na početni ekran</b> ili <b className="text-white">Instaliraj aplikaciju</b>, pa potvrdi.
           </li>
           <li>Derbi otvaraj s nove ikonice na početnom ekranu.</li>
-        </ol>
+        </TileSteps>
       )}
-    </div>
+    </>
   );
 }

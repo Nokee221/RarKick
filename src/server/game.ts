@@ -257,7 +257,8 @@ async function varStatuses(repo: GameRepo, m: Loaded): Promise<Array<VarStatus |
   const candidates = m.answers.filter((a) => a.byVerdict || varStatus(a, null, false) !== null);
   if (candidates.length === 0) return m.answers.map(() => null);
   const ids = new Map<number, string>();
-  for (const a of candidates) ids.set(a.position, (await repo.getDayQuestion(m.day.date, m.day.locale, a.position)).questionId);
+  const qs = await Promise.all(candidates.map((a) => repo.getDayQuestion(m.day.date, m.day.locale, a.position)));
+  candidates.forEach((a, i) => ids.set(a.position, qs[i].questionId));
   const info = await repo.getVarInfo(m.day.date, m.day.locale, [...new Set(ids.values())]);
   return m.answers.map((a) => {
     const qid = ids.get(a.position);
@@ -267,12 +268,15 @@ async function varStatuses(repo: GameRepo, m: Loaded): Promise<Array<VarStatus |
   });
 }
 
-async function view(repo: GameRepo, m: Loaded): Promise<MatchView> {
+type DayQuestion = Awaited<ReturnType<GameRepo["getDayQuestion"]>>;
+
+/** `pre`: VAR statuses and the current question, already read. */
+async function view(repo: GameRepo, m: Loaded, pre?: { vars: Array<VarStatus | null>; question: DayQuestion }): Promise<MatchView> {
   const { state, config, day } = m;
-  const vars = await varStatuses(repo, m);
+  const vars = pre?.vars ?? (await varStatuses(repo, m));
   let question: QuestionView | null = null;
   if (state.status === "in_progress" && state.questionStartedAt !== null) {
-    const q = await repo.getDayQuestion(day.date, day.locale, state.currentPosition);
+    const q = pre?.question ?? (await repo.getDayQuestion(day.date, day.locale, state.currentPosition));
     question = {
       position: state.currentPosition,
       total: config.questionsPerMatch,
@@ -390,8 +394,11 @@ async function seasonSummary(repo: GameRepo, userId: string, date: string) {
   return { month: date.slice(0, 7), rank: me?.rank ?? null, points: me?.points ?? 0, played: me?.played ?? 0, totalClubs: rows.length };
 }
 
-/** "Igraj": creates today's match and starts the first question. Resumes an open match. */
-export async function startMatch(repo: GameRepo, userId: string, now: number): Promise<MatchView> {
+/**
+ * "Igraj": creates today's match and starts the first question. Resumes an open match.
+ * `clock` gives the moment the timer starts (see nextQuestion).
+ */
+export async function startMatch(repo: GameRepo, userId: string, now: number, clock: () => number = () => now): Promise<MatchView> {
   if (!(await repo.getClub(userId))) throw new GameError("no_club", 403);
 
   const config = await repo.getConfig();
@@ -399,25 +406,34 @@ export async function startMatch(repo: GameRepo, userId: string, now: number): P
 
   const open = await repo.getOpenMatch(userId);
   if (open && open.date < date) await closeAbandoned(repo, [open], now, date);
-  else if (open) return nextQuestion(repo, userId, now);
+  else if (open) return nextQuestion(repo, userId, now, clock);
   const existing = await repo.getMatch(userId, date);
   if (existing?.status === "finished") throw new GameError("already_played", 409);
 
   await ensureDay(repo, date);
   await repo.createMatch(userId, date, LOCALE);
-  return nextQuestion(repo, userId, now);
+  return nextQuestion(repo, userId, now, clock);
 }
 
-/** "Sljedeće pitanje": starts the timer of the current question and sends it. */
-export async function nextQuestion(repo: GameRepo, userId: string, now: number): Promise<MatchView> {
+/**
+ * "Sljedeće pitanje": starts the timer of the current question and sends it.
+ * Everything is read first and the timer starts last, at `clock()`, so the
+ * server's work does not eat into the player's time.
+ */
+export async function nextQuestion(repo: GameRepo, userId: string, now: number, clock: () => number = () => now): Promise<MatchView> {
   const m = await requireOpenMatch(repo, userId, now);
-  if (m.state.status === "finished") return view(repo, m);
-  if (m.state.questionStartedAt === null) {
-    await repo.startQuestion(m.row.id, m.state.currentPosition, now);
-    // Re-read: another tab may have started the timer a moment earlier.
+  if (m.state.status === "finished" || m.state.questionStartedAt !== null) return view(repo, m);
+  const [vars, question] = await Promise.all([
+    varStatuses(repo, m),
+    repo.getDayQuestion(m.day.date, m.day.locale, m.state.currentPosition),
+  ]);
+  const at = Math.max(now, clock());
+  if (!(await repo.startQuestion(m.row.id, m.state.currentPosition, at))) {
+    // Another tab started the timer a moment earlier: take its state.
     return view(repo, await load(repo, (await repo.getOpenMatch(userId))!));
   }
-  return view(repo, m);
+  const started: Loaded = { ...m, row: { ...m.row, questionStartedAt: at }, state: { ...m.state, questionStartedAt: at } };
+  return view(repo, started, { vars, question });
 }
 
 /** State after a page refresh. Never starts a timer. */

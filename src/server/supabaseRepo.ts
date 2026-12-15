@@ -298,15 +298,17 @@ export class SupabaseRepo implements GameRepo {
   }
 
   async startQuestion(matchId: string, position: number, at: number) {
-    check(
+    const rows = list(
       await this.db
         .from("matches")
         .update({ question_started_at: new Date(at).toISOString() })
         .eq("id", matchId)
         .eq("status", "in_progress")
         .eq("current_position", position)
-        .is("question_started_at", null),
+        .is("question_started_at", null)
+        .select("id"),
     );
+    return rows.length > 0;
   }
 
   async applyAnswers(matchId: string, fromPosition: number, answers: AnswerRow[], match: Parameters<GameRepo["applyAnswers"]>[3]) {

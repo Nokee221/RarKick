@@ -117,6 +117,16 @@ describe("a full match through the services", () => {
     expect((await repo.getMatchAnswers(row.id)).map((a) => a.answerMs)).toEqual([7_400, 20_000, 20_000]);
   });
 
+  it("starts the timer after the server's own work, not when the request arrived", async () => {
+    // The request came in at NOW; reading the match took 3 s before the timer started.
+    const view = await startMatch(repo, USER, NOW, () => NOW + 3_000);
+    expect(view.question!.endsAt).toBe(NOW + 3_000 + 20_000);
+    expect((await repo.getOpenMatch(USER))!.questionStartedAt).toBe(NOW + 3_000);
+    // A second "next" (another tab) keeps the running timer.
+    const again = await nextQuestion(repo, USER, NOW + 5_000, () => NOW + 6_000);
+    expect(again.question!.endsAt).toBe(view.question!.endsAt);
+  });
+
   it("sends no review while the match is running", async () => {
     const view = await startMatch(repo, USER, NOW);
     expect(view.review).toBeNull();

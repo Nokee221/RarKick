@@ -154,7 +154,8 @@ export interface GameRepo {
   createMatch(userId: string, date: string, locale: string): Promise<MatchRow>;
   getMatchAnswers(matchId: string): Promise<AnswerRow[]>;
   /** Sets the timer only if the match is at `position` and the timer is not running. */
-  startQuestion(matchId: string, position: number, at: number): Promise<void>;
+  /** True if this call started the timer (false: already running or the match moved on). */
+  startQuestion(matchId: string, position: number, at: number): Promise<boolean>;
   /** Atomic; false if the match moved on in the meantime (double submit). */
   applyAnswers(matchId: string, fromPosition: number, answers: AnswerRow[], match: MatchUpdate): Promise<boolean>;
 }

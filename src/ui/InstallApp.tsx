@@ -8,20 +8,25 @@ interface InstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
+/** Caught by the script in the root layout, which runs before the game loads. */
+type InstallWindow = Window & { __installPrompt?: InstallPromptEvent | null };
+
 /** "Add to home screen" in one tap, where the browser allows it (Chrome on Android). */
 export function InstallApp() {
   const [event, setEvent] = useState<InstallPromptEvent | null>(null);
 
   useEffect(() => {
-    const onPrompt = (e: Event) => {
-      e.preventDefault(); // keep it for our button instead of Chrome's own mini-bar
-      setEvent(e as InstallPromptEvent);
+    const w = window as InstallWindow;
+    const take = () => setEvent(w.__installPrompt ?? null);
+    const onInstalled = () => {
+      w.__installPrompt = null;
+      setEvent(null);
     };
-    const onInstalled = () => setEvent(null);
-    window.addEventListener("beforeinstallprompt", onPrompt);
+    take();
+    window.addEventListener("install-ready", take);
     window.addEventListener("appinstalled", onInstalled);
     return () => {
-      window.removeEventListener("beforeinstallprompt", onPrompt);
+      window.removeEventListener("install-ready", take);
       window.removeEventListener("appinstalled", onInstalled);
     };
   }, []);
@@ -32,7 +37,8 @@ export function InstallApp() {
     if (!event) return;
     await event.prompt();
     await event.userChoice;
-    setEvent(null); // the event works only once
+    (window as InstallWindow).__installPrompt = null; // the event works only once
+    setEvent(null);
   }
 
   return (

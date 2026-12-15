@@ -208,7 +208,9 @@ export class MemoryRepo implements GameRepo {
     const m = this.matches.get(matchId)!;
     if (m.status === "in_progress" && m.currentPosition === position && m.questionStartedAt === null) {
       m.questionStartedAt = at;
+      return true;
     }
+    return false;
   }
 
   async applyAnswers(matchId: string, fromPosition: number, answers: AnswerRow[], update: Parameters<GameRepo["applyAnswers"]>[3]) {

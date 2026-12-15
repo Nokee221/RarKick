@@ -15,7 +15,7 @@ export default function PrivacyPage() {
 
       <h2 className="m-0 text-lg font-semibold text-white">Šta čuvamo</h2>
       <ul className="m-0 flex flex-col gap-1.5 pl-5">
-        <li>Kad se prijaviš preko Googlea, dobijamo tvoje ime, email adresu i Google oznaku naloga. Koristimo ih samo da te prepoznamo pri sljedećoj prijavi.</li>
+        <li>Kad se prijaviš preko Googlea, dobijamo tvoje ime, email adresu i Google oznaku naloga. Koristimo ih da te prepoznamo pri sljedećoj prijavi, a email i da ti se javimo ako osvojiš nagradu.</li>
         <li>Naziv kluba, grb i ime koje sam izabereš za tabelu.</li>
         <li>Tvoje odgovore i rezultate utakmica.</li>
       </ul>

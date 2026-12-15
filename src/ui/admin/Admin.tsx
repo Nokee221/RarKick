@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { adminApi, type Overview as OverviewData } from "./adminApi";
+import { adminApi, adminError, type Overview as OverviewData } from "./adminApi";
 import { Days } from "./Days";
 import { Overview } from "./Overview";
 import { Questions } from "./Questions";
@@ -19,10 +19,14 @@ export type Tab = (typeof TABS)[number][0];
 export function Admin({ demo = false }: { demo?: boolean }) {
   const [tab, setTab] = useState<Tab>("overview");
   const [summary, setSummary] = useState<OverviewData | null>(null);
+  const [error, setError] = useState("");
   // Local only: sign in as the demo admin without going through the game first.
   const demoLogin = () => void fetch("/api/dev/login", { method: "POST" }).then(() => window.location.reload());
   const refresh = useCallback(() => {
-    adminApi.overview().then(setSummary, () => setSummary(null));
+    adminApi.overview().then(
+      (s) => (setSummary(s), setError("")),
+      (e) => (setSummary(null), setError(adminError(e))),
+    );
   }, []);
   useEffect(refresh, [refresh, tab]);
 
@@ -58,7 +62,7 @@ export function Admin({ demo = false }: { demo?: boolean }) {
         ))}
       </nav>
       <main className="mx-auto max-w-5xl p-4 sm:p-6">
-        {tab === "overview" && <Overview data={summary} go={setTab} />}
+        {tab === "overview" && (error ? <Notice>{error}</Notice> : <Overview data={summary} go={setTab} />)}
         {tab === "questions" && <Questions onChanged={refresh} />}
         {tab === "days" && <Days covered={summary?.daysCovered ?? null} todayReady={summary?.todayReady ?? false} />}
         {tab === "var" && <Unrecognized onChanged={refresh} />}

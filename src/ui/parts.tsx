@@ -111,11 +111,11 @@ export function VarNote({ count }: { count: number }) {
   );
 }
 
-/** "Kreirao fourthwave": the company behind the game. */
+/** "Powered by fourthwave": the company behind the game. */
 export function MadeBy({ className = "" }: { className?: string }) {
   return (
     <div className={`flex items-center justify-center gap-2.5 ${className}`}>
-      <span className="text-[11px] font-semibold tracking-[2px] text-text-4">KREIRAO</span>
+      <span className="text-[11px] font-semibold tracking-[1px] text-text-4">Powered by</span>
       <Image src="/brand/fourthwave.webp" alt="fourthwave" width={104} height={36} className="rounded-[5px]" />
     </div>
   );

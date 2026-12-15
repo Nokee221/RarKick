@@ -217,10 +217,10 @@ export function Game({ demo }: { demo: boolean }) {
   );
 }
 
-/** Mobile: full screen. Desktop (≥1024 px): top bar and a centred 540 px column. */
+/** Mobile: exactly the screen height, each screen scrolls inside it, so the tab bar stays put. Desktop (≥1024 px): top bar and a centred 540 px column. */
 function Shell({ club, inMatch, onLogout, children }: { club: Club | null; inMatch: boolean; onLogout?: () => void; children: React.ReactNode }) {
   return (
-    <div className="relative flex min-h-dvh flex-col items-center lg:pb-8">
+    <div className="relative flex h-dvh flex-col items-center lg:h-auto lg:min-h-dvh lg:pb-8">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden overflow-hidden lg:block">
         <div className="absolute top-[130px] left-1/2 -ml-[620px] h-[700px] w-[1240px] rounded-lg border-2 border-white/5" />
         <div className="absolute top-[130px] left-1/2 h-[700px] border-l-2 border-white/5" />
@@ -258,7 +258,7 @@ function Shell({ club, inMatch, onLogout, children }: { club: Club | null; inMat
         </div>
       </header>
 
-      <main className="relative flex w-full flex-1 flex-col overflow-hidden bg-bg lg:mt-6 lg:h-[min(920px,calc(100dvh-120px))] lg:w-[540px] lg:flex-none lg:rounded-[28px] lg:border lg:border-line lg:shadow-[0_30px_80px_rgba(0,0,0,0.5)]">
+      <main className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-bg lg:mt-6 lg:h-[min(920px,calc(100dvh-120px))] lg:w-[540px] lg:flex-none lg:rounded-[28px] lg:border lg:border-line lg:shadow-[0_30px_80px_rgba(0,0,0,0.5)]">
         {children}
       </main>
     </div>

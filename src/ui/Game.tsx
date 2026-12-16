@@ -26,7 +26,7 @@ export function TabBar({ active, onChange }: { active: "today" | "table"; onChan
   ] as const;
   return (
     <nav
-      className="flex h-[68px] flex-none rounded-t-[22px] border-t border-[rgba(92,196,122,0.24)] bg-[linear-gradient(180deg,#15291c,#0f1f15)]"
+      className="flex h-[68px] flex-none rounded-t-[22px] border-t border-[rgba(92,196,122,0.24)] bg-[linear-gradient(180deg,#1f3b2a,#162d1f)]"
       aria-label="Glavna navigacija"
     >
       {tabs.map(([id, label, d]) => {
@@ -202,6 +202,7 @@ export function Game({ demo }: { demo: boolean }) {
           match={match}
           rules={today.rules}
           season={today.season}
+          form={today.form ?? []}
           busy={busy}
           error={error}
           demo={demo}

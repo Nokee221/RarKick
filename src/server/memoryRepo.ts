@@ -162,6 +162,12 @@ export class MemoryRepo implements GameRepo {
     return m ? { ...m } : null;
   }
 
+  async listFinishedMatches(userId: string, from: string, to: string) {
+    return [...this.matches.values()]
+      .filter((x) => x.userId === userId && x.status === "finished" && x.date >= from && x.date <= to)
+      .map((x) => ({ ...x }));
+  }
+
   async getOpenMatch(userId: string) {
     const open = [...this.matches.values()]
       .filter((x) => x.userId === userId && x.status === "in_progress")

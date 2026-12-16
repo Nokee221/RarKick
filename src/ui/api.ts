@@ -13,6 +13,8 @@ export interface TodayView {
   crestIds: number[];
   rules: { questions: number; answerSeconds: number };
   season: { month: string; rank: number | null; points: number; played: number; totalClubs: number } | null;
+  /** Last days' results, oldest first; null = no match that day. */
+  form: Array<"win" | "draw" | "loss" | null>;
   signedIn: boolean;
   suggestedName: string | null;
 }

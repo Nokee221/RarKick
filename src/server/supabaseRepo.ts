@@ -236,6 +236,13 @@ export class SupabaseRepo implements GameRepo {
     return r ? toMatch(r as MatchDb) : null;
   }
 
+  async listFinishedMatches(userId: string, from: string, to: string) {
+    const r = check(
+      await this.db.from("matches").select(MATCH_COLUMNS).eq("user_id", userId).eq("status", "finished").gte("date", from).lte("date", to),
+    );
+    return (r as MatchDb[]).map(toMatch);
+  }
+
   async getOpenMatch(userId: string) {
     const r = check(
       await this.db

@@ -5,7 +5,7 @@ import type { MatchView } from "@/server/game";
 import type { Club } from "@/server/repo";
 import type { Opponent } from "@/domain/opponent";
 import { Crest, ErrorText, MadeBy, VarNote } from "../parts";
-import { OUTCOME, TIER_DELTAS, TIER_STYLES, answerSquare, signed } from "../theme";
+import { OUTCOME, TIER_STYLES } from "../theme";
 import type { Tier } from "@/domain/config";
 import { dateLabel, matchesWord, monthName, untilMidnight } from "../time";
 import { serverNow, type TodayView } from "../api";
@@ -30,6 +30,7 @@ interface Props {
   match: MatchView | null;
   rules: { questions: number; answerSeconds: number };
   season: TodayView["season"];
+  form: TodayView["form"];
   busy: boolean;
   error: string;
   demo: boolean;
@@ -39,10 +40,15 @@ interface Props {
   onDemoReset: () => void;
 }
 
-export function Today({ date, club, opponent, match, rules, season, busy, error, demo, onPlay, onShowResult, onShowTable, onDemoReset }: Props) {
+export function Today({ date, club, opponent, match, rules, season, form, busy, error, demo, onPlay, onShowResult, onShowTable, onDemoReset }: Props) {
   const finished = match?.status === "finished";
   const inProgress = match?.status === "in_progress";
   const outcome = finished && match.result ? OUTCOME[match.result.outcome] : null;
+  const formCard = form.length > 0 && (
+    <div className="card p-4">
+      <Form form={form} />
+    </div>
+  );
   const best = match && match.history.length ? (Math.max(...match.history.map((h) => h.tier)) as Tier) : null;
 
   return (
@@ -72,9 +78,7 @@ export function Today({ date, club, opponent, match, rules, season, busy, error,
       {/* Before the match: rules and the big button */}
       {!finished && (
         <div className="card flex flex-col gap-3.5 p-4">
-          {inProgress && match ? (
-            <Form history={match.history} total={match.total} />
-          ) : (
+          {!inProgress && (
             <div className="grid grid-cols-3 divide-x divide-white/10">
               <Stat value={String(rules.questions)} label="pitanja" />
               <Stat value={`${rules.answerSeconds}s`} label="po pitanju" />
@@ -96,9 +100,7 @@ export function Today({ date, club, opponent, match, rules, season, busy, error,
       {/* After the match: form, result, answers */}
       {finished && match && outcome && (
         <>
-          <div className="card p-4">
-            <Form history={match.history} total={match.total} />
-          </div>
+          {formCard}
           <div className="card grid grid-cols-3 divide-x divide-white/10 py-3.5">
             <Fact icon="🎯" label="Rezultat" value={outcome.label} color={outcome.fg} />
             <Fact icon="🏆" label="Osvojeni bodovi" value={String(match.result!.points)} />
@@ -111,6 +113,8 @@ export function Today({ date, club, opponent, match, rules, season, busy, error,
           </button>
         </>
       )}
+
+      {!finished && formCard}
 
       {/* Season */}
       {season && (
@@ -202,28 +206,33 @@ function Fact({ icon, label, value, color, small }: { icon: string; label: strin
   );
 }
 
-/** "Forma": one tile per question, with the move's points. */
-function Form({ history, total }: { history: MatchView["history"]; total: number }) {
+const FORM_STYLE = {
+  win: { letter: "P", label: "Pobjeda", bg: "#2FA45C" },
+  draw: { letter: "N", label: "Neriješeno", bg: "#3A82C9" },
+  loss: { letter: "I", label: "Izgubljeno", bg: "#D9534B" },
+} as const;
+
+/** "Forma": result of each of the last days, oldest first; "–" for a day without a match. */
+function Form({ form }: { form: TodayView["form"] }) {
   return (
     <div className="flex flex-col gap-2.5">
       <span className="flex items-center gap-2 text-[13px] font-bold tracking-[1.5px]">
         <Icon d="M6 20V14M12 20V8M18 20V4" color="#3FBF6E" />
         FORMA
+        <span className="ml-auto text-[11px] font-semibold tracking-normal text-text-3">zadnjih {form.length} dana</span>
       </span>
-      <span className="grid grid-cols-8 gap-1.5" aria-label={`Odgovoreno ${history.length} od ${total}`}>
-        {Array.from({ length: total }, (_, i) => {
-          const h = history[i];
-          const pending = h?.var === "pending";
-          return (
-            <span
-              key={i}
-              className="flex h-7 items-center justify-center rounded-[7px] text-[12px] font-bold text-white"
-              style={{ background: h ? answerSquare(h).square : "rgba(255,255,255,0.06)", border: h ? "none" : "1.5px dashed #2C4634" }}
-            >
-              {h ? (pending ? "VAR" : signed(TIER_DELTAS[h.tier])) : ""}
-            </span>
-          );
-        })}
+      <span className="grid grid-cols-8 gap-1.5">
+        {form.map((o, i) => (
+          <span
+            key={i}
+            title={o ? FORM_STYLE[o].label : "Nije igrano"}
+            aria-label={o ? FORM_STYLE[o].label : "Nije igrano"}
+            className="flex h-8 items-center justify-center rounded-[8px] text-[14px] font-bold text-white"
+            style={{ background: o ? FORM_STYLE[o].bg : "rgba(255,255,255,0.1)", color: o ? "#FFFFFF" : "#9DB3A4" }}
+          >
+            {o ? FORM_STYLE[o].letter : "–"}
+          </span>
+        ))}
       </span>
     </div>
   );

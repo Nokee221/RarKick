@@ -146,6 +146,8 @@ export interface GameRepo {
   createClub(club: Club): Promise<"ok" | "name_taken" | "exists">;
 
   getMatch(userId: string, date: string): Promise<MatchRow | null>;
+  /** The player's finished matches from `from` to `to` (inclusive), any order. */
+  listFinishedMatches(userId: string, from: string, to: string): Promise<MatchRow[]>;
   /** The player's newest match that is still in progress, from any date. */
   getOpenMatch(userId: string): Promise<MatchRow | null>;
   /** Every match still in progress, for the daily job. */

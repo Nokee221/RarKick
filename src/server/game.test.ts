@@ -9,6 +9,7 @@ import {
   ensureDay,
   getToday,
   nextQuestion,
+  recentForm,
   startMatch,
 } from "./game";
 import { MemoryRepo, type SeedQuestion } from "./memoryRepo";
@@ -125,6 +126,20 @@ describe("a full match through the services", () => {
     // A second "next" (another tab) keeps the running timer.
     const again = await nextQuestion(repo, USER, NOW + 5_000, () => NOW + 6_000);
     expect(again.question!.endsAt).toBe(view.question!.endsAt);
+  });
+
+  it("builds the form from finished matches, with gaps for days without one", async () => {
+    const finish = async (date: string, goalsFor: number, goalsAgainst: number) => {
+      const m = await repo.createMatch(USER, date, LOCALE);
+      await repo.applyAnswers(m.id, 0, [], { status: "finished", currentPosition: 8, ballPos: 0, goalsFor, goalsAgainst });
+    };
+    await finish("2026-12-07", 2, 1);
+    await finish("2026-12-08", 1, 1);
+    await finish("2026-12-10", 0, 1);
+    expect(await recentForm(repo, USER, TODAY, false)).toEqual(["win", "draw", null, "loss"]);
+    await finish(TODAY, 3, 0);
+    expect(await recentForm(repo, USER, TODAY, true)).toEqual(["win", "draw", null, "loss", "win"]);
+    expect(await recentForm(repo, "nobody", TODAY, false)).toEqual([]);
   });
 
   it("sends no review while the match is running", async () => {

@@ -22,7 +22,7 @@ import { normalizeAnswer } from "@/domain/normalize";
 import { CREST_COLORS, pickOpponent, type Opponent } from "@/domain/opponent";
 import { seedFrom, seededRandom } from "@/domain/random";
 import { TIER_LABELS, resolveTier } from "@/domain/tiers";
-import { localDate, monthRange } from "@/domain/time";
+import { addDays, localDate, monthRange } from "@/domain/time";
 import { varStatus, type VarStatus } from "@/domain/var";
 import { LOCALE, type AnswerRow, type Club, type DayInfo, type GameRepo, type MatchRow } from "./repo";
 
@@ -383,7 +383,28 @@ export async function getToday(repo: GameRepo, userId: string | null, now: numbe
     crestIds: await repo.listActiveCrestIds(),
     rules: { questions: config.questionsPerMatch, answerSeconds: config.answerSeconds },
     season: userId ? await seasonSummary(repo, userId, date) : null,
+    form: userId ? await recentForm(repo, userId, date, match?.status === "finished") : [],
   };
+}
+
+/** Days of "Forma" on Danas. */
+export const FORM_DAYS = 8;
+
+/**
+ * Results of the player's last days, oldest first: win, draw, loss, or null
+ * for a day without a finished match. Ends today once today's match is
+ * finished, otherwise yesterday; starts no earlier than the first match.
+ */
+export async function recentForm(repo: GameRepo, userId: string, today: string, todayFinished: boolean): Promise<Array<Outcome | null>> {
+  const to = todayFinished ? today : addDays(today, -1);
+  const from = addDays(to, -(FORM_DAYS - 1));
+  const rows = await repo.listFinishedMatches(userId, from, to);
+  if (rows.length === 0) return [];
+  const byDate = new Map(rows.map((r) => [r.date, matchOutcome(r).outcome]));
+  const first = rows.reduce((a, r) => (r.date < a ? r.date : a), to);
+  const days: Array<Outcome | null> = [];
+  for (let d = first; d <= to; d = addDays(d, 1)) days.push(byDate.get(d) ?? null);
+  return days;
 }
 
 /** The player's place in this month's table, for the card on "Danas". */

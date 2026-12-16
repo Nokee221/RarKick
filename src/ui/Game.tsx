@@ -226,7 +226,7 @@ export function Game({ demo }: { demo: boolean }) {
         />
       )}
 
-      {howto !== "closed" && <HowTo cta={howto === "before-play" ? "Kreni na utakmicu" : "Razumijem"} answerSeconds={today?.rules.answerSeconds ?? 20} onClose={closeHowto} />}
+      {howto !== "closed" && <HowTo cta={howto === "before-play" ? "Kreni na utakmicu" : "Razumijem"} answerSeconds={today?.rules.answerSeconds ?? 25} onClose={closeHowto} />}
     </Shell>
   );
 }

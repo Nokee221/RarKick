@@ -13,9 +13,9 @@ describe("DEFAULT_CONFIG", () => {
     expect(medium).toBeGreaterThan(rare);
   });
 
-  it("plays 8 questions of 20 seconds in Europe/Sarajevo time", () => {
+  it("plays 8 questions of 25 seconds in Europe/Sarajevo time", () => {
     expect(DEFAULT_CONFIG.questionsPerMatch).toBe(8);
-    expect(DEFAULT_CONFIG.answerSeconds).toBe(20);
+    expect(DEFAULT_CONFIG.answerSeconds).toBe(25);
     expect(DEFAULT_CONFIG.timezone).toBe("Europe/Sarajevo");
   });
 });

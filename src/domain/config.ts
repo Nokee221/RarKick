@@ -31,7 +31,7 @@ export const DEFAULT_CONFIG: GameConfig = {
   tierDeltas: { 4: 3, 3: 2, 2: 1, 1: -1, 0: -2 },
   goalDistance: 3,
   questionsPerMatch: 8,
-  answerSeconds: 20,
+  answerSeconds: 25,
   answerGraceSeconds: 2,
   questionRepeatDays: 60,
   statsMinAnswers: 200,

@@ -60,13 +60,13 @@ describe("the question timer", () => {
     expect(startQuestion(started, T0 + 10_000).questionStartedAt).toBe(T0);
   });
 
-  it("accepts answers up to 20 s plus 2 s grace", () => {
+  it("accepts answers up to 25 s plus 2 s grace", () => {
     const started = startQuestion(createMatch(), T0);
-    expect(answerDeadline(started)).toBe(T0 + 22_000);
-    expect(isQuestionExpired(started, T0 + 22_000)).toBe(false);
-    expect(isQuestionExpired(started, T0 + 22_001)).toBe(true);
+    expect(answerDeadline(started)).toBe(T0 + 27_000);
+    expect(isQuestionExpired(started, T0 + 27_000)).toBe(false);
+    expect(isQuestionExpired(started, T0 + 27_001)).toBe(true);
 
-    const onTime = submitAnswer(started, { position: 0, tier: 4, now: T0 + 21_500 });
+    const onTime = submitAnswer(started, { position: 0, tier: 4, now: T0 + 26_500 });
     expect(onTime.ok && onTime.answer).toMatchObject({ tier: 4, timedOut: false, delta: 3 });
   });
 
@@ -76,11 +76,11 @@ describe("the question timer", () => {
     expect(late.ok && late.answer).toMatchObject({ tier: 0, timedOut: true, delta: -2 });
   });
 
-  it("measures answer time for the tie-breaker, capped at 20 s", () => {
+  it("measures answer time for the tie-breaker, capped at 25 s", () => {
     const started = startQuestion(createMatch(), T0);
     expect(answerTime(started, T0 + 4_200)).toBe(4_200);
-    expect(answerTime(started, T0 + 21_000)).toBe(20_000);
-    expect(answerTime(createMatch(), T0)).toBe(20_000);
+    expect(answerTime(started, T0 + 26_000)).toBe(25_000);
+    expect(answerTime(createMatch(), T0)).toBe(25_000);
   });
 
   it("clears the timer after an answer so the next question starts fresh", () => {

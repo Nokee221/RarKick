@@ -17,29 +17,37 @@ import { Today } from "./screens/Today";
 type Screen = "loading" | "login" | "club" | "today" | "match" | "result" | "table" | "error";
 const SEEN_HOWTO = "du:seen-howto";
 const TITLES = { today: "DANAS", result: "REZULTAT", table: "TABELA" } as const;
+const TITLE_ICONS = { today: "⚽", result: "📋", table: "🏆" } as const;
 
-function TabBar({ active, onChange }: { active: "today" | "table"; onChange: (s: "today" | "table") => void }) {
+export function TabBar({ active, onChange }: { active: "today" | "table"; onChange: (s: "today" | "table") => void }) {
   const tabs = [
     ["today", "Danas", "M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"],
-    ["table", "Tabela", "M5 5h14M5 10h14M5 15h14M5 20h14"],
+    ["table", "Tabela", "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"],
   ] as const;
   return (
-    <nav className="flex h-16 flex-none border-t border-line bg-surface" aria-label="Glavna navigacija">
-      {tabs.map(([id, label, d]) => (
-        <button
-          key={id}
-          type="button"
-          onClick={() => onChange(id)}
-          aria-current={active === id ? "page" : undefined}
-          className="flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold"
-          style={{ color: active === id ? "#3FBF6E" : "#7E9686" }}
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d={d} />
-          </svg>
-          {label}
-        </button>
-      ))}
+    <nav
+      className="flex h-[68px] flex-none rounded-t-[22px] border-t border-[rgba(92,196,122,0.24)] bg-[linear-gradient(180deg,#15291c,#0f1f15)]"
+      aria-label="Glavna navigacija"
+    >
+      {tabs.map(([id, label, d]) => {
+        const on = active === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            onClick={() => onChange(id)}
+            aria-current={on ? "page" : undefined}
+            className="relative flex flex-1 flex-col items-center justify-center gap-1 text-[12px] font-semibold"
+            style={{ color: on ? "#3FBF6E" : "#7E9686" }}
+          >
+            {on && <span aria-hidden="true" className="absolute top-0 h-[3px] w-14 rounded-b-full bg-accent shadow-[0_0_14px_#3FBF6E]" />}
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d={d} />
+            </svg>
+            {label}
+          </button>
+        );
+      })}
     </nav>
   );
 }
@@ -145,7 +153,12 @@ export function Game({ demo }: { demo: boolean }) {
     <Shell club={club} inMatch={inMatch} onLogout={screen === "today" || screen === "table" ? logout : undefined}>
       {(screen === "today" || screen === "result" || screen === "table") && (
         <div className="flex h-16 flex-none items-center justify-between px-5">
-          <span className="font-display text-[28px] font-bold tracking-[1px]">{TITLES[screen]}</span>
+          <span className="flex items-center gap-2.5 font-display text-[28px] font-bold tracking-[1px]">
+            <span aria-hidden="true" className="text-[24px]">
+              {TITLE_ICONS[screen]}
+            </span>
+            {TITLES[screen]}
+          </span>
           <button
             type="button"
             onClick={() => setHowto("info")}

@@ -85,7 +85,7 @@ export function Reminder() {
         sub="Svaki dan u 18:00, ako nisi igrao"
         on
         extra={
-          <button type="button" onClick={turnOff} className="mt-0.5 text-[12px] font-semibold text-stand-text underline">
+          <button type="button" onClick={turnOff} className="mt-0.5 text-[12px] font-semibold text-text-3 underline">
             Isključi
           </button>
         }

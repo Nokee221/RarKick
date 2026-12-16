@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import type { MatchView } from "@/server/game";
 import type { Club } from "@/server/repo";
 import type { Opponent } from "@/domain/opponent";
-import { Crest, ErrorText, MadeBy, PitchLines, VarNote } from "../parts";
-import { OUTCOME, answerSquare } from "../theme";
+import { Crest, ErrorText, MadeBy, VarNote } from "../parts";
+import { OUTCOME, TIER_DELTAS, TIER_STYLES, answerSquare, signed } from "../theme";
+import type { Tier } from "@/domain/config";
 import { dateLabel, matchesWord, monthName, untilMidnight } from "../time";
 import { serverNow, type TodayView } from "../api";
 import { InstallApp } from "../InstallApp";
@@ -42,148 +43,185 @@ export function Today({ date, club, opponent, match, rules, season, busy, error,
   const finished = match?.status === "finished";
   const inProgress = match?.status === "in_progress";
   const outcome = finished && match.result ? OUTCOME[match.result.outcome] : null;
-
-  const pointsWord = (n: number) =>
-    n === 1 ? "bod" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "boda" : "bodova";
+  const best = match && match.history.length ? (Math.max(...match.history.map((h) => h.tier)) as Tier) : null;
 
   return (
-    <div className="flex flex-1 flex-col overflow-y-auto">
-      <div className="flex flex-col gap-3.5 px-5 pt-1 pb-6">
-        <span className="text-xs font-semibold tracking-[2px] text-gold">{dateLabel(date)}</span>
+    <div className="flex flex-1 flex-col gap-3.5 overflow-y-auto px-4 pt-0.5 pb-5 [&>*]:shrink-0">
+      <span className="flex items-center gap-2 px-1 text-[13px] font-semibold tracking-[1.5px] text-gold">
+        <Icon d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
+        {dateLabel(date)}
+      </span>
 
-        <div className="flex-none overflow-hidden rounded-[22px] border border-line bg-surface shadow-[0_18px_40px_rgba(0,0,0,0.35)]">
-          <div className="pitch relative px-[18px] pt-[22px] pb-[22px]">
-            <PitchLines />
-            <div className="relative mb-3 flex justify-center">
-              <span className="rounded-full bg-black/30 px-3 py-1 text-[10px] font-bold tracking-[2px] text-[#E8F3E9]">
-                {finished ? "KRAJ UTAKMICE" : inProgress ? "UTAKMICA U TOKU" : "DERBI DANA"}
-              </span>
-            </div>
-            <div className="relative flex items-center justify-between">
-              <Team name={club.name} crestId={club.crestId} color={club.crestColor} mine />
-              <span className={`font-display font-bold tracking-[1px] ${finished || inProgress ? "text-[44px]" : "text-[26px]"}`}>
-                {finished || inProgress ? `${match!.goalsFor}:${match!.goalsAgainst}` : "VS"}
-              </span>
-              <Team name={opponent.name} crestId={opponent.crestId} color={opponent.color} />
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-3.5 p-[18px]">
-            {!finished && !inProgress && (
-              <div className="grid grid-cols-3 divide-x divide-divider rounded-2xl bg-bg/60 py-2.5">
-                <Stat value={String(rules.questions)} label="pitanja" />
-                <Stat value={`${rules.answerSeconds}s`} label="po pitanju" />
-                <Stat value={`~${Math.round((rules.questions * (rules.answerSeconds + 8)) / 60)}`} label="minute" />
-              </div>
-            )}
-            {(finished || inProgress) && match && <Form history={match.history} total={match.total} />}
-            {finished && outcome && (
-              <div className="flex items-center justify-between">
-                <span className="rounded-full px-3 py-1.5 text-[13px] font-semibold" style={{ background: outcome.bg, color: outcome.fg }}>
-                  {outcome.label} · {match.result!.points} {match.result!.points === 1 ? "bod" : "boda"}
-                </span>
-                <span className="text-[13px] text-text-2">
-                  Sljedeća za <Countdown />
-                </span>
-              </div>
-            )}
-            {finished && match.history.some((h) => h.var === "pending") && <VarNote count={match.history.filter((h) => h.var === "pending").length} />}
-            {finished && match.corrected && <p className="m-0 text-[13px] text-text-2">Rezultat je naknadno ispravljen nakon provjere tvojih odgovora.</p>}
-            <ErrorText>{error}</ErrorText>
-            {finished ? (
-              <button type="button" onClick={onShowResult} className="h-[54px] rounded-2xl bg-accent text-base font-bold text-bg">
-                Pogledaj svoje odgovore
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={onPlay}
-                disabled={busy}
-                className="h-[58px] rounded-2xl bg-accent text-lg font-bold tracking-[0.5px] text-bg disabled:opacity-60"
-              >
-                {busy ? "Učitavam…" : inProgress ? "Nastavi utakmicu" : "Igraj utakmicu"}
-              </button>
-            )}
-          </div>
+      {/* Match: night stadium */}
+      <div className="stadium relative flex-none overflow-hidden rounded-[22px] border border-[rgba(92,196,122,0.3)] px-4 pt-4 pb-5 shadow-[0_18px_40px_rgba(0,0,0,0.4)]">
+        <div className="relative mb-3 flex justify-center">
+          <span className="flex items-center gap-1.5 rounded-full border border-accent/40 bg-black/45 px-3 py-1 text-[11px] font-bold tracking-[1.5px] text-white">
+            {finished && <span className="flex h-4 w-4 items-center justify-center rounded-full bg-accent text-[10px] text-bg">✓</span>}
+            {finished ? "ZAVRŠENO" : inProgress ? "UTAKMICA U TOKU" : "DERBI DANA"}
+          </span>
+        </div>
+        <div className="relative flex items-center justify-between">
+          <Team name={club.name} crestId={club.crestId} color={club.crestColor} mine />
+          <span className={`font-display font-bold tracking-[2px] drop-shadow-[0_4px_12px_rgba(0,0,0,0.6)] ${finished || inProgress ? "text-[52px]" : "text-[30px]"}`}>
+            {finished || inProgress ? `${match!.goalsFor} : ${match!.goalsAgainst}` : "VS"}
+          </span>
+          <Team name={opponent.name} crestId={opponent.crestId} color={opponent.color} />
         </div>
       </div>
 
-      <section
-        aria-label="Sezona i postavke"
-        className="mt-auto flex flex-col gap-4 rounded-t-[28px] border-t border-stand-line bg-stand px-5 pt-5 pb-5"
-      >
-        {season && (
-          <button type="button" onClick={onShowTable} className="flex flex-col gap-2 text-left">
-            <span className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold tracking-[2px] text-stand-text">SEZONA · {monthName(date).toUpperCase()}</span>
-              <span className="text-sm font-semibold text-accent">Tabela →</span>
-            </span>
-            <span className="flex items-end gap-3">
-              <span className="font-display text-[56px] leading-[0.85] font-bold text-gold">{season.rank ? `${season.rank}.` : "–"}</span>
-              <span className="flex flex-col pb-0.5">
-                <span className="text-[15px] font-semibold text-white">{season.rank ? "mjesto" : "Još nisi na tabeli"}</span>
-                <span className="text-[13px] text-stand-text">{season.rank ? `od ${season.totalClubs} klubova` : "Odigraj prvu utakmicu"}</span>
-              </span>
-              <span className="ml-auto flex gap-2">
-                <Chip value={String(season.played)} label={matchesWord(season.played)} />
-                <Chip value={String(season.points)} label={pointsWord(season.points)} />
-              </span>
-            </span>
+      {/* Before the match: rules and the big button */}
+      {!finished && (
+        <div className="card flex flex-col gap-3.5 p-4">
+          {inProgress && match ? (
+            <Form history={match.history} total={match.total} />
+          ) : (
+            <div className="grid grid-cols-3 divide-x divide-white/10">
+              <Stat value={String(rules.questions)} label="pitanja" />
+              <Stat value={`${rules.answerSeconds}s`} label="po pitanju" />
+              <Stat value={`~${Math.round((rules.questions * (rules.answerSeconds + 8)) / 60)}`} label="minute" />
+            </div>
+          )}
+          <ErrorText>{error}</ErrorText>
+          <button
+            type="button"
+            onClick={onPlay}
+            disabled={busy}
+            className="h-[58px] rounded-2xl bg-accent text-lg font-bold tracking-[0.5px] text-bg shadow-[0_8px_24px_rgba(63,191,110,0.35)] disabled:opacity-60"
+          >
+            {busy ? "Učitavam…" : inProgress ? "Nastavi utakmicu" : "Igraj utakmicu"}
           </button>
-        )}
-
-        <div className="flex flex-wrap gap-2.5">
-          <InstallApp />
-          <Reminder />
         </div>
+      )}
 
-        <MadeBy className="pt-1 opacity-80" />
-
-        {demo && finished && (
-          <div className="flex flex-col gap-2 rounded-[18px] border border-dashed border-stand-line p-4">
-            <span className="label text-stand-text">Samo za testiranje</span>
-            <button type="button" onClick={onDemoReset} disabled={busy} className="h-11 rounded-xl border border-stand-line bg-stand-2 text-sm font-semibold text-text-2 disabled:opacity-60">
-              Resetuj demo dan i igraj ponovo
-            </button>
+      {/* After the match: form, result, answers */}
+      {finished && match && outcome && (
+        <>
+          <div className="card p-4">
+            <Form history={match.history} total={match.total} />
           </div>
-        )}
-      </section>
+          <div className="card grid grid-cols-3 divide-x divide-white/10 py-3.5">
+            <Fact icon="🎯" label="Rezultat" value={outcome.label} color={outcome.fg} />
+            <Fact icon="🏆" label="Osvojeni bodovi" value={String(match.result!.points)} />
+            <Fact icon="⚡" label="Najbolji potez" value={best !== null ? TIER_STYLES[best].move : "–"} color={best !== null ? TIER_STYLES[best].fg : undefined} small />
+          </div>
+          {match.history.some((h) => h.var === "pending") && <VarNote count={match.history.filter((h) => h.var === "pending").length} />}
+          {match.corrected && <p className="m-0 px-1 text-[13px] text-text-2">Rezultat je naknadno ispravljen nakon provjere tvojih odgovora.</p>}
+          <button type="button" onClick={onShowResult} className="card h-[52px] text-base font-semibold text-accent">
+            Pogledaj svoje odgovore
+          </button>
+        </>
+      )}
+
+      {/* Season */}
+      {season && (
+        <button type="button" onClick={onShowTable} className="card flex flex-col gap-2.5 p-4 text-left">
+          <span className="flex items-center gap-2 text-[15px] font-semibold">
+            <Icon d="M3 17l6-6 4 4 8-8M15 7h6v6" color="#3FBF6E" />
+            Tvoja pozicija u sezoni
+            <span className="ml-auto text-[12px] font-semibold tracking-[1px] text-text-3">{monthName(date).toUpperCase()}</span>
+          </span>
+          <span className="flex items-center">
+            <span className="flex flex-1 items-end gap-3">
+              <span className="font-display text-[56px] leading-[0.85] font-bold">{season.rank ? `${season.rank}.` : "–"}</span>
+              <span className="pb-1 text-[15px] text-text-2">{season.rank ? `od ${season.totalClubs} klubova` : "Odigraj prvu utakmicu"}</span>
+            </span>
+            <span className="flex flex-col items-center gap-0.5 border-l border-white/10 pl-5">
+              <span className="text-[12px] text-text-3">⭐ Bodova</span>
+              <span className="font-display text-[28px] leading-none font-bold">{season.points}</span>
+              <span className="text-[11px] text-text-4">
+                {season.played} {matchesWord(season.played)}
+              </span>
+            </span>
+          </span>
+        </button>
+      )}
+
+      {/* Next match */}
+      {finished && (
+        <div className="card flex items-center gap-3 py-3 pr-3 pl-4">
+          <Icon d="M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" color="#3FBF6E" size={26} />
+          <span className="flex flex-1 flex-col text-[13px] leading-tight text-text-2">
+            Sljedeća utakmica za
+            <span className="text-[17px] font-bold">
+              <Countdown />
+            </span>
+          </span>
+          <button type="button" onClick={onShowTable} className="h-11 rounded-xl bg-accent px-4 text-[14px] font-bold text-bg">
+            Pogledaj tabelu →
+          </button>
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-2.5">
+        <InstallApp />
+        <Reminder />
+      </div>
+
+      <MadeBy className="mt-auto pt-2 opacity-80" />
+
+      {demo && finished && (
+        <div className="flex flex-col gap-2 rounded-[18px] border border-dashed border-line p-4">
+          <span className="label text-text-3">Samo za testiranje</span>
+          <button type="button" onClick={onDemoReset} disabled={busy} className="h-11 rounded-xl border border-line bg-surface text-sm font-semibold text-text-2 disabled:opacity-60">
+            Resetuj demo dan i igraj ponovo
+          </button>
+        </div>
+      )}
     </div>
+  );
+}
+
+/** Small line icon (24×24 path). */
+function Icon({ d, color = "currentColor", size = 18 }: { d: string; color?: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none">
+      <path d={d} />
+    </svg>
   );
 }
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div className="flex flex-col items-center gap-0.5">
-      <span className="font-display text-[24px] leading-none font-bold text-white">{value}</span>
+      <span className="font-display text-[26px] leading-none font-bold text-white">{value}</span>
       <span className="text-[11px] tracking-[0.5px] text-text-3">{label}</span>
     </div>
   );
 }
 
-function Chip({ value, label }: { value: string; label: string }) {
+function Fact({ icon, label, value, color, small }: { icon: string; label: string; value: string; color?: string; small?: boolean }) {
   return (
-    <span className="flex min-w-[58px] flex-col items-center rounded-xl bg-stand-2 px-2.5 py-1.5">
-      <span className="font-display text-[20px] leading-none font-bold text-white">{value}</span>
-      <span className="text-[10px] text-stand-text">{label}</span>
-    </span>
+    <div className="flex flex-col items-center gap-1 px-1.5 text-center">
+      <span className="text-[11px] leading-tight text-text-3">
+        <span aria-hidden="true">{icon}</span> {label}
+      </span>
+      <span className={`font-bold ${small ? "text-[14px]" : "font-display text-[22px] leading-none"}`} style={{ color: color ?? "#FFFFFF" }}>
+        {value}
+      </span>
+    </div>
   );
 }
 
-/** "Forma": one square per question, coloured by how rare the answer was. */
+/** "Forma": one tile per question, with the move's points. */
 function Form({ history, total }: { history: MatchView["history"]; total: number }) {
   return (
-    <div className="flex items-center gap-3">
-      <span className="text-[11px] font-semibold tracking-[1.5px] text-text-3">FORMA</span>
-      <span className="flex flex-1 gap-1.5" aria-label={`Odgovoreno ${history.length} od ${total}`}>
+    <div className="flex flex-col gap-2.5">
+      <span className="flex items-center gap-2 text-[13px] font-bold tracking-[1.5px]">
+        <Icon d="M6 20V14M12 20V8M18 20V4" color="#3FBF6E" />
+        FORMA
+      </span>
+      <span className="grid grid-cols-8 gap-1.5" aria-label={`Odgovoreno ${history.length} od ${total}`}>
         {Array.from({ length: total }, (_, i) => {
           const h = history[i];
+          const pending = h?.var === "pending";
           return (
             <span
               key={i}
-              className="h-[18px] flex-1 rounded-[5px]"
-              style={{ background: h ? answerSquare(h).square : "transparent", border: h ? "none" : "1.5px dashed #2C4634" }}
-            />
+              className="flex h-7 items-center justify-center rounded-[7px] text-[12px] font-bold text-white"
+              style={{ background: h ? answerSquare(h).square : "rgba(255,255,255,0.06)", border: h ? "none" : "1.5px dashed #2C4634" }}
+            >
+              {h ? (pending ? "VAR" : signed(TIER_DELTAS[h.tier])) : ""}
+            </span>
           );
         })}
       </span>
@@ -194,7 +232,9 @@ function Form({ history, total }: { history: MatchView["history"]; total: number
 function Team({ name, crestId, color, mine = false }: { name: string; crestId: number | null; color: number; mine?: boolean }) {
   return (
     <div className="flex w-28 flex-col items-center gap-2 text-center">
-      <Crest crestId={crestId} color={color} size={60} />
+      <span className="drop-shadow-[0_6px_14px_rgba(0,0,0,0.55)]">
+        <Crest crestId={crestId} color={color} size={72} />
+      </span>
       <span className="font-display text-lg leading-[1.05] font-bold tracking-[0.5px] break-words">{name.toUpperCase()}</span>
       <span
         className={`rounded-full px-2 py-0.5 text-[10px] font-bold tracking-[2px] ${mine ? "bg-gold text-bg" : "bg-black/35 text-[#E8F3E9]"}`}

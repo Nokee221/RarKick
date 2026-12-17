@@ -16,6 +16,7 @@ import {
 import type { AnswerDefinition } from "@/domain/matchAnswer";
 import { normalizeAnswer } from "@/domain/normalize";
 import { pickOpponent } from "@/domain/opponent";
+import { buildStats, type Stats } from "@/domain/stats";
 import { daysCovered } from "@/domain/stock";
 import { addDays, localDate } from "@/domain/time";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -433,4 +434,53 @@ export async function decide(body: Record<string, unknown>) {
   // days this list shows (closed days excepted).
   await rescoreMatches(db(), await repo().getConfig(), addDays(await today(), -(UNRECOGNIZED_DAYS - 1)));
   return listUnrecognized();
+}
+
+// ---------------------------------------------------------------------------
+// Statistics
+// ---------------------------------------------------------------------------
+
+/** Every row of a select, 1000 at a time (Supabase caps one response). */
+async function all(select: (from: number, to: number) => PromiseLike<{ data: any[] | null; error: { message: string } | null }>) {
+  const rows: any[] = [];
+  for (let from = 0; ; from += 1000) {
+    const page = must(await select(from, from + 999)) ?? [];
+    rows.push(...page);
+    if (page.length < 1000) return rows;
+  }
+}
+
+export async function stats(): Promise<Stats> {
+  const users: Array<{ id: string }> = [];
+  for (let page = 1; ; page++) {
+    const { data, error } = await db().auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) throw new Error(error.message);
+    users.push(...data.users.map((u) => ({ id: u.id })));
+    if (data.users.length < 1000) break;
+  }
+  const [clubs, matches, answers, slots, questions, push] = await Promise.all([
+    all((a, b) => db().from("clubs").select("user_id, display_name").range(a, b)),
+    all((a, b) => db().from("matches").select("id, user_id, date, status, goals_for, goals_against").eq("locale", LOCALE).range(a, b)),
+    all((a, b) => db().from("match_answers").select("match_id, position, tier, timed_out").range(a, b)),
+    all((a, b) => db().from("daily_set_questions").select("date, position, question_id").eq("locale", LOCALE).range(a, b)),
+    all((a, b) => db().from("questions").select("id, prompt, categories(name)").eq("locale", LOCALE).range(a, b)),
+    all((a, b) => db().from("push_subscriptions").select("user_id").range(a, b)),
+  ]);
+  return buildStats({
+    today: await today(),
+    users,
+    clubs: clubs.map((c) => ({ userId: c.user_id, name: c.display_name })),
+    matches: matches.map((m) => ({
+      id: m.id,
+      userId: m.user_id,
+      date: m.date,
+      finished: m.status === "finished",
+      goalsFor: m.goals_for,
+      goalsAgainst: m.goals_against,
+    })),
+    answers: answers.map((a) => ({ matchId: a.match_id, position: a.position, tier: a.tier, timedOut: a.timed_out })),
+    daySlots: slots.map((s) => ({ date: s.date, position: s.position, questionId: s.question_id })),
+    questions: questions.map((q) => ({ id: q.id, prompt: q.prompt, category: q.categories?.name ?? "—" })),
+    pushUserIds: push.map((p) => p.user_id),
+  });
 }

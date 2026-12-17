@@ -6,10 +6,12 @@ import { adminApi, adminError, type Overview as OverviewData } from "./adminApi"
 import { Days } from "./Days";
 import { Overview } from "./Overview";
 import { Questions } from "./Questions";
+import { Stats } from "./Stats";
 import { Unrecognized } from "./Unrecognized";
 
 const TABS = [
   ["overview", "Pregled"],
+  ["stats", "Statistika"],
   ["questions", "Pitanja"],
   ["days", "Raspored"],
   ["var", "VAR"],
@@ -63,6 +65,7 @@ export function Admin({ demo = false }: { demo?: boolean }) {
       </nav>
       <main className="mx-auto max-w-5xl p-4 sm:p-6">
         {tab === "overview" && (error ? <Notice>{error}</Notice> : <Overview data={summary} go={setTab} />)}
+        {tab === "stats" && <Stats />}
         {tab === "questions" && <Questions onChanged={refresh} />}
         {tab === "days" && <Days covered={summary?.daysCovered ?? null} todayReady={summary?.todayReady ?? false} />}
         {tab === "var" && <Unrecognized onChanged={refresh} />}

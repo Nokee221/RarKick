@@ -1,8 +1,9 @@
 import type { AnswerDetail, DayView, Overview, QuestionListItem, UnrecognizedItem } from "@/server/admin";
 import type { QuestionStatus } from "@/domain/admin";
+import type { Stats } from "@/domain/stats";
 import { ApiError, call } from "../api";
 
-export type { AnswerDetail, DayView, Overview, QuestionListItem, UnrecognizedItem };
+export type { AnswerDetail, DayView, Overview, QuestionListItem, Stats, UnrecognizedItem };
 
 export interface QuestionDetail {
   id: string;
@@ -38,6 +39,7 @@ const q = encodeURIComponent;
 
 export const adminApi = {
   overview: () => call<Overview>("GET", "/api/admin/overview"),
+  stats: () => call<Stats>("GET", "/api/admin/stats"),
   questions: (status: string, search: string) =>
     call<{ questions: QuestionListItem[]; categories: Category[] }>("GET", `/api/admin/questions?status=${q(status)}&q=${q(search)}`),
   question: (id: string) => call<QuestionDetail>("GET", `/api/admin/questions/${id}`),

@@ -5,6 +5,7 @@ import type { MatchView } from "@/server/game";
 import type { Club } from "@/server/repo";
 import { Crest, PitchLines, PrimaryButton, TierBadge, VarBadge, VarNote } from "../parts";
 import { OUTCOME, VAR_STYLES, answerSquare, signed } from "../theme";
+import { ReminderOffer } from "../Reminder";
 import { Countdown } from "./Today";
 
 export function shareText(match: MatchView): string {
@@ -52,6 +53,8 @@ export function Result({ club, match, onBack }: { club: Club; match: MatchView; 
       </div>
 
       {pending > 0 && <VarNote count={pending} />}
+
+      <ReminderOffer />
 
       <ol className="m-0 flex list-none flex-col rounded-[20px] border border-line bg-surface p-0">
         {(match.review ?? []).map((r, i) => (

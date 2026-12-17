@@ -10,7 +10,7 @@ import type { Tier } from "@/domain/config";
 import { dateLabel, matchesWord, monthName, untilMidnight } from "../time";
 import { serverNow, type TodayView } from "../api";
 import { InstallApp } from "../InstallApp";
-import { Reminder } from "../Reminder";
+import { Reminder, ReminderOffer } from "../Reminder";
 
 export function Countdown() {
   const [now, setNow] = useState<number | null>(null);
@@ -111,6 +111,7 @@ export function Today({ date, club, opponent, match, rules, season, form, busy, 
           <button type="button" onClick={onShowResult} className="card h-[52px] text-base font-semibold text-accent">
             Pogledaj svoje odgovore
           </button>
+          <ReminderOffer />
         </>
       )}
 
@@ -158,7 +159,7 @@ export function Today({ date, club, opponent, match, rules, season, form, busy, 
 
       <div className="flex flex-wrap gap-2.5">
         <InstallApp />
-        <Reminder />
+        <Reminder withOffer={finished} />
       </div>
 
       <MadeBy className="mt-auto pt-2 opacity-80" />

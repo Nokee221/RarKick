@@ -80,39 +80,71 @@ interface Props {
   banner?: { text: string; sub: string; color: string } | null;
 }
 
+/** Shirt numbers in FORMATION order. */
+const NUMBERS = [1, 4, 5, 8, 6, 10];
+
+/** Seen from a TV camera: the pitch is tilted away; players and goals stand up in it. */
 export function Pitch({ ball, possession, myColor, oppColor, banner }: Props) {
   const kits = kitColors(myColor, oppColor);
   const players = layoutPlayers(ball, possession, kits.me, kits.opp);
-  const line = "border-white/55";
+  const carrier = possession ? players.filter((p) => p.key.startsWith(possession)).find((p) => p.x === Math.max(3, Math.min(97, ballX(ball) + (possession === "me" ? -3.5 : 3.5))) && p.y === ballY(ball)) : null;
 
   return (
-    <div className="pitch relative h-[200px] overflow-hidden rounded-2xl shadow-[0_14px_30px_rgba(0,0,0,0.4)] lg:h-[240px]">
-      <div aria-hidden="true">
-        <div className={`absolute inset-2 rounded-[3px] border-[1.5px] ${line}`} />
-        <div className={`absolute top-2 bottom-2 left-1/2 border-l-[1.5px] ${line}`} />
-        <div className={`absolute top-1/2 left-1/2 h-[64px] w-[64px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] ${line}`} />
-        <div className={`absolute top-1/2 left-2 h-[96px] w-[44px] -translate-y-1/2 border-[1.5px] border-l-0 ${line}`} />
-        <div className={`absolute top-1/2 right-2 h-[96px] w-[44px] -translate-y-1/2 border-[1.5px] border-r-0 ${line}`} />
-        <div className={`absolute top-1/2 left-2 h-[44px] w-[16px] -translate-y-1/2 border-[1.5px] border-l-0 ${line}`} />
-        <div className={`absolute top-1/2 right-2 h-[44px] w-[16px] -translate-y-1/2 border-[1.5px] border-r-0 ${line}`} />
-        <div className="absolute top-1/2 left-0 h-9 w-1.5 -translate-y-1/2 bg-white/85" />
-        <div className="absolute top-1/2 right-0 h-9 w-1.5 -translate-y-1/2 bg-white/85" />
+    <div className="stand relative h-[214px] overflow-hidden rounded-2xl shadow-[0_14px_30px_rgba(0,0,0,0.45)] lg:h-[250px]">
+      {/* Stands, floodlights and the advertising boards behind the far touchline */}
+      <div aria-hidden="true" className="crowd absolute inset-x-0 top-0 h-[46px]" />
+      <div aria-hidden="true" className="boards absolute inset-x-0 top-[40px] flex h-[13px] items-center justify-around text-[8px] font-bold tracking-[2px]">
+        <span>DNEVNI DERBI</span>
+        <span className="text-gold">⚽ JEDNA UTAKMICA DNEVNO</span>
+        <span>DNEVNI DERBI</span>
       </div>
 
-      {players.map((p, i) => (
-        <div
-          key={p.key}
-          aria-hidden="true"
-          className="player absolute -mt-[9px] -ml-[9px] h-[18px] w-[18px] rounded-full border-2 border-white/90 shadow-[0_3px_6px_rgba(0,0,0,0.45)] lg:-mt-[10px] lg:-ml-[10px] lg:h-5 lg:w-5"
-          style={{ left: `${p.x}%`, top: `${p.y}%`, background: p.color, animationDelay: `${(i % 6) * -0.37}s` }}
-        />
-      ))}
+      {/* The pitch plane */}
+      <div className="absolute inset-x-0 top-[53px] bottom-0 [perspective:520px] [perspective-origin:50%_-30%]">
+        <div className="turf absolute inset-x-[3%] top-[2px] bottom-0 origin-bottom [transform-style:preserve-3d] [transform:rotateX(40deg)]">
+          <svg aria-hidden="true" className="absolute inset-0 h-full w-full" viewBox="0 0 1000 400" preserveAspectRatio="none" fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="3">
+            <rect x="30" y="20" width="940" height="360" />
+            <line x1="500" y1="20" x2="500" y2="380" />
+            <ellipse cx="500" cy="200" rx="62" ry="62" />
+            <circle cx="500" cy="200" r="4" fill="rgba(255,255,255,0.85)" />
+            <rect x="30" y="100" width="130" height="200" />
+            <rect x="840" y="100" width="130" height="200" />
+            <rect x="30" y="155" width="45" height="90" />
+            <rect x="925" y="155" width="45" height="90" />
+            <circle cx="120" cy="200" r="4" fill="rgba(255,255,255,0.85)" />
+            <circle cx="880" cy="200" r="4" fill="rgba(255,255,255,0.85)" />
+            <path d="M160 155 A 60 60 0 0 1 160 245" />
+            <path d="M840 155 A 60 60 0 0 0 840 245" />
+          </svg>
 
-      <div
-        aria-hidden="true"
-        className="ball absolute -mt-[6px] -ml-[6px] h-3 w-3 rounded-full bg-white shadow-[0_0_0_3px_rgba(255,255,255,0.2),0_0_12px_rgba(255,255,255,0.6)]"
-        style={{ left: `${ballX(ball)}%`, top: `${ballY(ball)}%` }}
-      />
+          <Goal side="left" />
+          <Goal side="right" />
+
+          {players.map((p, i) => (
+            <div key={p.key} aria-hidden="true" className="player absolute [transform-style:preserve-3d]" style={{ left: `${p.x}%`, top: `${p.y}%`, animationDelay: `${(i % 6) * -0.37}s` }}>
+              <span className="absolute -left-[12px] -top-[5px] h-[10px] w-[24px] rounded-full bg-[radial-gradient(closest-side,rgba(0,0,0,0.5),transparent)]" />
+              {p === carrier && <span className="absolute shadow-[0_0_10px_rgba(231,200,115,0.8)] -left-[15px] -top-[7px] h-[14px] w-[30px] rounded-full border-2 border-gold/90" />}
+              <span className="absolute bottom-0 left-0 block origin-bottom [transform:translateX(-50%)_rotateX(-40deg)]">
+                <Shirt color={i % 6 === 0 ? keeperKit(p.key) : p.color} number={NUMBERS[i % 6]} />
+              </span>
+            </div>
+          ))}
+
+          <div aria-hidden="true" className="ball absolute [transform-style:preserve-3d]" style={{ left: `${ballX(ball)}%`, top: `${ballY(ball)}%` }}>
+            <span className="absolute -left-[7px] -top-[4px] h-[8px] w-[14px] rounded-full bg-[radial-gradient(closest-side,rgba(0,0,0,0.55),transparent)]" />
+            <span className="absolute bottom-[2px] left-0 block origin-bottom [transform:translateX(-50%)_rotateX(-40deg)]">
+              <svg width="13" height="13" viewBox="0 0 20 20" className="drop-shadow-[0_0_6px_rgba(255,255,255,0.7)]">
+                <circle cx="10" cy="10" r="9.3" fill="#fff" stroke="#1d2a22" strokeWidth="1" />
+                <path d="M10 5.6l3.4 2.5-1.3 4h-4.2l-1.3-4z" fill="#1d2a22" />
+                <path d="M10 5.6V1.2M13.4 8.1l4.2-1.4M12.1 12.1l2.6 3.6M7.9 12.1l-2.6 3.6M6.6 8.1L2.4 6.7" stroke="#1d2a22" strokeWidth="1" />
+              </svg>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Floodlight glow and a soft vignette over everything */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_45%,transparent_55%,rgba(0,0,0,0.45))]" />
 
       {banner && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-[rgba(13,26,18,0.72)]">
@@ -122,6 +154,58 @@ export function Pitch({ ball, possession, myColor, oppColor, banner }: Props) {
           <span className="text-[11px] font-semibold tracking-[2px] text-white">{banner.sub}</span>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Goalkeepers wear a kit of their own. */
+function keeperKit(key: string): string {
+  return key.startsWith("me") ? "#E7C873" : "#6FD3E8";
+}
+
+function Shirt({ color, number }: { color: string; number: number }) {
+  return (
+    <svg width="22" height="24" viewBox="0 0 22 24" className="block">
+      <path d="M7 1.5 L1.5 5 L3.5 10 L5.5 9 L5.5 22.5 H16.5 L16.5 9 L18.5 10 L20.5 5 L15 1.5 Q11 4.5 7 1.5 Z" fill={color} stroke="rgba(0,0,0,0.55)" strokeWidth="1.1" strokeLinejoin="round" />
+      <path d="M7 1.5 Q11 4.5 15 1.5" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="1.1" />
+      <text x="11" y="17.5" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#fff" stroke="rgba(0,0,0,0.55)" strokeWidth="1.6" paintOrder="stroke" fontFamily="system-ui, sans-serif">
+        {number}
+      </text>
+    </svg>
+  );
+}
+
+/**
+ * A real 3D goal standing in the tilted pitch: posts and crossbar on the goal
+ * line, net walls and roof behind it, so it takes the same camera angle as the turf.
+ */
+const GOAL_LEN = 30; // mouth, along the goal line (px)
+const GOAL_H = 22; // height of the posts (px)
+const GOAL_D = 11; // depth of the net behind the line (px)
+
+function Goal({ side }: { side: "left" | "right" }) {
+  const dir = side === "left" ? -1 : 1; // the net goes outwards
+  const lineX = side === "left" ? "3%" : "97%";
+  const wall = "absolute [backface-visibility:visible] net3d";
+  const post = "absolute bg-white shadow-[0_0_2px_rgba(0,0,0,0.5)]";
+  return (
+    <div aria-hidden="true" className="absolute top-1/2 [transform-style:preserve-3d]" style={{ left: lineX }}>
+      <div className="absolute [transform-style:preserve-3d]" style={{ top: -GOAL_LEN / 2, left: 0, height: GOAL_LEN, width: 0 }}>
+        {/* Back wall of the net */}
+        <div className={wall} style={{ left: dir * GOAL_D, top: 0, width: GOAL_H, height: GOAL_LEN, transformOrigin: "0 50%", transform: "rotateY(-90deg)" }} />
+        {/* Roof */}
+        <div className={wall} style={{ left: dir === 1 ? 0 : -GOAL_D, top: 0, width: GOAL_D, height: GOAL_LEN, transform: `translateZ(${GOAL_H}px)` }} />
+        {/* Side nets */}
+        {[0, GOAL_LEN].map((y) => (
+          <div key={y} className={wall} style={{ left: dir === 1 ? 0 : -GOAL_D, top: y - GOAL_H, width: GOAL_D, height: GOAL_H, transformOrigin: "50% 100%", transform: "rotateX(-90deg)" }} />
+        ))}
+        {/* Posts */}
+        {[0, GOAL_LEN].map((y) => (
+          <div key={`p${y}`} className={post} style={{ left: -1.5, top: y - GOAL_H, width: 3, height: GOAL_H, transformOrigin: "50% 100%", transform: "rotateX(-90deg)" }} />
+        ))}
+        {/* Crossbar */}
+        <div className={post} style={{ left: -1.5, top: 0, width: 3, height: GOAL_LEN, transform: `translateZ(${GOAL_H}px)` }} />
+      </div>
     </div>
   );
 }

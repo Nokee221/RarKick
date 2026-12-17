@@ -40,6 +40,41 @@ button:not(:disabled) {
   background: repeating-linear-gradient(90deg, #1e7a44 0 34px, #1a6d3c 34px 68px);
 }
 
+/* Match pitch seen from a TV camera (src/ui/Pitch.tsx). */
+.stand {
+  background:
+    linear-gradient(180deg, #0b1410 0, #0b1410 53px, transparent 53px),
+    linear-gradient(180deg, #154a2b 0%, #1b5e36 100%);
+}
+.crowd {
+  background:
+    radial-gradient(ellipse 30% 90% at 8% 0%, rgba(255, 255, 230, 0.45), transparent 70%),
+    radial-gradient(ellipse 30% 90% at 92% 0%, rgba(255, 255, 230, 0.45), transparent 70%),
+    radial-gradient(circle at 3px 3px, rgba(220, 230, 255, 0.28) 1.2px, transparent 1.6px) 0 0 / 7px 6px,
+    radial-gradient(circle at 3px 3px, rgba(231, 200, 115, 0.22) 1.2px, transparent 1.6px) 3px 3px / 9px 7px,
+    linear-gradient(180deg, #070d0a, #15241b);
+}
+.boards {
+  background: linear-gradient(180deg, #0d2b1a, #0a2014);
+  border-block: 1px solid rgba(63, 191, 110, 0.55);
+  color: #8fe0ab;
+  box-shadow: 0 0 12px rgba(63, 191, 110, 0.35);
+}
+.net3d {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.5) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.5) 0 1px, transparent 1px 3px),
+    rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+}
+.turf {
+  background:
+    radial-gradient(ellipse 60% 80% at 50% 40%, rgba(255, 255, 255, 0.1), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, #2a8d50 0 9.09%, #237c45 9.09% 18.18%);
+}
+
+
 .ball {
   transition:
     left 0.8s cubic-bezier(0.2, 0.8, 0.2, 1),

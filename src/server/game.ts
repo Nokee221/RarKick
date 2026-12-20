@@ -410,9 +410,9 @@ export async function recentForm(repo: GameRepo, userId: string, today: string, 
 /** The player's place in this month's table, for the card on "Danas". */
 async function seasonSummary(repo: GameRepo, userId: string, date: string) {
   const { from, to } = monthRange(date);
-  const rows = await repo.leaderboard(from, to);
-  const me = rows.find((r) => r.userId === userId);
-  return { month: date.slice(0, 7), rank: me?.rank ?? null, points: me?.points ?? 0, played: me?.played ?? 0, totalClubs: rows.length };
+  // One top row keeps the total available even when the player is not in the table yet.
+  const { me, total } = await repo.leaderboardPage(from, to, userId, 1, 0);
+  return { month: date.slice(0, 7), rank: me?.rank ?? null, points: me?.points ?? 0, played: me?.played ?? 0, totalClubs: total };
 }
 
 /**

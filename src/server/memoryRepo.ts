@@ -8,7 +8,7 @@ import { DEFAULT_CONFIG, type GameConfig } from "@/domain/config";
 import type { QuestionCandidate } from "@/domain/dailySet";
 import { normalizeAnswer } from "@/domain/normalize";
 import type { AnswerTier } from "@/domain/tiers";
-import type { AnswerRow, VarInfo, Club, DayInfo, DayQuestion, GameRepo, LeaderboardRow, MatchRow, SnapshotRow, TierInputRow } from "./repo";
+import { pageOf, type AnswerRow, type VarInfo, type Club, type DayInfo, type DayQuestion, type GameRepo, type LeaderboardRow, type MatchRow, type SnapshotRow, type TierInputRow } from "./repo";
 
 export interface SeedQuestion {
   id: string;
@@ -80,6 +80,10 @@ export class MemoryRepo implements GameRepo {
     rows.sort((a, b) => cmp(a, b) || a.clubName.localeCompare(b.clubName));
     rows.forEach((r, i) => (r.rank = i > 0 && cmp(rows[i - 1], r) === 0 ? rows[i - 1].rank : i + 1));
     return rows;
+  }
+
+  async leaderboardPage(from: string | null, to: string | null, userId: string | null, top: number, around: number) {
+    return pageOf(await this.leaderboard(from, to), userId, top, around);
   }
 
   async getDay(date: string, locale: string) {

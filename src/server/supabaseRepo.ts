@@ -3,7 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { DEFAULT_CONFIG, type GameConfig, type Tier } from "@/domain/config";
 import type { AnswerTier } from "@/domain/tiers";
-import type { AnswerRow, Club, DayInfo, GameRepo, LeaderboardRow, MatchRow, TierInputRow } from "./repo";
+import type { AnswerRow, Club, DayInfo, GameRepo, LeaderboardPage, LeaderboardRow, MatchRow, TierInputRow } from "./repo";
 
 function check<T>(result: { data: T; error: { message: string } | null }): T {
   if (result.error) throw new Error(result.error.message);
@@ -192,23 +192,21 @@ export class SupabaseRepo implements GameRepo {
 
   async leaderboard(from: string | null, to: string | null): Promise<LeaderboardRow[]> {
     const rows = check(await this.db.rpc("leaderboard", { p_from: from, p_to: to })) as Array<Record<string, unknown>>;
-    return (rows ?? []).map((r) => ({
-      rank: Number(r.rank),
-      userId: String(r.user_id),
-      clubName: String(r.club_name),
-      displayName: String(r.display_name),
-      crestId: r.crest_id === null ? null : Number(r.crest_id),
-      crestColor: Number(r.crest_color),
-      played: Number(r.played),
-      won: Number(r.won),
-      drawn: Number(r.drawn),
-      lost: Number(r.lost),
-      goalsFor: Number(r.goals_for),
-      goalsAgainst: Number(r.goals_against),
-      goalDiff: Number(r.goal_diff),
-      points: Number(r.points),
-      avgAnswerMs: Number(r.avg_answer_ms),
-    }));
+    return (rows ?? []).map(toLeaderboardRow);
+  }
+
+  async leaderboardPage(from: string | null, to: string | null, userId: string | null, top: number, around: number): Promise<LeaderboardPage> {
+    const rows = (check(
+      await this.db.rpc("leaderboard_page", { p_from: from, p_to: to, p_user: userId, p_top: top, p_around: around }),
+    ) ?? []) as Array<Record<string, unknown>>;
+    const mine = rows.find((r) => userId !== null && r.user_id === userId);
+    const myPos = mine ? Number(mine.pos) : 0;
+    return {
+      top: rows.filter((r) => Number(r.pos) <= top).map(toLeaderboardRow),
+      me: mine ? toLeaderboardRow(mine) : null,
+      around: myPos > top ? rows.filter((r) => Number(r.pos) > top).map(toLeaderboardRow) : [],
+      total: rows.length ? Number(rows[0].total) : 0,
+    };
   }
 
   async getClub(userId: string): Promise<Club | null> {
@@ -345,4 +343,24 @@ export class SupabaseRepo implements GameRepo {
       }),
     ) as boolean;
   }
+}
+
+function toLeaderboardRow(r: Record<string, unknown>): LeaderboardRow {
+  return {
+    rank: Number(r.rank),
+    userId: String(r.user_id),
+    clubName: String(r.club_name),
+    displayName: String(r.display_name),
+    crestId: r.crest_id === null ? null : Number(r.crest_id),
+    crestColor: Number(r.crest_color),
+    played: Number(r.played),
+    won: Number(r.won),
+    drawn: Number(r.drawn),
+    lost: Number(r.lost),
+    goalsFor: Number(r.goals_for),
+    goalsAgainst: Number(r.goals_against),
+    goalDiff: Number(r.goal_diff),
+    points: Number(r.points),
+    avgAnswerMs: Number(r.avg_answer_ms),
+  };
 }

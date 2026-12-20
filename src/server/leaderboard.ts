@@ -25,13 +25,8 @@ export interface LeaderboardView {
 export async function getLeaderboard(repo: GameRepo, userId: string | null, period: Period, now: number): Promise<LeaderboardView> {
   const config = await repo.getConfig();
   const range = period === "month" ? monthRange(localDate(new Date(now), config.timezone)) : null;
-  const rows = await repo.leaderboard(range?.from ?? null, range?.to ?? null);
-
-  const index = userId ? rows.findIndex((r) => r.userId === userId) : -1;
-  const me = index >= 0 ? rows[index] : null;
-  const around = index >= TOP ? rows.slice(Math.max(TOP, index - AROUND), index + AROUND + 1) : [];
-
-  return { period, from: range?.from ?? null, to: range?.to ?? null, top: rows.slice(0, TOP), me, around, totalClubs: rows.length };
+  const page = await repo.leaderboardPage(range?.from ?? null, range?.to ?? null, userId, TOP, AROUND);
+  return { period, from: range?.from ?? null, to: range?.to ?? null, top: page.top, me: page.me, around: page.around, totalClubs: page.total };
 }
 
 export function parsePeriod(value: string | null): Period {

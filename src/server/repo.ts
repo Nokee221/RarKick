@@ -116,12 +116,26 @@ export interface LeaderboardRow {
   avgAnswerMs: number;
 }
 
+/** The part of the table the screens show (see public.leaderboard_page). */
+export interface LeaderboardPage {
+  /** The first `top` rows. */
+  top: LeaderboardRow[];
+  /** The player's own row, null if they have no finished match in the period. */
+  me: LeaderboardRow | null;
+  /** The player with neighbours, only when they are outside the top. */
+  around: LeaderboardRow[];
+  /** Number of clubs in the whole table. */
+  total: number;
+}
+
 export type MatchUpdate = Pick<MatchRow, "status" | "currentPosition" | "ballPos" | "goalsFor" | "goalsAgainst">;
 
 export interface GameRepo {
   getConfig(): Promise<GameConfig>;
   /** Finished matches between the dates (inclusive, null = no limit), ranked. */
   leaderboard(from: string | null, to: string | null): Promise<LeaderboardRow[]>;
+  /** Only the top rows, the player's row and their neighbours, so the payload stays small. */
+  leaderboardPage(from: string | null, to: string | null, userId: string | null, top: number, around: number): Promise<LeaderboardPage>;
 
   getDay(date: string, locale: string): Promise<DayInfo | null>;
   listCandidates(locale: string): Promise<QuestionCandidate[]>;
@@ -160,4 +174,15 @@ export interface GameRepo {
   startQuestion(matchId: string, position: number, at: number): Promise<boolean>;
   /** Atomic; false if the match moved on in the meantime (double submit). */
   applyAnswers(matchId: string, fromPosition: number, answers: AnswerRow[], match: MatchUpdate): Promise<boolean>;
+}
+
+/** Cuts a ranked table the way public.leaderboard_page does. */
+export function pageOf(rows: LeaderboardRow[], userId: string | null, top: number, around: number): LeaderboardPage {
+  const index = userId ? rows.findIndex((r) => r.userId === userId) : -1;
+  return {
+    top: rows.slice(0, top),
+    me: index >= 0 ? rows[index] : null,
+    around: index >= top ? rows.slice(Math.max(top, index - around), index + around + 1) : [],
+    total: rows.length,
+  };
 }

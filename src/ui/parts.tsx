@@ -142,7 +142,7 @@ export function Splash() {
   return (
     <div className="flex flex-1 flex-col items-center justify-between px-6 pt-[18vh] pb-10">
       <div className="flex flex-col items-center gap-5">
-        <Image src="/icons/icon-192.png" alt="" width={96} height={96} priority className="splash-icon rounded-[24px] shadow-[0_14px_30px_rgba(0,0,0,0.45)]" />
+        <Image src="/icons/logo-192.png" alt="" width={96} height={96} priority className="splash-icon rounded-[24px] shadow-[0_14px_30px_rgba(0,0,0,0.45)]" />
         <span className="font-display text-[44px] leading-[0.9] font-bold tracking-[2px] text-center">
           DNEVNI
           <br />

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { ErrorText, MadeBy } from "../parts";
 
 export function Login({ demo, busy, error, onDemo }: { demo: boolean; busy: boolean; error: string; onDemo: () => void }) {
@@ -12,17 +13,25 @@ export function Login({ demo, busy, error, onDemo }: { demo: boolean; busy: bool
         <div className="absolute right-5 top-[95px] h-[110px] w-[54px]" style={{ border: line, borderRight: "none" }} />
         <div className="absolute left-[72%] top-1/2 -ml-[11px] -mt-[11px] h-[22px] w-[22px] rounded-full bg-white shadow-[0_0_0_6px_rgba(255,255,255,0.16),0_0_24px_rgba(255,255,255,0.35)]" />
         <div className="absolute inset-x-0 bottom-0 h-[90px] bg-gradient-to-b from-transparent to-bg" />
+        <Image
+          src="/icons/logo-192.png"
+          alt=""
+          width={88}
+          height={88}
+          priority
+          className="absolute left-7 bottom-3 rounded-[22px] shadow-[0_14px_30px_rgba(0,0,0,0.45)]"
+        />
       </div>
       <div className="flex flex-1 flex-col gap-6 px-7 pt-2">
         <div className="flex flex-col gap-3">
-          <span className="text-xs font-semibold tracking-[3px] text-gold">JEDNA UTAKMICA DNEVNO</span>
           <h1 className="m-0 font-display text-[52px] leading-[0.95] font-bold tracking-[1px]">
             DNEVNI
             <br />
             DERBI
           </h1>
+          <span className="font-display text-[26px] leading-none font-bold tracking-[0.5px] text-gold">KVIZ OPĆEG ZNANJA</span>
           <p className="m-0 text-base leading-[1.55] text-text-2">
-            Osam pitanja. Što je tvoj odgovor rjeđi među igračima, to lopta ide dalje.
+            Svaki dan osam novih pitanja. Što rjeđi odgovor, to lopta ide dalje.
           </p>
         </div>
         <div className="flex-1" />

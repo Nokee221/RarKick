@@ -1,0 +1,70 @@
+# Baza: šta je pokrenuto i kada
+
+Evidencija svih promjena nad produkcijskom bazom. Projekat je **kdwxhnlexkpukkzilfgs**.
+Projekat ŠANKO je druga baza i ne dira se.
+
+**Pravila**
+
+1. Svaka promjena strukture ili funkcije je novi fajl u `supabase/migrations/`. Pokrenuti fajl se više ne mijenja.
+2. Skripte se pokreću ručno u Supabase SQL Editoru, pa baza ne vodi ovaj spisak. Čim skripta prođe, ovdje se upiše datum.
+3. Prije izmjene ili brisanja podataka pravi se kopija u `D:\fq-assets\backups`, a izmjena se upiše u „Ručne izmjene podataka".
+4. Ključevi, lozinke i email adrese se ovdje ne pišu.
+
+Datumi su po našem vremenu. Upisi do 22.12.2026. su složeni naknadno, iz istorije rada i stanja baze.
+
+## Migracije (`supabase/migrations/`)
+
+| Fajl | Šta radi | Pokrenuto |
+|---|---|---|
+| `20261211000100_init_schema` | sve osnovne tabele i zaštita (RLS) | 11.12.2026. |
+| `20261211000200_seed_config` | postavke igre i kategorije | 11.12.2026. |
+| `20261211000300_grant_service_role` | pristup tabelama ima samo server | 11.12.2026. |
+| `20261211000400_game_functions` | upis odgovora i priprema dana | 11.12.2026. (navečer ili oko ponoći) |
+| `20261212000500_answer_speed` | brzina odgovora i redoslijed na tabeli | 12.12.2026. |
+| `20261212000600_answer_20s` | tajmer 20 s | 12.12.2026. |
+| `20261212000700_admin_verdicts` | admin ekrani i VAR presude | 12.12.2026. |
+| `20261214000800_rescore` | ponovni obračun utakmica poslije presude | 14.12.2026. |
+| `20261214000900_aggregate_day` | zatvaranje dana i statistika odgovora | 14.12.2026. |
+| `20261214001000_crests_v1` | 53 grba | 14.12.2026. |
+| `20261216000100_answer_25s` | tajmer nazad na 25 s | 16.12.2026. (upisano preko API-ja, ne u SQL Editoru) |
+| `20261216001100_push_subscriptions` | pretplate za podsjetnik | 15.12.2026. (fajl je kasnije dobio datum 16.12.) |
+| `20261220000100_leaderboard_page` | tabela šalje samo vrh i igrača s komšijama | 20.12.2026. |
+| `20261222000100_competition` | tabela može izostaviti igrače (admin, diskvalifikacija) | 22.12.2026. |
+
+## Ostale skripte (`supabase/`)
+
+| Fajl | Šta radi | Stanje |
+|---|---|---|
+| `schedule.sql` | tri posla u pozadini: `dnevni-posao`, `nocna-pitanja`, `podsjetnik` | 15.12.2026. |
+| `takmicenje.sql` | uključuje tab „Takmičenje" (2.1.–1.2.2027.) | **nije pokrenuta**, planirano oko 1.1.2027. |
+
+Pokrenuta verzija `schedule.sql` s pravom adresom i ključem je van projekta, u `D:\fq-assets\deploy`. Sadrži tajni ključ, pa se ne dijeli i ne commita.
+
+Šta je stvarno zakazano u bazi:
+
+```sql
+select jobname, schedule, command, active from cron.job order by jobname;
+```
+
+## Ručne izmjene podataka
+
+| Datum | Šta | Kopija za povrat |
+|---|---|---|
+| 14.12.2026. | duplikat pitanja o žičanim instrumentima arhiviran | – |
+| 15.12.2026. | provjera pitanja: ispravljeni nivoi za 189 odgovora, dodano 118 odgovora i 10 zapisa, 3 pitanja arhivirana | `backup.json` (uz `applied*.json`) |
+| 15.12.2026. | sva pitanja označena kao neiskorištena | `last-used-2026-12-15.json` |
+| 15.12.2026. | protivnik u pripremljenim danima: FK Iskra → FK Bedem | – |
+| 15.12.2026. | dodijeljena admin uloga jednom nalogu | – |
+| 15.12.2026. | duplikat pitanja o siru arhiviran | – |
+| 15.12.2026. | prije puštanja: obrisan demo igrač, njegove 2 utakmice, probna statistika, setovi za 12. i 14.12. i sinonim „jasika crvena" | `before-cleanup-2026-12-15.json` |
+| 15.12.2026. | iz teksta 23 pitanja uklonjeni primjeri („npr.") | `questions-before-npr-cleanup-2026-12-15.json` |
+
+Pitanja iz noćnog posla, VAR presude i izmjene u admin panelu nastaju redovno i ne upisuju se ovdje.
+
+## Čeka na red
+
+| Kada | Šta |
+|---|---|
+| prije 1.1.2027. | adresa za poslove u pozadini na `https://dnevniderbi.com`, prije nego stara adresa počne preusmjeravati (naredba je na dnu `schedule.sql`) |
+| noć 31.12.2026. | kopija baze, brisanje testnih rezultata, vraćanje iskorištenih pitanja (uz potvrdu) |
+| oko 1.1.2027. | `takmicenje.sql` |

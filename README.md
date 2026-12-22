@@ -65,6 +65,6 @@ src/
   server/   servisi utakmice i pristup bazi
   lib/      Supabase klijenti (samo server) i pomoćne funkcije
   ui/       ekrani igre (React, klijent)
-supabase/migrations/  šema baze (pokreće se u SQL Editoru, redom)
+supabase/migrations/  šema baze (pokreće se u SQL Editoru, redom; šta je pokrenuto: docs/BAZA.md)
 docs/       dizajn i arhitektura
 ```

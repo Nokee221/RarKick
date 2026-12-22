@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { LeaderboardView, Period } from "@/server/leaderboard";
 import type { LeaderboardRow } from "@/server/repo";
 import { competitionPhase } from "@/domain/competition";
@@ -14,6 +14,7 @@ export function Table({ today, competition = null }: { today: string; competitio
   const [period, setPeriod] = useState<Period>(phase === "running" || phase === "over" ? "competition" : "month");
   const [data, setData] = useState<Record<Period, LeaderboardView | undefined>>({ month: undefined, all: undefined, competition: undefined });
   const [error, setError] = useState("");
+  const list = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let live = true;
@@ -28,6 +29,10 @@ export function Table({ today, competition = null }: { today: string; competitio
 
   const view = data[period];
   const me = view?.me ?? null;
+  const showMyRow = () => {
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    list.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+  };
   const tabs: Array<[Period, string, string]> = [
     ...(competition
       ? [["competition", competition.name.toUpperCase(), "M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8"] as [Period, string, string]]
@@ -69,14 +74,20 @@ export function Table({ today, competition = null }: { today: string; competitio
         </p>
       )}
 
-      <div className="flex flex-none items-center gap-3 rounded-[20px] border border-accent/45 bg-[linear-gradient(135deg,#1f5a33,#123322)] px-4 py-3.5 shadow-[0_10px_30px_rgba(63,191,110,0.18)]">
-        <div className="flex flex-col">
+      <button
+        type="button"
+        onClick={showMyRow}
+        disabled={!me}
+        aria-label={me ? `${me.rank}. mjesto, ${me.clubName}. Prikaži moj red u tabeli` : undefined}
+        className="flex flex-none items-center gap-3 rounded-[20px] border border-accent/45 bg-[linear-gradient(135deg,#1f5a33,#123322)] px-4 py-3.5 text-left shadow-[0_10px_30px_rgba(63,191,110,0.18)]"
+      >
+        <span className="flex flex-col">
           <span className="text-[10px] font-bold tracking-[1.5px] text-[#CFE9D6]">POZICIJA</span>
           <span className="font-display text-[44px] leading-none font-bold text-gold">{me ? `${me.rank}.` : "–"}</span>
-        </div>
-        <div className="flex min-w-0 flex-1 items-center gap-2.5 border-x border-white/15 px-3">
+        </span>
+        <span className="flex min-w-0 flex-1 items-center gap-2.5 border-x border-white/15 px-3">
           <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-accent text-[14px] font-bold text-bg">TI</span>
-          <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="flex min-w-0 flex-col gap-0.5">
             <span className="truncate font-display text-[19px] font-bold tracking-[0.5px]">{me ? me.clubName.toUpperCase() : "TVOJ KLUB"}</span>
             <span className="truncate text-[12px] text-[#CFE9D6]">
               {me
@@ -89,24 +100,24 @@ export function Table({ today, competition = null }: { today: string; competitio
                   ? "Odigraj današnju utakmicu."
                   : "Još nemaš utakmicu."}
             </span>
-          </div>
-        </div>
-        <div className="flex flex-col items-center">
+          </span>
+        </span>
+        <span className="flex flex-col items-center">
           <span className="text-[10px] font-bold tracking-[1.5px] text-[#CFE9D6]">BOD.</span>
           <span className="font-display text-[38px] leading-none font-bold">{me?.points ?? 0}</span>
-        </div>
-      </div>
+        </span>
+      </button>
 
       <ErrorText>{error}</ErrorText>
 
-      <div className="card flex flex-col overflow-hidden text-[13px]" role="table" aria-label="Tabela">
+      <div ref={list} className="card @container flex flex-col overflow-hidden text-[13px]" role="table" aria-label="Tabela">
         <div className="flex items-center gap-1.5 px-3 py-2.5 text-[11px] font-semibold tracking-[1px] text-text-3" role="row">
           <span className="w-8" role="columnheader">#</span>
           <span className="flex-1" role="columnheader">KLUB</span>
           <Num head label="Odigrano">O</Num>
-          <Num head label="Pobjede">P</Num>
-          <Num head label="Neriješeno">N</Num>
-          <Num head label="Porazi">I</Num>
+          <Num head extra label="Pobjede">P</Num>
+          <Num head extra label="Neriješeno">N</Num>
+          <Num head extra label="Porazi">I</Num>
           <Num head label="Gol-razlika" wide>GR</Num>
           <span className="w-[30px] text-right" role="columnheader" aria-label="Bodovi">B</span>
         </div>
@@ -133,10 +144,11 @@ export function Table({ today, competition = null }: { today: string; competitio
   );
 }
 
-function Num({ children, head, label, wide }: { children: React.ReactNode; head?: boolean; label?: string; wide?: boolean }) {
+/** `extra` columns give way to the club name when the table is narrow (phones). */
+function Num({ children, head, label, wide, extra }: { children: React.ReactNode; head?: boolean; label?: string; wide?: boolean; extra?: boolean }) {
   return (
     <span
-      className={`${wide ? "w-8" : "w-[22px]"} text-center ${head ? "" : "text-[#C7D3CB]"}`}
+      className={`${wide ? "w-8" : "w-[22px]"} ${extra ? "hidden @min-[400px]:block" : ""} flex-none text-center ${head ? "" : "text-[#C7D3CB]"}`}
       role={head ? "columnheader" : "cell"}
       aria-label={label}
     >
@@ -169,9 +181,9 @@ function Row({ row, mine }: { row: LeaderboardRow; mine: boolean }) {
         </div>
       </div>
       <Num>{row.played}</Num>
-      <Num>{row.won}</Num>
-      <Num>{row.drawn}</Num>
-      <Num>{row.lost}</Num>
+      <Num extra>{row.won}</Num>
+      <Num extra>{row.drawn}</Num>
+      <Num extra>{row.lost}</Num>
       <Num wide>{row.goalDiff > 0 ? `+${row.goalDiff}` : row.goalDiff}</Num>
       <span className="w-[30px] text-right font-display text-[18px] font-bold" role="cell">
         {row.points}

@@ -25,6 +25,11 @@ export function dateLabel(date: string): string {
   return `${day}, ${d}. ${MONTHS_GEN[m - 1]}`.toUpperCase();
 }
 
+/** "2027-01-02" → "2.1." */
+export function shortDate(date: string): string {
+  return `${Number(date.slice(8))}.${Number(date.slice(5, 7))}.`;
+}
+
 /** Time left until midnight in Sarajevo, as "HH:MM:SS". */
 export function untilMidnight(now: number): string {
   const parts = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })

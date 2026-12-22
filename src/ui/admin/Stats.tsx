@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ACTIVE_DAYS, MIN_ANSWERS } from "@/domain/stats";
+import { Competition } from "./Competition";
 import { Help, Notice, secondary } from "./Admin";
 import { adminApi, adminError, type Stats as StatsData } from "./adminApi";
 
@@ -30,7 +31,12 @@ export function Stats() {
 
   if (error) return <Notice>{error}</Notice>;
   if (!data) return <p className="m-0 text-sm text-text-3">Učitavam…</p>;
-  return <StatsView data={data} onRefresh={load} />;
+  return (
+    <div className="flex flex-col gap-6">
+      <Competition />
+      <StatsView data={data} onRefresh={load} />
+    </div>
+  );
 }
 
 export function StatsView({ data, onRefresh }: { data: StatsData; onRefresh?: () => void }) {

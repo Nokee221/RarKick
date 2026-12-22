@@ -4,6 +4,7 @@
  * without a database or a clock.
  */
 
+import { competitionPhase, type Competition } from "@/domain/competition";
 import { CLUB_NAME, DISPLAY_NAME, cleanName, validateName, type ClubFieldError } from "@/domain/club";
 import type { GameConfig, Tier } from "@/domain/config";
 import { NotEnoughQuestionsError, pickDailyQuestions } from "@/domain/dailySet";
@@ -382,7 +383,14 @@ export async function getToday(repo: GameRepo, userId: string | null, now: numbe
     match,
     crestIds: await repo.listActiveCrestIds(),
     rules: { questions: config.questionsPerMatch, answerSeconds: config.answerSeconds },
-    season: userId ? await seasonSummary(repo, userId, date) : null,
+    season: userId ? await seasonSummary(repo, userId, date, config.competition) : null,
+    // The list of excluded players stays on the server.
+    competition: config.competition && {
+      name: config.competition.name,
+      from: config.competition.from,
+      to: config.competition.to,
+      excluded: userId !== null && config.competition.excluded.includes(userId),
+    },
     form: userId ? await recentForm(repo, userId, date, match?.status === "finished") : [],
   };
 }
@@ -407,12 +415,23 @@ export async function recentForm(repo: GameRepo, userId: string, today: string, 
   return days;
 }
 
-/** The player's place in this month's table, for the card on "Danas". */
-async function seasonSummary(repo: GameRepo, userId: string, date: string) {
-  const { from, to } = monthRange(date);
+/**
+ * The player's place for the card on "Danas": in the competition while it runs,
+ * otherwise in this month's table. Players left out of the competition keep the month.
+ */
+async function seasonSummary(repo: GameRepo, userId: string, date: string, competition: Competition | null) {
+  const current = competition && competitionPhase(competition, date) === "running" && !competition.excluded.includes(userId) ? competition : null;
+  const { from, to } = current ?? monthRange(date);
   // One top row keeps the total available even when the player is not in the table yet.
-  const { me, total } = await repo.leaderboardPage(from, to, userId, 1, 0);
-  return { month: date.slice(0, 7), rank: me?.rank ?? null, points: me?.points ?? 0, played: me?.played ?? 0, totalClubs: total };
+  const { me, total } = await repo.leaderboardPage(from, to, userId, 1, 0, current?.excluded);
+  return {
+    month: date.slice(0, 7),
+    competition: current?.name ?? null,
+    rank: me?.rank ?? null,
+    points: me?.points ?? 0,
+    played: me?.played ?? 0,
+    totalClubs: total,
+  };
 }
 
 /**

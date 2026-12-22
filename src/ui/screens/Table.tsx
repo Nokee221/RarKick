@@ -3,13 +3,16 @@
 import { useEffect, useState } from "react";
 import type { LeaderboardView, Period } from "@/server/leaderboard";
 import type { LeaderboardRow } from "@/server/repo";
-import { api, errorMessage } from "../api";
+import { competitionPhase } from "@/domain/competition";
+import { api, errorMessage, type TodayView } from "../api";
 import { Crest, ErrorText } from "../parts";
-import { matchesWord, monthName } from "../time";
+import { matchesWord, monthName, shortDate } from "../time";
 
-export function Table({ today }: { today: string }) {
-  const [period, setPeriod] = useState<Period>("month");
-  const [data, setData] = useState<Record<Period, LeaderboardView | undefined>>({ month: undefined, all: undefined });
+export function Table({ today, competition = null }: { today: string; competition?: TodayView["competition"] }) {
+  const phase = competition ? competitionPhase(competition, today) : null;
+  // Before the start its table is empty, so the month opens first.
+  const [period, setPeriod] = useState<Period>(phase === "running" || phase === "over" ? "competition" : "month");
+  const [data, setData] = useState<Record<Period, LeaderboardView | undefined>>({ month: undefined, all: undefined, competition: undefined });
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -26,13 +29,16 @@ export function Table({ today }: { today: string }) {
   const view = data[period];
   const me = view?.me ?? null;
   const tabs: Array<[Period, string, string]> = [
+    ...(competition
+      ? [["competition", competition.name.toUpperCase(), "M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8"] as [Period, string, string]]
+      : []),
     ["month", monthName(today).toUpperCase(), "M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"],
     ["all", "UKUPNO", "M6 20V14M12 20V8M18 20V4"],
   ];
 
   return (
     <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 pt-1 pb-4 [&>*]:shrink-0">
-      <div className="card grid grid-cols-2 gap-1 rounded-[16px] p-1" role="tablist">
+      <div className={`card grid gap-1 rounded-[16px] p-1 ${competition ? "grid-cols-[1.35fr_1fr_1fr]" : "grid-cols-2"}`} role="tablist">
         {tabs.map(([p, label, icon]) => (
           <button
             key={p}
@@ -40,20 +46,28 @@ export function Table({ today }: { today: string }) {
             role="tab"
             aria-selected={period === p}
             onClick={() => setPeriod(p)}
-            className="flex h-11 items-center justify-center gap-2 rounded-[12px] text-[13px] font-bold tracking-[1px]"
+            className={`flex h-11 min-w-0 items-center justify-center rounded-[12px] font-bold ${competition ? "gap-1.5 text-[12px] tracking-[0.3px]" : "gap-2 text-[13px] tracking-[1px]"}`}
             style={{
               background: period === p ? "#3FBF6E" : "transparent",
               color: period === p ? "#0D1A12" : "#A9C2B1",
               boxShadow: period === p ? "0 6px 20px rgba(63,191,110,0.35)" : "none",
             }}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none">
               <path d={icon} />
             </svg>
-            {label}
+            <span className="truncate">{label}</span>
           </button>
         ))}
       </div>
+
+      {period === "competition" && competition && (
+        <p className="m-0 px-1 text-[13px] leading-normal text-text-2">
+          {phase === "before" && <>Počinje <b className="text-gold">{shortDate(competition.from)}</b> i traje do {shortDate(competition.to)}</>}
+          {phase === "running" && <>Računaju se utakmice od {shortDate(competition.from)} do <b className="text-gold">{shortDate(competition.to)}</b></>}
+          {phase === "over" && <>Takmičenje je završeno <b className="text-gold">{shortDate(competition.to)}</b> Ovo je završna tabela.</>}
+        </p>
+      )}
 
       <div className="flex flex-none items-center gap-3 rounded-[20px] border border-accent/45 bg-[linear-gradient(135deg,#1f5a33,#123322)] px-4 py-3.5 shadow-[0_10px_30px_rgba(63,191,110,0.18)]">
         <div className="flex flex-col">
@@ -67,7 +81,11 @@ export function Table({ today }: { today: string }) {
             <span className="truncate text-[12px] text-[#CFE9D6]">
               {me
                 ? `${me.points} ${me.points === 1 ? "bod" : me.points % 10 >= 2 && me.points % 10 <= 4 && (me.points % 100 < 12 || me.points % 100 > 14) ? "boda" : "bodova"} · ${me.played} ${matchesWord(me.played)}`
-                : period === "month"
+                : period === "competition" && competition?.excluded
+                  ? "Van takmičenja"
+                : period === "competition" && phase !== "running"
+                  ? phase === "before" ? "Još nije počelo" : "Bez utakmica"
+                : period === "month" || period === "competition"
                   ? "Odigraj današnju utakmicu."
                   : "Još nemaš utakmicu."}
             </span>
@@ -94,7 +112,7 @@ export function Table({ today }: { today: string }) {
         </div>
         {!view && <div className="border-t border-white/8 px-3 py-6 text-center text-text-3">Učitavam…</div>}
         {view && view.top.length === 0 && (
-          <div className="border-t border-white/8 px-3 py-6 text-center text-text-3">Još niko nije odigrao utakmicu u ovom periodu.</div>
+          <div className="border-t border-white/8 px-3 py-6 text-center text-text-3">{period === "competition" && phase === "before" ? "Takmičenje još nije počelo." : "Još niko nije odigrao utakmicu u ovom periodu."}</div>
         )}
         {view?.top.map((r) => <Row key={r.userId} row={r} mine={r.userId === view.me?.userId} />)}
         {view && view.around.length > 0 && (

@@ -134,8 +134,8 @@ export interface GameRepo {
   getConfig(): Promise<GameConfig>;
   /** Finished matches between the dates (inclusive, null = no limit), ranked. */
   leaderboard(from: string | null, to: string | null): Promise<LeaderboardRow[]>;
-  /** Only the top rows, the player's row and their neighbours, so the payload stays small. */
-  leaderboardPage(from: string | null, to: string | null, userId: string | null, top: number, around: number): Promise<LeaderboardPage>;
+  /** Only the top rows, the player's row and their neighbours, so the payload stays small. Players in `skip` are left out before ranking. */
+  leaderboardPage(from: string | null, to: string | null, userId: string | null, top: number, around: number, skip?: string[]): Promise<LeaderboardPage>;
 
   getDay(date: string, locale: string): Promise<DayInfo | null>;
   listCandidates(locale: string): Promise<QuestionCandidate[]>;

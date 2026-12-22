@@ -6,6 +6,8 @@
  * keep the domain logic usable (and testable) without a database.
  */
 
+import type { Competition } from "./competition";
+
 /** Rarity tier of a valid answer. 0 means wrong, unrecognized or timed out. */
 export type Tier = 0 | 1 | 2 | 3 | 4;
 
@@ -24,6 +26,8 @@ export interface GameConfig {
   statsMinAnswers: number;
   answerMaxLength: number;
   timezone: string;
+  /** The prize competition, null when there is none. */
+  competition: Competition | null;
 }
 
 export const DEFAULT_CONFIG: GameConfig = {
@@ -37,4 +41,5 @@ export const DEFAULT_CONFIG: GameConfig = {
   statsMinAnswers: 200,
   answerMaxLength: 60,
   timezone: "Europe/Sarajevo",
+  competition: null,
 };

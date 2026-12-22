@@ -82,8 +82,10 @@ export class MemoryRepo implements GameRepo {
     return rows;
   }
 
-  async leaderboardPage(from: string | null, to: string | null, userId: string | null, top: number, around: number) {
-    return pageOf(await this.leaderboard(from, to), userId, top, around);
+  async leaderboardPage(from: string | null, to: string | null, userId: string | null, top: number, around: number, skip: string[] = []) {
+    const rows = (await this.leaderboard(from, to)).filter((r) => !skip.includes(r.userId));
+    const ranks = rows.map((r) => rows.findIndex((x) => x.rank === r.rank) + 1);
+    return pageOf(rows.map((r, i) => ({ ...r, rank: ranks[i] })), userId, top, around);
   }
 
   async getDay(date: string, locale: string) {

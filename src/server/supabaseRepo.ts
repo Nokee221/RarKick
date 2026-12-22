@@ -3,6 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { DEFAULT_CONFIG, type GameConfig, type Tier } from "@/domain/config";
 import type { AnswerTier } from "@/domain/tiers";
+import { parseCompetition } from "@/domain/competition";
 import type { AnswerRow, Club, DayInfo, GameRepo, LeaderboardPage, LeaderboardRow, MatchRow, TierInputRow } from "./repo";
 
 function check<T>(result: { data: T; error: { message: string } | null }): T {
@@ -67,6 +68,7 @@ export class SupabaseRepo implements GameRepo {
       statsMinAnswers: v.stats_min_answers ?? DEFAULT_CONFIG.statsMinAnswers,
       answerMaxLength: v.answer_max_length ?? DEFAULT_CONFIG.answerMaxLength,
       timezone: v.timezone ?? DEFAULT_CONFIG.timezone,
+      competition: parseCompetition(v.competition),
     };
     this.config = { value, at: Date.now() };
     return value;
@@ -195,9 +197,9 @@ export class SupabaseRepo implements GameRepo {
     return (rows ?? []).map(toLeaderboardRow);
   }
 
-  async leaderboardPage(from: string | null, to: string | null, userId: string | null, top: number, around: number): Promise<LeaderboardPage> {
+  async leaderboardPage(from: string | null, to: string | null, userId: string | null, top: number, around: number, skip: string[] = []): Promise<LeaderboardPage> {
     const rows = (check(
-      await this.db.rpc("leaderboard_page", { p_from: from, p_to: to, p_user: userId, p_top: top, p_around: around }),
+      await this.db.rpc("leaderboard_page", { p_from: from, p_to: to, p_user: userId, p_top: top, p_around: around, ...(skip.length ? { p_skip: skip } : {}) }),
     ) ?? []) as Array<Record<string, unknown>>;
     const mine = rows.find((r) => userId !== null && r.user_id === userId);
     const myPos = mine ? Number(mine.pos) : 0;
@@ -345,7 +347,7 @@ export class SupabaseRepo implements GameRepo {
   }
 }
 
-function toLeaderboardRow(r: Record<string, unknown>): LeaderboardRow {
+export function toLeaderboardRow(r: Record<string, unknown>): LeaderboardRow {
   return {
     rank: Number(r.rank),
     userId: String(r.user_id),

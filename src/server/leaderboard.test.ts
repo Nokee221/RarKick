@@ -74,4 +74,32 @@ describe("leaderboard", () => {
     expect(view.me).toBeNull();
     expect(view.top).toEqual([]);
   });
+
+  it("counts only the competition days and ranks as if excluded players were not there", async () => {
+    repo.config.competition = { name: "Takmičenje", from: "2026-12-10", to: "2026-12-20", excluded: ["admin"] };
+    club("admin", "FK Admin");
+    club("a", "FK Alfa");
+    club("b", "FK Beta");
+    club("c", "FK Gama");
+    finished("admin", "2026-12-10", 9, 0);
+    finished("a", "2026-12-10", 2, 0);
+    finished("b", "2026-12-20", 2, 0);
+    finished("c", "2026-12-12", 1, 0);
+    finished("c", "2026-12-09", 9, 0); // the day before
+    finished("c", "2026-12-21", 9, 0); // the day after
+
+    const view = await getLeaderboard(repo, "c", "competition", NOW);
+    expect(view.top.map((r) => [r.rank, r.clubName, r.played])).toEqual([
+      [1, "FK Alfa", 1],
+      [1, "FK Beta", 1],
+      [3, "FK Gama", 1],
+    ]);
+    expect(view).toMatchObject({ from: "2026-12-10", to: "2026-12-20", totalClubs: 3, me: { rank: 3 } });
+    expect((await getLeaderboard(repo, "admin", "competition", NOW)).me).toBeNull();
+    expect((await getLeaderboard(repo, "admin", "month", NOW)).me).toMatchObject({ rank: 2 });
+  });
+
+  it("falls back to the month when no competition is set", async () => {
+    expect(await getLeaderboard(repo, null, "competition", NOW)).toMatchObject({ period: "month", from: "2026-12-01" });
+  });
 });

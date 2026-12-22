@@ -214,7 +214,7 @@ export function Game({ demo }: { demo: boolean }) {
       )}
       {screen === "match" && club && match && <Match club={club} match={match} onMatch={onMatch} onFinished={onFinished} />}
       {screen === "result" && club && match && <Result club={club} match={match} onBack={() => setScreen("today")} />}
-      {screen === "table" && today && <Table today={today.date} />}
+      {screen === "table" && today && <Table today={today.date} competition={today.competition} />}
 
       {(screen === "today" || screen === "table") && (
         <TabBar

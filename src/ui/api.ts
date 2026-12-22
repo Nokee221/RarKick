@@ -12,7 +12,9 @@ export interface TodayView {
   match: MatchView | null;
   crestIds: number[];
   rules: { questions: number; answerSeconds: number };
-  season: { month: string; rank: number | null; points: number; played: number; totalClubs: number } | null;
+  season: { month: string; competition?: string | null; rank: number | null; points: number; played: number; totalClubs: number } | null;
+  /** The prize competition, when one is set. `excluded`: this player is not in its table. */
+  competition?: { name: string; from: string; to: string; excluded: boolean } | null;
   /** Last days' results, oldest first; null = no match that day. */
   form: Array<"win" | "draw" | "loss" | null>;
   signedIn: boolean;

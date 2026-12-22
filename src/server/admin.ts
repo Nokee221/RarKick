@@ -13,6 +13,7 @@ import {
   type FieldErrors,
   type QuestionStatus,
 } from "@/domain/admin";
+import { competitionPhase, type CompetitionPhase } from "@/domain/competition";
 import type { AnswerDefinition } from "@/domain/matchAnswer";
 import { normalizeAnswer } from "@/domain/normalize";
 import { pickOpponent } from "@/domain/opponent";
@@ -23,7 +24,9 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { currentUser } from "@/lib/supabase/session";
 import { GameError } from "./game";
 import { repo } from "./http";
+import type { LeaderboardRow } from "./repo";
 import { rescoreMatches } from "./rescore";
+import { toLeaderboardRow } from "./supabaseRepo";
 
 const LOCALE = "bs";
 const DAYS_SHOWN = 15;
@@ -450,14 +453,51 @@ async function all(select: (from: number, to: number) => PromiseLike<{ data: any
   }
 }
 
-export async function stats(): Promise<Stats> {
-  const users: Array<{ id: string }> = [];
+async function allUsers(): Promise<Array<{ id: string; email: string }>> {
+  const users: Array<{ id: string; email: string }> = [];
   for (let page = 1; ; page++) {
     const { data, error } = await db().auth.admin.listUsers({ page, perPage: 1000 });
     if (error) throw new Error(error.message);
-    users.push(...data.users.map((u) => ({ id: u.id })));
-    if (data.users.length < 1000) break;
+    users.push(...data.users.map((u) => ({ id: u.id, email: u.email ?? "" })));
+    if (data.users.length < 1000) return users;
   }
+}
+
+export interface CompetitionTable {
+  name: string;
+  from: string;
+  to: string;
+  phase: CompetitionPhase;
+  excluded: number;
+  rows: Array<LeaderboardRow & { email: string }>;
+}
+
+/** The whole table of the prize competition, null when none is set. */
+export async function competitionTable(): Promise<CompetitionTable | null> {
+  const { competition: c } = await repo().getConfig();
+  if (!c) return null;
+  const [users, rows] = await Promise.all([
+    allUsers(),
+    all((a, b) =>
+      db()
+        .rpc("leaderboard_page", { p_from: c.from, p_to: c.to, p_user: null, p_top: 1_000_000, p_around: 0, p_skip: c.excluded })
+        .order("pos")
+        .range(a, b),
+    ),
+  ]);
+  const emails = new Map(users.map((u) => [u.id, u.email]));
+  return {
+    name: c.name,
+    from: c.from,
+    to: c.to,
+    phase: competitionPhase(c, await today()),
+    excluded: c.excluded.length,
+    rows: rows.map((r) => ({ ...toLeaderboardRow(r), email: emails.get(r.user_id) ?? "" })),
+  };
+}
+
+export async function stats(): Promise<Stats> {
+  const users = await allUsers();
   const [clubs, matches, answers, slots, questions, push] = await Promise.all([
     all((a, b) => db().from("clubs").select("user_id, display_name").range(a, b)),
     all((a, b) => db().from("matches").select("id, user_id, date, status, goals_for, goals_against").eq("locale", LOCALE).range(a, b)),

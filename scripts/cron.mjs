@@ -1,12 +1,12 @@
 /**
  * Runs a background job against the local dev server, the way the scheduler will.
- * Usage: npm run cron -- daily | verdicts | questions | remind [query]
- *   npm run cron -- questions max=2
+ * Usage: npm run cron -- daily | verdicts | remind [query]
+ *   npm run cron -- verdicts days=3
  */
 
 const job = process.argv[2];
-if (!["daily", "verdicts", "questions", "remind"].includes(job)) {
-  console.error("Usage: npm run cron -- daily | verdicts | questions | remind [query]");
+if (!["daily", "verdicts", "remind"].includes(job)) {
+  console.error("Usage: npm run cron -- daily | verdicts | remind [query]");
   process.exit(1);
 }
 const query = process.argv[3] ? `?${process.argv[3]}` : "";

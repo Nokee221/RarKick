@@ -25,8 +25,7 @@ Otvori igru → prijava (Google) → današnja utakmica → 8 pitanja (~3–4 mi
   - Dobro: „Navedi glumca koji je glumio Jamesa Bonda".
 - Kategorije: geografija, historija, nauka i tehnologija, filmovi i serije, muzika, hrana i piće, priroda i životinje, sport, opća kultura, poznate ličnosti.
 - Svaki tačan odgovor ima kanonski naziv, listu sinonima (npr. Beč / Vienna / Wien / Беч) i urednički nivo rijetkosti.
-- **Pitanja pravi AI, unaprijed** (odluka iz Faze 4): noćni posao drži zalihu pitanja za nekoliko dana unaprijed. Za svako pitanje AI pravi tekst, kompletnu listu tačnih odgovora, sinonime i početne nivoe. Drugi AI prolaz provjerava tačnost liste. Automatske provjere (dovoljno odgovora, bez duplikata, ispravna kategorija) odlučuju da li pitanje ulazi u zalihu.
-  - Odluka (Faza 4): model Claude Opus 5.5, **8 novih pitanja po noći**. Cilj je biblioteka od oko 480 pitanja (8 dnevno × 60 dana bez ponavljanja); kad je skupljena, pitanja se vraćaju u igru nakon 60 dana i novo pravljenje skoro staje. Jedno pitanje košta oko 0,09 $ (izmjereno), dakle oko 0,70 $ po noći i oko 43 $ ukupno.
+- **Pitanja pravi AI, unaprijed**, u razgovoru s Claudeom, bez troška API kredita (odluka 23.12.2026.; ranije ih je pravio noćni posao). Za svako pitanje nastaju tekst, što potpunija lista tačnih odgovora, sinonimi i početni nivoi. Vlasnik pregleda pitanja prije upisa u bazu.
 - Admin **nije obavezan** odobravati svako pitanje. Može pregledati zalihu, ispraviti je ili izbaciti pitanje prije nego što dođe na red.
 - AI nikad ne radi tokom utakmice. Pitanje i lista odgovora za dan su gotovi prije ponoći.
 - Pitanje se može ponoviti najranije nakon **60 dana** (podesivo).
@@ -140,7 +139,7 @@ Rubni slučajevi:
 Cilj je da nijedan tačan odgovor ne ostane odbijen samo zato što ga nema na listi, i da isti odgovor uvijek dobije istu odluku.
 
 1. Svaki odgovor koji lista ne prepozna skuplja se po pitanju i normalizovanom tekstu, uz brojač koliko ga je igrača upisalo.
-2. Otprilike svakih 10 minuta AI presuđuje nove sporne odgovore. Svaki **jedinstveni** odgovor presuđuje se **jednom**, a presuda važi za sve koji su ga upisali, i ranije i kasnije.
+2. Otprilike jednom na sat AI presuđuje nove sporne odgovore, uz dnevnu granicu troška od 0,20 $. Svaki **jedinstveni** odgovor presuđuje se **jednom**, a presuda važi za sve koji su ga upisali, i ranije i kasnije.
 3. Moguće presude:
    - **sinonim** postojećeg odgovora, pa dobija njegov nivo;
    - **novi tačan odgovor** s nivoom;

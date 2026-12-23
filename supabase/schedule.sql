@@ -35,11 +35,8 @@ revoke execute on function public.call_job(text) from public, anon, authenticate
 -- closes finished days, prepares today.
 select cron.schedule('dnevni-posao', '*/10 * * * *', $$ select public.call_job('/api/cron/daily') $$);
 
--- Up to 8 new AI questions (Claude Sonnet) every night at 01:30 UTC (02:30 or 03:30 in Sarajevo).
-select cron.schedule('nocna-pitanja', '30 1 * * *', $$ select public.call_job('/api/cron/questions?model=sonnet') $$);
-
 -- To check:  select * from cron.job;  select * from cron.job_run_details order by start_time desc limit 10;
--- To stop:   select cron.unschedule('dnevni-posao'); select cron.unschedule('nocna-pitanja');
+-- To stop:   select cron.unschedule('dnevni-posao');
 
 -- Daily reminder at 17:00 UTC (18:00 in Sarajevo in winter, 19:00 in summer)
 -- to players who allowed notifications and have not played yet.

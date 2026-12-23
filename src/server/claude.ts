@@ -3,49 +3,61 @@ import "server-only";
 
 import Anthropic from "@anthropic-ai/sdk";
 
-export const AI_MODEL = "claude-opus-5-5";
-/** Cheaper model the question job can use instead (decision pending, Phase 4). */
-export const AI_MODEL_SONNET = "claude-sonnet-5-5";
+/** $ per million tokens. The API is used only for VAR verdicts; questions are not made through it. */
+export interface AiModel {
+  id: string;
+  input: number;
+  output: number;
+  /** Whether the API can retry a refused request on another model. */
+  fallback: boolean;
+}
 
-/** $ per million tokens (input, output), to report what a job cost. */
-export const AI_PRICES: Record<string, { input: number; output: number }> = {
-  [AI_MODEL]: { input: 4, output: 20 },
-  [AI_MODEL_SONNET]: { input: 2, output: 10 },
-};
+export const HAIKU: AiModel = { id: "claude-haiku-5-5", input: 0.1, output: 0.5, fallback: false };
+export const SONNET: AiModel = { id: "claude-sonnet-5-6", input: 2, output: 10, fallback: true };
+
+export interface AskArgs {
+  model: AiModel;
+  system: string;
+  message: string;
+  schema: object;
+  maxTokens: number;
+}
 
 export interface AskResult {
   /** Parsed JSON reply, or null on a refusal, a cut-off reply or invalid JSON. */
   json: unknown;
-  inputTokens: number;
-  outputTokens: number;
+  usd: number;
+}
+
+/** The most one request can cost: input counted generously (2 characters a token), output up to the limit. */
+export function worstCost(a: AskArgs): number {
+  const input = (a.system.length + a.message.length + JSON.stringify(a.schema).length) / 2 + 500;
+  return (input * a.model.input + a.maxTokens * a.model.output) / 1e6;
 }
 
 /**
- * One request with a JSON-schema reply (structured outputs). Used only by
- * background jobs, never inside a player's request.
+ * One request with a JSON-schema reply (structured outputs), without automatic
+ * retries. Used only by background jobs, never inside a player's request.
  */
-export async function askJson(
-  client: Anthropic,
-  args: { system: string; message: string; schema: object; effort: "low" | "medium" | "high"; maxTokens?: number; model?: string },
-): Promise<AskResult> {
-  const stream = client.beta.messages.stream({
-    model: args.model ?? AI_MODEL,
-    max_tokens: args.maxTokens ?? 32000,
-    // On a refusal the API retries the same request on a fallback model.
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    output_config: { effort: args.effort, format: { type: "json_schema", schema: args.schema as any } },
-    system: args.system,
-    messages: [{ role: "user", content: args.message }],
-  });
+export async function askJson(client: Anthropic, a: AskArgs): Promise<AskResult> {
+  const stream = client.beta.messages.stream(
+    {
+      model: a.model.id,
+      max_tokens: a.maxTokens,
+      ...(a.model.fallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
+      output_config: { effort: "medium", format: { type: "json_schema", schema: a.schema as any } },
+      system: a.system,
+      messages: [{ role: "user", content: a.message }],
+    },
+    { maxRetries: 0, timeout: 60_000 },
+  );
   const response = await stream.finalMessage();
-  const usage = { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens };
-  if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") return { json: null, ...usage };
+  const usd = (response.usage.input_tokens * a.model.input + response.usage.output_tokens * a.model.output) / 1e6;
   const text = response.content.find((b) => b.type === "text");
-  if (!text || text.type !== "text") return { json: null, ...usage };
+  if (response.stop_reason !== "end_turn" || text?.type !== "text") return { json: null, usd };
   try {
-    return { json: JSON.parse(text.text), ...usage };
+    return { json: JSON.parse(text.text), usd };
   } catch {
-    return { json: null, ...usage };
+    return { json: null, usd };
   }
 }

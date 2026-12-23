@@ -86,8 +86,8 @@ export function HowTo({
             <p className="m-0 text-sm leading-[1.5] text-[#C7D3CB]">
               Odgovor koji ne prepoznamo, npr. drugačije napisan, ide na VAR
               provjeru i dok čeka računa se kao Kiks −2. Ako je tačan, priznaje
-              se i rezultat se sam ispravi. Odluka stiže obično za desetak
-              minuta, najkasnije do kraja dana.
+              se i rezultat se sam ispravi. Odluka stiže obično za sat
+              vremena, najkasnije do kraja dana.
             </p>
           </div>
         </div>

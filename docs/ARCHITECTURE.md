@@ -134,7 +134,7 @@ pg_cron svakih 10 min šalje `POST /api/cron/daily` s tajnim ključem. Job je **
    - Odredi AI protivnika (ime, grb, boja) deterministički iz datuma.
 4. **Rezervni put:** `/api/match/start` poziva istu funkciju za pripremu dana ako dan još nije pripremljen.
 
-**Izvedba (Faza 4):** `POST /api/cron/daily` (`src/server/daily.ts`) radi redom: zatvara napuštene utakmice, pokreće AI presude (ako postoji `ANTHROPIC_API_KEY`), zatvara prošle dane funkcijom `aggregate_day` (migracija `20261214000900`), pa priprema danas. Svaki korak se smije ponoviti, a greška u jednom ne zaustavlja ostale. `aggregate_day` dodaje +1 u `answer_stats` po prepoznatom odgovoru i +1 u `question_totals` po datom odgovoru (netačni uključeni, timeouti ne); dan se agregira samo jednom i tek kad nema otvorenih utakmica, a nakon toga nema ispravki. Raspored je u `supabase/schedule.sql` (pg_cron + pg_net, adresa i tajni ključ u Vaultu): dnevni posao svakih 10 min, pitanja u 01:30 UTC. Pokreće se jednom nakon objave na Vercelu. Lokalno: `npm run cron -- daily | verdicts | questions`.
+**Izvedba (Faza 4):** `POST /api/cron/daily` (`src/server/daily.ts`) radi redom: zatvara napuštene utakmice, otprilike jednom na sat pokreće AI presude (ako postoji `ANTHROPIC_API_KEY`), zatvara prošle dane funkcijom `aggregate_day` (migracija `20261214000900`), pa priprema danas. Svaki korak se smije ponoviti, a greška u jednom ne zaustavlja ostale. `aggregate_day` dodaje +1 u `answer_stats` po prepoznatom odgovoru i +1 u `question_totals` po datom odgovoru (netačni uključeni, timeouti ne); dan se agregira samo jednom i tek kad nema otvorenih utakmica, a nakon toga nema ispravki. Raspored je u `supabase/schedule.sql` (pg_cron + pg_net, adresa i tajni ključ u Vaultu): dnevni posao svakih 10 min, podsjetnik u 17:00 UTC. Pokreće se jednom nakon objave na Vercelu. Lokalno: `npm run cron -- daily | verdicts | remind`.
 
 Admin ekran upozorava kad su ručni setovi pripremljeni za manje od 3 dana unaprijed.
 
@@ -213,14 +213,11 @@ MVP asseti: grbovi, jedna pozadina, ilustracije za pobjedu, remi i poraz. Promot
 
 AI nikad ne radi unutar zahtjeva igrača. Sve se dešava u pozadinskim poslovima, a rezultat je uvijek zapis u bazi koji važi za sve.
 
-**Pravljenje pitanja (noćni posao):**
-- Drži zalihu odobrenih pitanja za najmanje 7 dana po kategoriji.
-- AI vraća strukturiran JSON: pitanje, kategorija, kratki naziv, odgovori (kanonski naziv, sinonimi, nivo).
-- Drugi AI prolaz provjerava listu. Automatske provjere u kodu odbacuju pitanja s premalo odgovora, duplikate i sinonime koji se poklapaju između dva odgovora (`buildAnswerIndex` već baca grešku).
-- Pitanje koje prođe dobija `status = 'approved'`, `source = 'ai'`. Admin ga može izmijeniti ili arhivirati.
-- Izvedba: `POST /api/cron/questions` (`CRON_SECRET`), zadano 8 pitanja po pozivu (`?max=` do 20). Kategorije s manje od 7 upotrebljivih odobrenih pitanja dobijaju pitanja redom, najpraznije prvo; po 4 istovremeno, uvijek iz različitih kategorija, da poziv stane u 5 minuta. Kod (`src/domain/aiQuestion.ts`) traži bar 15 tačnih odgovora, odbacuje duplikate pitanja i sinonime koje dijele dva odgovora; drugi prolaz (effort `high`) izbacuje netačne odgovore ili odbija pitanje. Pitanje se upisuje kao nacrt i odobrava tek na kraju. Treći prolaz je provjera pitanja (`src/domain/audit.ts`, effort `high`): procjena koliko % igrača upiše svaki odgovor određuje nivo, simulirani igrači otkrivaju sinonime koji fale, dodaju se odgovori koji nedostaju, a netačne slične riječi („malina" kraj „Maslina") upisuju se kao `wrong` presude i od sljedećeg dana ne prolaze kao greška u kucanju. Izmjereno: ~73 s i ~0,16 $ po pitanju. Ista provjera za postojeća pitanja: `scripts/audit-questions.mts` (izvještaj) i `scripts/apply-audit.mts` (primjena uz kopiju za povrat).
+**Pravljenje pitanja (odluka 23.12.2026.):** pitanja se ne prave preko API-ja. Pišu se u razgovoru s Claudeom (Claude pretplata), vlasnik ih pregleda, pa se upisuju u bazu uz kopiju za povrat. Noćni posao `/api/cron/questions` i skripta za plaćenu provjeru su uklonjeni. Pravila koja lista mora proći ostaju u `src/domain/aiQuestion.ts` i `src/domain/audit.ts`.
 
-**Presude (svakih ~10 min):**
+**API kredit troši samo VAR**, najviše 0,20 $ dnevno.
+
+**Presude (otprilike jednom na sat):**
 - Nova tabela `answer_verdicts`: `question_id`, `normalized` (unique zajedno), `verdict` (`alias` / `new` / `wrong` / `unsure`), `answer_id`, `tier`, `decided_by` (`ai` / `admin`), `model`, `decided_at`.
 - Posao uzima neprepoznate `match_answers` bez presude, grupiše ih po (`question_id`, `normalized`) i šalje AI-ju pitanje, postojeću listu i sporne tekstove.
 - Tekst igrača ide AI-ju samo kao podatak, nikad kao uputa. Odgovor AI-ja mora biti JSON po šemi, a sve što ne odgovara šemi postaje `unsure`.
@@ -229,8 +226,10 @@ AI nikad ne radi unutar zahtjeva igrača. Sve se dešava u pozadinskim poslovima
 - Ispravke staju kad dnevni job agregira dan (`stats_aggregated_days`), da statistika i tabela budu konačne.
 
 **Izvedba (Faza 4):**
-- Model: Claude Opus 5.5 (`claude-opus-5-5`) preko Anthropic API-ja, ključ `ANTHROPIC_API_KEY` samo na serveru. Odgovor je JSON po šemi (structured outputs); provjeru radi `src/domain/aiVerdict.ts`.
-- Posao: `POST /api/cron/verdicts` s `Authorization: Bearer CRON_SECRET`. Uzima tekstove od jučer i danas bez presude, najviše 10 pitanja po prolazu.
+- Modeli: **Haiku 5.5** presuđuje sve, a **Sonnet 5.6** samo ono gdje Haiku nije siguran, prvo tekstove koje je upisalo najviše igrača. Svaki model tekst gleda jednom; što i Sonnet ostavi nejasnim, ide adminu. Ključ `ANTHROPIC_API_KEY` je samo na serveru. Odgovor je JSON po šemi (structured outputs); provjeru radi `src/domain/aiVerdict.ts`.
+- **Dnevna granica** (`src/domain/aiBudget.ts`): 0,20 $ ukupno, od toga Sonnet najviše 0,10 $. Potrošnja dana je red `ai_spend` u `app_config`. Poziv kreće samo ako i njegova najveća moguća cijena stane u granicu. Ako se potrošnja ne može upisati, nema poziva.
+- Kad: dnevni posao (svakih 10 min) pokreće presude ako je od zadnjeg puta prošlo bar 55 min, i uvijek pri prvom prolazu u novom danu, prije zaključavanja jučerašnjeg dana. Tada počinje i nova granica. Odgovori koji ni tada ne stignu na red ostaju Kiks. Ručno: `POST /api/cron/verdicts` (ista granica).
+- Test na 152 stvarna odgovora (23.12.2026.), u poređenju s ranijim presudama: Haiku je od 87 netačnih priznao 2, a od 65 tačnih priznao 38, 20 ostavio kao nejasno i 7 odbio. Cijena: oko 0,00007 $ po tekstu.
 - AI vraća broj odgovora s liste, ne id, pa ne može pokazati na tuđi odgovor. „Novi" odgovor čiji naziv već postoji postaje sinonim.
 - Ispravka: `answers_to_rescore` nalazi odgovore čiji rezultat ne odgovara presudi, `rescore_match` upisuje ponovo odigranu utakmicu (migracija `20261214000800`). `match_answers.by_verdict` označava rezultate koje je postavila presuda, pa ih promjena presude može vratiti; odgovor koji je lista prepoznala tokom igre se nikad ne dira. Isto se pokreće i nakon presude admina.
 

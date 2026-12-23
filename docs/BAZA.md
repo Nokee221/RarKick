@@ -35,7 +35,7 @@ Datumi su po našem vremenu. Upisi do 22.12.2026. su složeni naknadno, iz istor
 
 | Fajl | Šta radi | Stanje |
 |---|---|---|
-| `schedule.sql` | tri posla u pozadini: `dnevni-posao`, `nocna-pitanja`, `podsjetnik` | 15.12.2026. |
+| `schedule.sql` | poslovi u pozadini: `dnevni-posao`, `podsjetnik` | 15.12.2026. (tada i `nocna-pitanja`; čeka uklanjanje, vidi dno) |
 | `takmicenje.sql` | uključuje tab „Takmičenje" (2.1.–1.2.2027.) | **nije pokrenuta**, planirano oko 1.1.2027. |
 
 Pokrenuta verzija `schedule.sql` s pravom adresom i ključem je van projekta, u `D:\fq-assets\deploy`. Sadrži tajni ključ, pa se ne dijeli i ne commita.
@@ -59,12 +59,13 @@ select jobname, schedule, command, active from cron.job order by jobname;
 | 15.12.2026. | prije puštanja: obrisan demo igrač, njegove 2 utakmice, probna statistika, setovi za 12. i 14.12. i sinonim „jasika crvena" | `before-cleanup-2026-12-15.json` |
 | 15.12.2026. | iz teksta 23 pitanja uklonjeni primjeri („npr.") | `questions-before-npr-cleanup-2026-12-15.json` |
 
-Pitanja iz noćnog posla, VAR presude i izmjene u admin panelu nastaju redovno i ne upisuju se ovdje.
+VAR presude i izmjene u admin panelu nastaju redovno i ne upisuju se ovdje.
 
 ## Čeka na red
 
 | Kada | Šta |
 |---|---|
+| odmah | ukloniti posao za pitanja: `select cron.unschedule('nocna-pitanja');` |
 | prije 1.1.2027. | adresa za poslove u pozadini na `https://dnevniderbi.com`, prije nego stara adresa počne preusmjeravati (naredba je na dnu `schedule.sql`) |
 | noć 31.12.2026. | kopija baze, brisanje testnih rezultata, vraćanje iskorištenih pitanja (uz potvrdu) |
 | oko 1.1.2027. | `takmicenje.sql` |

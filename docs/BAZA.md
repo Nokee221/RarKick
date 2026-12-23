@@ -63,6 +63,8 @@ select jobname, schedule, command, active from cron.job order by jobname;
 | 23.12.2026. | dodana druga grupa, 15 pitanja | `paket2.povrat-1797997229707.json` |
 | 23.12.2026. | dodano još 78 pitanja, ukupno 256 (4 s preko 300 odgovora odobrena naknadno, poslije objave popravljenog upita) | `paket3.povrat-1797998393187.json` |
 | 23.12.2026. | dodano još 30 pitanja, po 3 iz svake kategorije, ukupno 286 odobrenih | `paket4.povrat-1797999263104.json` |
+| 23.12.2026. | dodane kategorije 11 „Balkan“ i 12 „Svakodnevni život“ | nema; za povrat obrisati ta dva reda, tek kad su prazni |
+| 23.12.2026. | dodano 214 pitanja, ukupno 500 odobrenih (87.447 odgovora, 128.400 zapisa); 90 je samo za Balkan, vidi `PITANJA-TRZISTE.md` | `paket5.povrat-1798026847402.json`, `paket6u0`–`paket6u3` (`.povrat-*.json`) (5 fajlova) |
 
 VAR presude i izmjene u admin panelu nastaju redovno i ne upisuju se ovdje.
 

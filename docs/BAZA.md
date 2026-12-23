@@ -62,6 +62,7 @@ select jobname, schedule, command, active from cron.job order by jobname;
 | 23.12.2026. | grupni pregled 140 odbijenih VAR odgovora: 3 priznata, 137 potvrđeno netačno | `odluke.kopija-1797996572310.json` |
 | 23.12.2026. | dodana druga grupa, 15 pitanja | `paket2.povrat-1797997229707.json` |
 | 23.12.2026. | dodano još 78 pitanja, ukupno 256 (4 s preko 300 odgovora odobrena naknadno, poslije objave popravljenog upita) | `paket3.povrat-1797998393187.json` |
+| 23.12.2026. | dodano još 30 pitanja, po 3 iz svake kategorije, ukupno 286 odobrenih | `paket4.povrat-1797999263104.json` |
 
 VAR presude i izmjene u admin panelu nastaju redovno i ne upisuju se ovdje.
 

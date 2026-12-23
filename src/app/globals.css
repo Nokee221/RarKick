@@ -318,7 +318,8 @@ button:not(:disabled) {
 
 /* ---------------------------------------------------------------------------
    "Put do vrha": the ground and the light of each league (src/ui/Stage.tsx).
-   1 meadow, 2 municipal, 3 regional, 4 second, 5 first, 6 premier, 7 Europe, 8 top.
+   1 meadow, 2 municipal, 3 regional, 4 second, 5 first, 6 premier, 7 Europe,
+   8 champions, 9 world cup, 10 top.
    --------------------------------------------------------------------------- */
 
 .stage-1 { --sky: linear-gradient(180deg, #8cc9ea, #d8eef0); --ground: #7d9a45; }
@@ -328,7 +329,9 @@ button:not(:disabled) {
 .stage-5 { --sky: linear-gradient(180deg, #050b09, #12221a); --ground: #1b5e36; }
 .stage-6 { --sky: linear-gradient(180deg, #06140f, #1b4a36); --ground: #1c7a42; }
 .stage-7 { --sky: linear-gradient(180deg, #050a24, #1a2f86); --ground: #14753f; }
-.stage-8 { --sky: linear-gradient(180deg, #1a0f02, #8a5d10); --ground: #128242; }
+.stage-8 { --sky: linear-gradient(180deg, #0a0520, #3b2392); --ground: #0f6e44; }
+.stage-9 { --sky: linear-gradient(180deg, #ff9a3d, #ff5e7a); --ground: #1f9447; }
+.stage-10 { --sky: linear-gradient(180deg, #1a0f02, #8a5d10); --ground: #128242; }
 
 .stand[class*="stage-"] { background: var(--ground); }
 [class*="stage-"] .sky { background: var(--sky); }
@@ -375,6 +378,18 @@ button:not(:disabled) {
 }
 .stage-8 .turf {
   background:
+    radial-gradient(ellipse 60% 80% at 50% 40%, rgba(200, 180, 255, 0.32), transparent 70%),
+    repeating-radial-gradient(ellipse at 50% 50%, rgba(255, 255, 255, 0.08) 0 6%, transparent 6% 12%),
+    #1b8a55;
+}
+.stage-9 .turf {
+  background:
+    linear-gradient(180deg, rgba(255, 190, 90, 0.35), transparent 65%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.08) 0 26px, transparent 26px 52px),
+    #2fae55;
+}
+.stage-10 .turf {
+  background:
     radial-gradient(ellipse 60% 80% at 50% 40%, rgba(255, 226, 130, 0.4), transparent 70%),
     repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.1) 0 12.5%, transparent 12.5% 25%),
     repeating-linear-gradient(90deg, #26a85b 0 9.09%, #1a8f4c 9.09% 18.18%);
@@ -384,20 +399,23 @@ button:not(:disabled) {
 .stage-1 .pitch-lines { opacity: 0.42; stroke-dasharray: 26 15 9 12; }
 .stage-2 .pitch-lines { opacity: 0.65; stroke-dasharray: 60 8; }
 .stage-7 .pitch-lines { filter: drop-shadow(0 0 3px #b9ccff); }
-.stage-8 .pitch-lines { filter: drop-shadow(0 0 4px #ffe08a); }
+.stage-8 .pitch-lines { filter: drop-shadow(0 0 3px #d6c9ff); }
+.stage-10 .pitch-lines { filter: drop-shadow(0 0 4px #ffe08a); }
 .stage-1 .net3d, .stage-2 .net3d { display: none; }
 .stage-1 .goalpost { background: #7a5230; }
-.stage-8 .goalpost { background: #ffdf80; box-shadow: 0 0 6px #ffdf80; }
+.stage-10 .goalpost { background: #ffdf80; box-shadow: 0 0 6px #ffdf80; }
 .stage-1 .vignette, .stage-2 .vignette, .stage-3 .vignette { opacity: 0.35; }
 
 .stage-boards { background: #e9e4d3; color: #3c3a33; border-block: 1px solid rgba(0, 0, 0, 0.35); }
 .stage-3 .stage-boards { background: repeating-linear-gradient(90deg, #c8322b 0 33.33%, #1f4e9c 33.33% 66.66%, #d9a100 66.66% 100%); color: #fff; }
 .stage-4 .stage-boards { background: #22222c; color: #ffd9a8; }
 .stage-5 .stage-boards { background: linear-gradient(180deg, #0d2b1a, #0a2014); color: #8fe0ab; box-shadow: 0 0 12px rgba(63, 191, 110, 0.35); }
-.stage-6 .stage-boards, .stage-7 .stage-boards, .stage-8 .stage-boards { background-size: 200% 100%; animation: boards-run 5s linear infinite; }
+.stage-6 .stage-boards, .stage-7 .stage-boards, .stage-8 .stage-boards, .stage-9 .stage-boards, .stage-10 .stage-boards { background-size: 200% 100%; animation: boards-run 5s linear infinite; }
 .stage-6 .stage-boards { background-image: linear-gradient(90deg, #0b5a30, #18a058, #0b5a30, #18a058, #0b5a30); color: #fff; box-shadow: 0 0 16px rgba(63, 191, 110, 0.7); }
 .stage-7 .stage-boards { background-image: linear-gradient(90deg, #142a8c, #3f66e8, #142a8c, #3f66e8, #142a8c); color: #fff; box-shadow: 0 0 18px rgba(90, 130, 255, 0.9); }
-.stage-8 .stage-boards { background-image: linear-gradient(90deg, #a87412, #ffdf80, #a87412, #ffdf80, #a87412); color: #2a1a02; box-shadow: 0 0 22px rgba(255, 214, 110, 0.95); }
+.stage-8 .stage-boards { background-image: linear-gradient(90deg, #3a1fa8, #8f6bff, #3a1fa8, #8f6bff, #3a1fa8); color: #fff; box-shadow: 0 0 20px rgba(150, 115, 255, 0.95); }
+.stage-9 .stage-boards { background-image: linear-gradient(90deg, #d62839, #e07a10, #148a5c, #2f6fed, #d62839); color: #fff; box-shadow: 0 0 20px rgba(255, 170, 80, 0.9); }
+.stage-10 .stage-boards { background-image: linear-gradient(90deg, #a87412, #ffdf80, #a87412, #ffdf80, #a87412); color: #2a1a02; box-shadow: 0 0 22px rgba(255, 214, 110, 0.95); }
 @keyframes boards-run {
   to { background-position: -200% 0; }
 }
@@ -424,7 +442,9 @@ button:not(:disabled) {
 }
 .beam-right { animation-direction: alternate-reverse; }
 .stage-7 .beam { background: linear-gradient(180deg, rgba(150, 185, 255, 0.6), transparent 85%); width: 34px; }
-.stage-8 .beam { background: linear-gradient(180deg, rgba(255, 223, 128, 0.75), transparent 88%); width: 44px; }
+.stage-8 .beam { background: linear-gradient(180deg, rgba(200, 180, 255, 0.7), transparent 86%); width: 38px; }
+.stage-9 .beam { background: linear-gradient(180deg, rgba(255, 225, 150, 0.5), transparent 80%); width: 38px; }
+.stage-10 .beam { background: linear-gradient(180deg, rgba(255, 223, 128, 0.75), transparent 88%); width: 44px; }
 @keyframes beam {
   from { transform: rotate(-32deg); }
   to { transform: rotate(32deg); }
@@ -451,7 +471,9 @@ button:not(:disabled) {
 .arena-5 { --mood: #1c4a30; }
 .arena-6 { --mood: #12703f; }
 .arena-7 { --mood: #2440a8; }
-.arena-8 { --mood: #a0711a; }
+.arena-8 { --mood: #4a2bc0; }
+.arena-9 { --mood: #b8402f; }
+.arena-10 { --mood: #a0711a; }
 
 .firework {
   width: 6px;

@@ -29,7 +29,7 @@ export const WINS_PER_LEAGUE = 2;
 
 export interface League {
   name: string;
-  /** Look of the ground, 1 (meadow) … 8 (top of the world); src/ui/Stage.tsx. */
+  /** Look of the ground, 1 (meadow) … 10 (top of the world); src/ui/Stage.tsx. */
   stage: number;
   answerSeconds: number;
   /** Tries per question. An answer the list does not know costs a try, not the question: there is no VAR here. */
@@ -48,7 +48,9 @@ export const LEAGUES: League[] = [
   { name: "Prva liga", stage: 5, answerSeconds: 18, tries: 2, tierDeltas: { 0: -3, 1: -2, 2: 1, 3: 2, 4: 3 }, lead: 0 },
   { name: "Premijer liga", stage: 6, answerSeconds: 16, tries: 1, tierDeltas: { 0: -3, 1: -2, 2: 1, 3: 2, 4: 3 }, lead: 0 },
   { name: "Evropa", stage: 7, answerSeconds: 15, tries: 1, tierDeltas: { 0: -3, 1: -3, 2: 1, 3: 2, 4: 3 }, lead: 0 },
-  { name: "Krov svijeta", stage: 8, answerSeconds: 14, tries: 1, tierDeltas: { 0: -3, 1: -3, 2: 0, 3: 2, 4: 3 }, lead: 0 },
+  { name: "Liga prvaka", stage: 8, answerSeconds: 14, tries: 1, tierDeltas: { 0: -3, 1: -3, 2: 0, 3: 2, 4: 3 }, lead: 0 },
+  { name: "Mundijal", stage: 9, answerSeconds: 13, tries: 1, tierDeltas: { 0: -3, 1: -3, 2: -1, 3: 2, 4: 3 }, lead: 0 },
+  { name: "Krov svijeta", stage: 10, answerSeconds: 12, tries: 1, tierDeltas: { 0: -3, 1: -3, 2: -1, 3: 1, 4: 3 }, lead: 0 },
 ];
 
 /** Index of the league of match `no` (1-based). It has no end: after the last named league come the legends. */
@@ -56,13 +58,13 @@ export function leagueIndex(no: number): number {
   return Math.floor((no - 1) / WINS_PER_LEAGUE);
 }
 
-/** "Legenda 1, 2, 3 …": less time, and the opponent starts with a goal more each time. */
+/** "Legende igre 1, 2, 3 …": less time, and the opponent starts with a goal more each time. */
 export function league(no: number): League {
   const i = leagueIndex(no);
   if (i < LEAGUES.length) return LEAGUES[i];
   const legend = i - LEAGUES.length + 1;
   const last = LEAGUES[LEAGUES.length - 1];
-  return { ...last, name: `Legenda ${legend}`, answerSeconds: Math.max(10, last.answerSeconds - legend), lead: legend };
+  return { ...last, name: `Legende igre ${legend}`, answerSeconds: Math.max(10, last.answerSeconds - legend), lead: legend };
 }
 
 export function rushConfig(no: number, base: GameConfig): GameConfig {

@@ -1,6 +1,6 @@
 /**
  * The ground of each league in "Put do vrha", from a meadow with sheep (1) to
- * the top of the world (8). Only the surroundings are drawn here; grass, lines,
+ * the top of the world (10). Only the surroundings are drawn here; grass, lines,
  * goals and light come from the `.stage-N` rules in globals.css.
  */
 
@@ -163,6 +163,39 @@ function Drawing({ stage }: { stage: number }) {
           <path d="M0 10 Q180 -4 360 10" stroke="#9db7ff" strokeWidth="2.5" fill="none" />
         </>
       );
+    case 8:
+      return (
+        <>
+          <path d="M0 42 V8 Q180 -6 360 8 V42 Z" fill="#1c1040" />
+          <Crowd x0={2} x1={360} rows={[10, 15, 20, 25, 30, 35]} step={4.5} r={1.6} colors={["#e9e4ff", "#9a7bff", "#ffffff", "#5b3fc4", "#c9d3e6"]} lively />
+          {/* A banner of stars across the stand */}
+          <rect x="92" y="13" width="176" height="17" rx="2" fill="#f4f2ff" />
+          {Array.from({ length: 9 }, (_, i) => (
+            <path key={i} transform={`translate(${104 + i * 19} 21.5)`} d="M0 -6 L1.8 -1.9 L5.7 -1.9 L2.6 0.8 L3.6 5 L0 2.6 L-3.6 5 L-2.6 0.8 L-5.7 -1.9 L-1.8 -1.9 Z" fill="#3a1fa8" />
+          ))}
+          {scatter(24, 360, 28).map((s, i) => (
+            <circle key={`f${i}`} className="camera-flash" cx={s.x} cy={9 + s.y} r="2.5" fill="#fff" style={{ animationDelay: `${s.d}s` }} />
+          ))}
+          <path d="M0 8 Q180 -6 360 8" stroke="#d9d2ff" strokeWidth="2.5" fill="none" />
+        </>
+      );
+    case 9:
+      return (
+        <>
+          <path d="M0 42 V13 Q180 1 360 13 V42 Z" fill="#7a1f4a" />
+          <Crowd x0={2} x1={360} rows={[14, 19, 24, 29, 34]} step={4.5} r={1.7} colors={["#ffd23f", "#ffffff", "#19a974", "#e63946", "#2f6fed", "#ff8c2b"]} lively />
+          {/* Flags of made-up nations, in two waves */}
+          {Array.from({ length: 13 }, (_, i) => (
+            <g key={i} className="crowd-jump" style={{ animationDelay: `${i * -0.17}s` }}>
+              <path d={`M${14 + i * 27} ${i % 2 ? 31 : 26} v-15`} stroke="#fff3d6" strokeWidth="1.2" />
+              {[0, 1, 2].map((k) => (
+                <rect key={k} x={14 + i * 27} y={(i % 2 ? 16 : 11) + k * 3.2} width="15" height="3.2" fill={["#e63946", "#ffffff", "#19a974", "#ffd23f", "#2f6fed"][(i * 2 + k) % 5]} />
+              ))}
+            </g>
+          ))}
+          <path d="M0 13 Q180 1 360 13" stroke="#ffd23f" strokeWidth="2.5" fill="none" />
+        </>
+      );
     default:
       return (
         <>
@@ -185,7 +218,9 @@ const BOARDS: Record<number, string[]> = {
   5: ["DNEVNI DERBI", "⚽ PRVA LIGA", "DNEVNI DERBI"],
   6: ["PREMIJER LIGA", "⚽", "DNEVNI DERBI", "⚽", "PREMIJER LIGA"],
   7: ["★ EVROPA ★", "DNEVNI DERBI", "★ EVROPA ★"],
-  8: ["👑 KROV SVIJETA", "DNEVNI DERBI", "KROV SVIJETA 👑"],
+  8: ["LIGA PRVAKA", "DNEVNI DERBI", "LIGA PRVAKA"],
+  9: ["🌍 MUNDIJAL", "DNEVNI DERBI", "MUNDIJAL 🌎"],
+  10: ["👑 KROV SVIJETA", "LEGENDE IGRE", "KROV SVIJETA 👑"],
 };
 
 /** Everything behind the far touchline: 53 px high, as in the daily match. */
@@ -213,9 +248,9 @@ export function StageLights({ stage }: { stage: number }) {
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
       <span className="beam left-[12%]" />
       <span className="beam beam-right right-[12%]" />
-      {stage >= 8 &&
+      {stage >= 9 &&
         scatter(16, 100, 10).map((s, i) => (
-          <span key={i} className="glitter" style={{ left: `${s.x}%`, animationDelay: `${-s.d * 1.6}s`, background: ["#ffdf80", "#ffffff", "#e7a92c"][i % 3] }} />
+          <span key={i} className="glitter" style={{ left: `${s.x}%`, animationDelay: `${-s.d * 1.6}s`, background: (stage === 9 ? ["#e63946", "#ffd23f", "#2f6fed", "#19a974"] : ["#ffdf80", "#ffffff", "#e7a92c"])[i % (stage === 9 ? 4 : 3)] }} />
         ))}
     </div>
   );

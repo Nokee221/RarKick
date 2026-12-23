@@ -16,7 +16,7 @@ describe("parseRush", () => {
 describe("leagues", () => {
   it("change after every two wins and never end", () => {
     expect([1, 2, 3, 4, 5, 15, 16, 17, 99].map(leagueIndex)).toEqual([0, 0, 1, 1, 2, 7, 7, 8, 49]);
-    expect([1, 16, 17, 19, 99].map((no) => league(no).name)).toEqual(["Seoska livada", "Krov svijeta", "Legenda 1", "Legenda 2", "Legenda 42"]);
+    expect([1, 15, 17, 20, 21, 23, 99].map((no) => league(no).name)).toEqual(["Seoska livada", "Liga prvaka", "Mundijal", "Krov svijeta", "Legende igre 1", "Legende igre 2", "Legende igre 40"]);
   });
 
   it("each is harder than the one before, in something, and easier in nothing", () => {

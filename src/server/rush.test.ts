@@ -94,8 +94,8 @@ describe("a run", () => {
 
   it("never runs out of leagues; legends start behind", async () => {
     let last!: RushAnswerView;
-    for (let i = 0; i < 18; i++) last = await playMatch("a", "joga");
-    expect(last.run).toMatchObject({ wins: 18, current: { name: "Legenda 1", lead: 1 }, next: { name: "Legenda 2", lead: 2 } });
+    for (let i = 0; i < 22; i++) last = await playMatch("a", "joga");
+    expect(last.run).toMatchObject({ wins: 22, current: { name: "Legende igre 1", lead: 1 }, next: { name: "Legende igre 2", lead: 2 } });
     expect(last.match).toMatchObject({ goalsFor: 8, goalsAgainst: 1 });
   });
 

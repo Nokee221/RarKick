@@ -25,6 +25,7 @@ export function whatChanges(from: RushMatchRules, to: RushMatchRules): Array<[la
     ["Netačan odgovor", signed(from.tierDeltas[0]), signed(to.tierDeltas[0])],
     ["Čest odgovor", signed(from.tierDeltas[1]), signed(to.tierDeltas[1])],
     ["Srednji odgovor", signed(from.tierDeltas[2]), signed(to.tierDeltas[2])],
+    ["Rijedak odgovor", signed(from.tierDeltas[3]), signed(to.tierDeltas[3])],
     ["Početni rezultat", `0:${from.lead}`, `0:${to.lead}`],
   ];
   return rows.filter(([, before, after]) => before !== after);
@@ -246,7 +247,7 @@ function Ladder({ best }: { best: number }) {
   return (
     <ol className="card m-0 flex list-none flex-col gap-0 overflow-hidden p-0" aria-label="Lige">
       <li className="px-3.5 py-3 text-[13px] text-text-3">
-        {best >= LEAGUES.length ? <b className="text-gold">Legenda {best - LEAGUES.length + 1}: iznad krova svijeta</b> : "Iznad krova svijeta čekaju Legende, i nema kraja."}
+        {best >= LEAGUES.length ? <b className="text-gold">Legende igre {best - LEAGUES.length + 1}: iznad krova svijeta</b> : "Iznad krova svijeta čekaju Legende igre, i nema kraja."}
       </li>
       {LEAGUES.map((l, i) => ({ l, i }))
         .reverse()

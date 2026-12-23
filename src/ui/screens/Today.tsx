@@ -123,7 +123,7 @@ export function Today({ date, club, opponent, match, rules, season, form, rush, 
 
       {rush && (
         <button type="button" onClick={onShowRush} className="card flex items-center gap-3 !border-gold/45 px-3.5 py-3 text-left">
-          <StageThumb stage={8} className="h-[52px] w-[72px] flex-none rounded-xl" />
+          <StageThumb stage={10} className="h-[52px] w-[72px] flex-none rounded-xl" />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="font-display text-[20px] leading-none font-bold tracking-[0.5px]">PUT DO VRHA</span>
             <span className="truncate text-[13px] text-text-2">

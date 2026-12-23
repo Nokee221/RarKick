@@ -17,7 +17,9 @@
     "db:seed-demo": "tsx --env-file=.env.local scripts/seed-demo.mts",
     "db:demo-user": "tsx --env-file=.env.local scripts/create-demo-user.mts",
     "db:smoke": "tsx --env-file=.env.local scripts/smoke-db.mts",
-    "cron": "node --env-file=.env.local scripts/cron.mjs"
+    "cron": "node --env-file=.env.local scripts/cron.mjs",
+    "questions": "tsx --env-file=.env.local scripts/add-questions.mts",
+    "var": "node --conditions=react-server --env-file=.env.local --import tsx scripts/var-review.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

@@ -215,6 +215,10 @@ AI nikad ne radi unutar zahtjeva igrača. Sve se dešava u pozadinskim poslovima
 
 **Pravljenje pitanja (odluka 23.12.2026.):** pitanja se ne prave preko API-ja. Pišu se u razgovoru s Claudeom (Claude pretplata), vlasnik ih pregleda, pa se upisuju u bazu uz kopiju za povrat. Noćni posao `/api/cron/questions` i skripta za plaćenu provjeru su uklonjeni. Pravila koja lista mora proći ostaju u `src/domain/aiQuestion.ts` i `src/domain/audit.ts`.
 
+Upis pitanja: `npm run questions -- check | apply <paket.json>` (`scripts/add-questions.mts`). Provjerava oblik, duplikate i zajedničke zapise, piše fajl za povrat, a novo pitanje odobrava tek kad je cijelo upisano. Dopuna liste preskače pitanja čiji je dan već pripremljen.
+
+**Grupni pregled VAR-a, bez API kredita:** kad vlasnik u razgovoru napiše „pregledaj VAR", Claude pokrene `npm run var -- list`, pročita sve što su modeli ostavili nejasnim ili odbili, zapiše samo prihvaćene odgovore (ostalo je netačno), pa `check` i `apply` (`scripts/var-review.mts`). Pregledani tekstovi dobijaju oznaku modela `claude-chat` i ne vraćaju se na spisak. `apply` pravi kopiju i ispravlja utakmice dana koji još nisu zaključani; za ranije dane odgovor samo ulazi na listu.
+
 **API kredit troši samo VAR**, najviše 0,20 $ dnevno.
 
 **Presude (otprilike jednom na sat):**

@@ -1,6 +1,7 @@
 # Pitanja po tržištu
 
-Od 500 pitanja, 90 ima smisla samo za naše tržište. Sva ostala (410) mogu se prevesti.
+Od 620 pitanja, 103 imaju smisla samo za naše tržište. Ostalih 517 mogu se prevesti.
+Tri od njih zavise od jezika, pa im odgovore treba napisati ispočetka: gramatika i književnost, mladunčad i glasanje životinja.
 Kod prijevoda treba prevesti i odgovore, a nivoe (1–4) ponovo procijeniti za tu zemlju.
 
 ## Samo Balkan
@@ -34,6 +35,7 @@ Kod prijevoda treba prevesti i odgovore, a nivoe (1–4) ponovo procijeniti za t
 
 ### Muzika
 
+- Pjesmu Željka Joksimovića, Toše Proeskog, Harija Mata Harija ili Dade Polumente
 - Pjesmu grupe Crvena jabuka, Plavi orkestar, Zabranjeno pušenje ili Azra
 - Pjevača, pjevačicu ili grupu iz regije popularnu poslije 2000. godine
 - Pjevača ili pjevačicu narodne muzike iz bivše Jugoslavije
@@ -55,6 +57,7 @@ Kod prijevoda treba prevesti i odgovore, a nivoe (1–4) ponovo procijeniti za t
 
 ### Sport
 
+- Košarkaša iz bivše Jugoslavije, bivšeg ili sadašnjeg
 - Fudbalski klub iz Srbije ili Hrvatske
 - Fudbalera koji je igrao za reprezentaciju BiH (prezime ili puno ime, do kraja 2023. godine)
 - Fudbalski klub iz Bosne i Hercegovine
@@ -69,6 +72,7 @@ Kod prijevoda treba prevesti i odgovore, a nivoe (1–4) ponovo procijeniti za t
 
 ### Poznate ličnosti
 
+- Poznatu ženu iz regije: pjevačicu, glumicu, voditeljicu, političarku ili sportistkinju
 - Poznatu osobu iz Bosne i Hercegovine
 - Glumca ili glumicu iz Srbije, Hrvatske, Crne Gore, Slovenije ili Makedonije
 - Osobu iz bivše Jugoslavije koja je poznata u svijetu
@@ -82,6 +86,16 @@ Kod prijevoda treba prevesti i odgovore, a nivoe (1–4) ponovo procijeniti za t
 
 ### Balkan
 
+- Mjesto, objekat ili pojam vezan za Tuzlu, Banju Luku, Zenicu ili Bihać
+- Žargonsku riječ ili uzrečicu koju koriste mladi na Balkanu
+- Narodnu poslovicu ili izreku (dovoljan je početak ili ključna riječ)
+- Šta se kod nas radi, govori ili iznosi kad dođu gosti
+- Festival, manifestaciju ili tradicionalni događaj iz regije
+- Jelo ili specijalitet iz Srbije, Hrvatske, Crne Gore, Slovenije, Makedonije ili s Kosova
+- Tvrđavu, most, manastir, crkvu, džamiju ili spomenik u regiji
+- Šta se priprema ili sprema za zimu (zimnica i jesenji poslovi)
+- Lika ili pojam iz narodnih pjesama, legendi i vjerovanja s Balkana
+- Posao, alat ili nešto što se radi i koristi na selu
 - Planinu u Srbiji, Hrvatskoj, Crnoj Gori, Sloveniji ili Sjevernoj Makedoniji
 - Rijeku ili jezero u Srbiji, Hrvatskoj, Crnoj Gori, Sloveniji ili Sjevernoj Makedoniji
 - Dio Sarajeva: naselje, općinu, ulicu ili poznato mjesto

@@ -146,7 +146,7 @@ Admin ekran upozorava kad su ručni setovi pripremljeni za manje od 3 dana unapr
 
 ### Podsjetnik (web push)
 
-Igrač na početnom ekranu (Danas) uključi podsjetnik (`src/ui/Reminder.tsx`): preglednik registruje `public/sw.js`, napravi pretplatu s javnim VAPID ključem i pošalje je na `POST /api/push` (gasi se s `DELETE`). Pretplate su u `push_subscriptions` (samo server). `POST /api/cron/remind` (`CRON_SECRET`, svaki dan u 17:00 UTC) šalje obavještenje samo pretplatama igrača koji taj dan nisu započeli utakmicu i briše pretplate koje push servis odbije s 404/410. Na iPhoneu radi samo kad je igra dodana na početni ekran (`src/app/manifest.ts`). Ključevi: `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`.
+Igrač na početnom ekranu (Danas) uključi podsjetnik (`src/ui/Reminder.tsx`): preglednik registruje `public/sw.js`, napravi pretplatu s javnim VAPID ključem i pošalje je na `POST /api/push` (gasi se s `DELETE`). Pri svakom otvaranju igre pretplata se ponovo pošalje serveru (`src/ui/pushClient.ts`), pa „uključeno" piše tek kad je server ima; pretplata koju preglednik izgubi pravi se ponovo ako je igrač podsjetnik uključio. Poslije uključivanja i na dugme „Pošalji probu" ide probna poruka (`POST /api/push/test`). Primaju se samo adrese poznatih push servisa. Pretplate su u `push_subscriptions` (samo server). `POST /api/cron/remind` (`CRON_SECRET`, svaki dan u 17:00 UTC) šalje obavještenje samo pretplatama igrača koji taj dan nisu započeli utakmicu i briše pretplate koje push servis odbije s 404/410; odgovor posla ima i broj neuspjelih slanja (`failed`). Na iPhoneu radi samo kad je igra dodana na početni ekran (`src/app/manifest.ts`). Ključevi: `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`.
 
 ## 7. Sigurnost
 

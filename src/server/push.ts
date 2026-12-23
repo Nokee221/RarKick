@@ -4,7 +4,7 @@ import webpush from "web-push";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireEnv } from "@/lib/env";
 import { localDate } from "@/domain/time";
-import { reminderMessage, reminderTargets, type PushSubscriptionInput, type PushSubscriptionRow } from "@/domain/reminder";
+import { TEST_MESSAGE, reminderMessage, reminderTargets, type PushSubscriptionInput, type PushSubscriptionRow } from "@/domain/reminder";
 import { repo } from "./http";
 
 export async function saveSubscription(userId: string, sub: PushSubscriptionInput): Promise<{ ok: true }> {
@@ -21,35 +21,58 @@ export async function deleteSubscription(userId: string, endpoint: string): Prom
   return { ok: true };
 }
 
+/** Every row of a select, 1000 at a time (Supabase caps one response). A failed read stops the job. */
+async function all<T>(select: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await select(from, from + 999);
+    if (error) throw new Error(error.message);
+    rows.push(...(data ?? []));
+    if ((data ?? []).length < 1000) return rows;
+  }
+}
+
+/** Sends one message. "gone": the player revoked permission or reinstalled; that phone can be forgotten. */
+async function send(s: Omit<PushSubscriptionRow, "user_id">, message: ReturnType<typeof reminderMessage>, ttl: number): Promise<"sent" | "gone" | "failed"> {
+  webpush.setVapidDetails("https://dnevni-derbi.vercel.app", requireEnv("NEXT_PUBLIC_VAPID_PUBLIC_KEY"), requireEnv("VAPID_PRIVATE_KEY"));
+  try {
+    // High urgency: otherwise a sleeping Android phone may hold the message back.
+    await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(message), { TTL: ttl, urgency: "high", timeout: 10_000 });
+    return "sent";
+  } catch (e) {
+    const status = (e as { statusCode?: number }).statusCode;
+    if (status === 404 || status === 410) return "gone";
+    console.error("push failed", new URL(s.endpoint).host, status ?? "no reply");
+    return "failed";
+  }
+}
+
+/** One test message to the player's own phone. */
+export async function sendTest(userId: string, endpoint: string): Promise<{ sent: boolean; gone: boolean }> {
+  const { data, error } = await supabaseAdmin().from("push_subscriptions").select("endpoint, p256dh, auth").eq("user_id", userId).eq("endpoint", endpoint).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return { sent: false, gone: true };
+  const result = await send(data, TEST_MESSAGE, 600);
+  if (result === "gone") await deleteSubscription(userId, endpoint);
+  return { sent: result === "sent", gone: result === "gone" };
+}
+
 /** Sends today's reminder to everyone subscribed who has not started today's match. */
 export async function sendReminders(now = new Date()) {
   const db = supabaseAdmin();
   const config = await repo().getConfig();
   const today = localDate(now, config.timezone);
 
-  const subs = ((await db.from("push_subscriptions").select("endpoint, user_id, p256dh, auth")).data ?? []) as PushSubscriptionRow[];
-  if (!subs.length) return { date: today, sent: 0, skipped: 0, removed: 0 };
-  const played = ((await db.from("matches").select("user_id").eq("date", today)).data ?? []).map((m) => m.user_id as string);
+  const subs = await all<PushSubscriptionRow>((a, b) => db.from("push_subscriptions").select("endpoint, user_id, p256dh, auth").order("endpoint").range(a, b));
+  if (!subs.length) return { date: today, sent: 0, skipped: 0, removed: 0, failed: 0 };
+  const played = await all<{ user_id: string }>((a, b) => db.from("matches").select("user_id").eq("date", today).order("id").range(a, b));
   const set = (await db.from("daily_sets").select("opponent_name").eq("date", today).maybeSingle()).data;
-  const targets = reminderTargets(subs, played);
-  const payload = JSON.stringify(reminderMessage(set?.opponent_name ?? null));
+  const targets = reminderTargets(subs, played.map((m) => m.user_id));
+  const message = reminderMessage(set?.opponent_name ?? null);
 
-  webpush.setVapidDetails("https://dnevni-derbi.vercel.app", requireEnv("NEXT_PUBLIC_VAPID_PUBLIC_KEY"), requireEnv("VAPID_PRIVATE_KEY"));
-  let sent = 0;
-  const gone: string[] = [];
-  await Promise.all(
-    targets.map(async (s) => {
-      try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 6 * 3600 });
-        sent++;
-      } catch (e) {
-        const status = (e as { statusCode?: number }).statusCode;
-        // 404/410: the player revoked permission or reinstalled; forget that phone.
-        if (status === 404 || status === 410) gone.push(s.endpoint);
-        else console.error("push failed", status);
-      }
-    }),
-  );
+  const results = await Promise.all(targets.map((s) => send(s, message, 6 * 3600)));
+  const gone = targets.filter((_, i) => results[i] === "gone").map((s) => s.endpoint);
   if (gone.length) await db.from("push_subscriptions").delete().in("endpoint", gone);
-  return { date: today, sent, skipped: subs.length - targets.length, removed: gone.length };
+  const count = (r: string) => results.filter((x) => x === r).length;
+  return { date: today, sent: count("sent"), skipped: subs.length - targets.length, removed: gone.length, failed: count("failed") };
 }

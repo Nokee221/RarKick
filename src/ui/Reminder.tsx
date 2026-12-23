@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { call } from "./api";
+import { syncSubscription, testMessage, type PushDeps } from "./pushClient";
 import { Tile, TileSteps } from "./Tile";
 
 type State = "loading" | "off" | "on" | "busy" | "denied" | "iphone" | "unsupported" | "error";
@@ -36,21 +37,54 @@ function snoozedNow(): boolean {
   return Date.now() < Number(localStorage.getItem(SNOOZE_KEY) ?? 0);
 }
 
+/** This player turned the reminder on here: bring it back if the browser loses it. */
+const WANTED_KEY = "reminder-on";
+
+async function pushDeps(): Promise<PushDeps> {
+  const reg = await navigator.serviceWorker.register("/sw.js");
+  return {
+    manager: reg.pushManager,
+    key: keyBytes(PUBLIC_KEY),
+    save: (sub) => call("POST", "/api/push", sub),
+    sendTest: (endpoint) => call("POST", "/api/push/test", { endpoint }),
+  };
+}
+
+/** One sync per page load, shared by the tile and the card; a failed one is tried again. */
+let synced: Promise<"on" | "off"> | null = null;
+
+function syncOnce(): Promise<"on" | "off"> {
+  synced ??= pushDeps()
+    .then((d) => syncSubscription(d, localStorage.getItem(WANTED_KEY) === "1"))
+    .then((s) => {
+      if (s === "on") localStorage.setItem(WANTED_KEY, "1");
+      return s;
+    })
+    .catch((e) => {
+      synced = null;
+      throw e;
+    });
+  return synced;
+}
+
+type TestState = "none" | "busy" | "sent" | "failed";
+
 /** Subscription state and the on/off actions, shared by the tile and the card. */
 function useReminder() {
   const [state, setState] = useState<State>("loading");
+  const [test, setTest] = useState<TestState>("none");
 
   useEffect(() => {
     let alive = true;
     const set = (s: State) => alive && setState(s);
-    const check = () =>
-      (async () => {
-        if (!supported()) return set(isIphoneBrowser() ? "iphone" : "unsupported");
-        if (Notification.permission === "denied") return set("denied");
-        const reg = await navigator.serviceWorker.register("/sw.js");
-        set((await reg.pushManager.getSubscription()) ? "on" : "off");
-      })().catch(() => set("unsupported"));
-    void check();
+    const check = () => {
+      if (!supported()) return set(isIphoneBrowser() ? "iphone" : "unsupported");
+      if (Notification.permission === "denied") return set("denied");
+      if (Notification.permission !== "granted") return set("off");
+      // "On" only once the server has this phone too.
+      syncOnce().then(set, () => set("error"));
+    };
+    check();
     window.addEventListener(CHANGED, check);
     return () => {
       alive = false;
@@ -63,38 +97,58 @@ function useReminder() {
     window.dispatchEvent(new Event(CHANGED));
   };
 
+  async function sendTest() {
+    setTest("busy");
+    try {
+      setTest((await testMessage(await pushDeps())) ? "sent" : "failed");
+    } catch {
+      setTest("failed");
+    }
+  }
+
   async function turnOn() {
     setState("busy");
     try {
       const permission = await Notification.requestPermission();
       if (permission !== "granted") return done(permission === "denied" ? "denied" : "off");
-      const reg = await navigator.serviceWorker.register("/sw.js");
+      const deps = await pushDeps();
       await navigator.serviceWorker.ready;
-      const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(PUBLIC_KEY) }));
-      await call("POST", "/api/push", sub.toJSON());
+      await syncSubscription(deps, true);
+      localStorage.setItem(WANTED_KEY, "1");
+      synced = Promise.resolve("on");
       done("on");
     } catch {
-      setState("error");
+      return setState("error");
     }
+    await sendTest();
   }
 
   async function turnOff() {
     setState("busy");
     try {
+      localStorage.removeItem(WANTED_KEY);
       const reg = await navigator.serviceWorker.getRegistration("/sw.js");
       const sub = await reg?.pushManager.getSubscription();
       if (sub) {
         await call("DELETE", "/api/push", { endpoint: sub.endpoint });
         await sub.unsubscribe();
       }
+      synced = Promise.resolve("off");
+      setTest("none");
       done("off");
     } catch {
       setState("error");
     }
   }
 
-  return { state, turnOn, turnOff };
+  return { state, test, turnOn, turnOff, sendTest };
 }
+
+const TEST_TEXT: Record<Exclude<TestState, "none">, string> = {
+  busy: "Šaljemo probnu poruku…",
+  sent: "Probna poruka je poslana. Ako je ne vidiš, uključi obavještenja za Derbi ili preglednik u postavkama telefona.",
+  failed: "Probna poruka nije poslana. Pokušaj ponovo malo kasnije.",
+};
 
 function IphoneSteps({ as: List = TileSteps }: { as?: (p: { children: React.ReactNode }) => React.ReactNode }) {
   return (
@@ -119,7 +173,7 @@ function IphoneSteps({ as: List = TileSteps }: { as?: (p: { children: React.Reac
  * has not said "Ne sad" in the last few days; says thanks once it is on.
  */
 export function ReminderOffer() {
-  const { state, turnOn } = useReminder();
+  const { state, test, turnOn } = useReminder();
   const [snoozed, setSnoozed] = useState(true);
   const [turnedOn, setTurnedOn] = useState(false);
   const [help, setHelp] = useState(false);
@@ -131,9 +185,9 @@ export function ReminderOffer() {
     return () => window.removeEventListener(CHANGED, check);
   }, []);
 
-  async function accept() {
-    await turnOn();
+  function accept() {
     setTurnedOn(true);
+    void turnOn();
   }
 
   function later() {
@@ -150,7 +204,12 @@ export function ReminderOffer() {
         </span>
         <span className="flex flex-col text-[14px] leading-snug">
           <b>Dogovoreno!</b>
-          <span className="text-text-2">Javimo ti se sutra u 18:00, ako još nisi odigrao.</span>
+          <span className="text-text-2">Javimo ti se u 18:00, samo onih dana kad do tada ne odigraš.</span>
+          {test !== "none" && (
+            <span role="status" className="mt-1 text-[13px] text-text-3">
+              {TEST_TEXT[test]}
+            </span>
+          )}
         </span>
       </div>
     );
@@ -202,7 +261,7 @@ function CardSteps({ children }: { children: React.ReactNode }) {
  * on when the offer card is not showing (before the match, after "Ne sad").
  */
 export function Reminder({ withOffer = false }: { withOffer?: boolean }) {
-  const { state, turnOn, turnOff } = useReminder();
+  const { state, test, turnOn, turnOff, sendTest } = useReminder();
   const [help, setHelp] = useState(false);
   const [snoozed, setSnoozed] = useState(false);
 
@@ -222,12 +281,24 @@ export function Reminder({ withOffer = false }: { withOffer?: boolean }) {
       <Tile
         icon="🔔"
         title="Podsjetnik uključen"
-        sub="Svaki dan u 18:00, ako nisi igrao"
+        sub="Stiže u 18:00, samo ako do tada ne odigraš"
         on
         extra={
-          <button type="button" onClick={turnOff} className="mt-0.5 text-[12px] font-semibold text-text-3 underline">
-            Isključi
-          </button>
+          <>
+            {test !== "none" && (
+              <span role="status" className="text-[12px] leading-snug text-text-2">
+                {TEST_TEXT[test]}
+              </span>
+            )}
+            <span className="-mb-2 flex flex-wrap gap-x-4">
+              <button type="button" onClick={sendTest} disabled={test === "busy"} className="py-2 text-[12px] font-semibold text-text-2 underline disabled:opacity-60">
+                Pošalji probu
+              </button>
+              <button type="button" onClick={turnOff} className="py-2 text-[12px] font-semibold text-text-3 underline">
+                Isključi
+              </button>
+            </span>
+          </>
         }
       />
     );

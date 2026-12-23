@@ -22,8 +22,8 @@ describe("reminderMessage", () => {
 
 describe("parseSubscription", () => {
   it("accepts a browser subscription", () => {
-    expect(parseSubscription({ endpoint: "https://push.example/x", keys: { p256dh: "k", auth: "a" } })).toEqual({
-      endpoint: "https://push.example/x",
+    expect(parseSubscription({ endpoint: "https://fcm.googleapis.com/fcm/send/x", keys: { p256dh: "k", auth: "a" } })).toEqual({
+      endpoint: "https://fcm.googleapis.com/fcm/send/x",
       p256dh: "k",
       auth: "a",
     });
@@ -31,6 +31,15 @@ describe("parseSubscription", () => {
   it("rejects anything else", () => {
     expect(parseSubscription(null)).toBeNull();
     expect(parseSubscription({ endpoint: "http://x", keys: { p256dh: "k", auth: "a" } })).toBeNull();
-    expect(parseSubscription({ endpoint: "https://x", keys: {} })).toBeNull();
+    expect(parseSubscription({ endpoint: "https://fcm.googleapis.com/x", keys: {} })).toBeNull();
+  });
+  it("takes only addresses of real push services", () => {
+    const keys = { p256dh: "k", auth: "a" };
+    for (const ok of ["https://web.push.apple.com/x", "https://updates.push.services.mozilla.com/wpush/v2/x", "https://wns2-am3p.notify.windows.com/w/?token=x"]) {
+      expect(parseSubscription({ endpoint: ok, keys })).not.toBeNull();
+    }
+    for (const bad of ["http://fcm.googleapis.com/x", "https://localhost/x", "https://fcm.googleapis.com.evil.test/x", "https://evilpush.apple.com/x", "https://fcm.googleapis.com:8443/x", "nije adresa"]) {
+      expect(parseSubscription({ endpoint: bad, keys })).toBeNull();
+    }
   });
 });

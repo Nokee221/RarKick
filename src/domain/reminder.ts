@@ -18,6 +18,25 @@ export function reminderMessage(opponentName: string | null): { title: string; b
   };
 }
 
+/** Sent right after the reminder is turned on. */
+export const TEST_MESSAGE = {
+  title: "Podsjetnik radi 🔔",
+  body: "Ovako ćemo ti se javiti u 18:00, ako taj dan još nisi odigrao.",
+  url: "/",
+};
+
+/**
+ * The push services browsers use (Chrome and most Android, Apple, Firefox,
+ * Edge). The server posts to the address the browser gives, so no other is accepted.
+ */
+const PUSH_HOSTS = ["fcm.googleapis.com", "push.apple.com", "push.services.mozilla.com", "notify.windows.com"];
+
+function isPushAddress(endpoint: string): boolean {
+  if (!URL.canParse(endpoint)) return false;
+  const { protocol, hostname, port } = new URL(endpoint);
+  return protocol === "https:" && port === "" && PUSH_HOSTS.some((h) => hostname === h || hostname.endsWith(`.${h}`));
+}
+
 /** Validates what the browser sent; null when it is not a usable subscription. */
 export function parseSubscription(body: unknown): PushSubscriptionInput | null {
   if (!body || typeof body !== "object") return null;
@@ -25,7 +44,7 @@ export function parseSubscription(body: unknown): PushSubscriptionInput | null {
   const endpoint = typeof b.endpoint === "string" ? b.endpoint : "";
   const p256dh = typeof b.keys?.p256dh === "string" ? b.keys.p256dh : "";
   const auth = typeof b.keys?.auth === "string" ? b.keys.auth : "";
-  if (!endpoint.startsWith("https://") || endpoint.length > 1000) return null;
+  if (endpoint.length > 1000 || !isPushAddress(endpoint)) return null;
   if (!p256dh || !auth || p256dh.length > 200 || auth.length > 100) return null;
   return { endpoint, p256dh, auth };
 }

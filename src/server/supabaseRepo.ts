@@ -185,9 +185,9 @@ export class SupabaseRepo implements GameRepo {
         .eq("locale", locale)
         .eq("question_id", questionId),
     );
-    const ids = snap.map((s) => s.answer_id as string);
     const [answers, aliases] = await Promise.all([
-      this.db.from("answers").select("id, canonical").in("id", ids),
+      // By question: hundreds of ids in the address would make the request fail.
+      this.db.from("answers").select("id, canonical").eq("question_id", questionId),
       this.db.from("answer_aliases").select("answer_id, normalized").eq("question_id", questionId),
     ]);
     const names = new Map(list(answers).map((a) => [a.id as string, a.canonical as string]));

@@ -60,6 +60,8 @@ select jobname, schedule, command, active from cron.job order by jobname;
 | 15.12.2026. | iz teksta 23 pitanja uklonjeni primjeri („npr.") | `questions-before-npr-cleanup-2026-12-15.json` |
 | 23.12.2026. | dodana 22 nova pitanja (12 iz opće kulture i po jedno iz svake kategorije), 6 postojećih dobilo duže liste | `paket1.povrat-1797996559718.json` |
 | 23.12.2026. | grupni pregled 140 odbijenih VAR odgovora: 3 priznata, 137 potvrđeno netačno | `odluke.kopija-1797996572310.json` |
+| 23.12.2026. | dodana druga grupa, 15 pitanja | `paket2.povrat-1797997229707.json` |
+| 23.12.2026. | dodano još 78 pitanja, ukupno 256 (252 odobrena, 4 s preko 300 odgovora kao skica dok ne bude objavljen popravljen upit) | `paket3.povrat-1797998393187.json` |
 
 VAR presude i izmjene u admin panelu nastaju redovno i ne upisuju se ovdje.
 

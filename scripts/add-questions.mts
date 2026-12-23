@@ -4,7 +4,7 @@
  *   npm run questions -- check <package.json>    checks everything, saves nothing
  *   npm run questions -- apply <package.json>    writes an undo file, then saves
  *
- * Package: { "questions": [{ prompt, shortLabel, categoryId, answers: [{ canonical, aliases, tier }], blocked? }],
+ * Package: { "questions": [{ prompt, shortLabel, categoryId, answers: [{ canonical, aliases, tier }], blocked?, draft? }],
  *            "additions": [{ id, answers: [...], spellings: [{ answerId, normalized }] }] }
  * Additions make the list of an existing question longer. A question whose day
  * is prepared (today or later) is skipped: its tiers are already fixed.
@@ -54,7 +54,7 @@ const newQuestions = pack.questions.map((q) => {
   const answers = checkAnswers(value.shortLabel, q.answers);
   if (answers.length < MIN_ANSWERS) problems.push(`${q.prompt}: premalo odgovora`);
   const own = new Set(answers.flatMap(spellings));
-  return { ...value, answers, blocked: ((q.blocked ?? []) as string[]).filter((b) => !own.has(b)) };
+  return { ...value, answers, draft: q.draft === true, blocked: ((q.blocked ?? []) as string[]).filter((b) => !own.has(b)) };
 });
 
 const prepared = new Set((must(await db.from("daily_set_questions").select("question_id").gte("date", today)) as Row[]).map((r) => r.question_id));
@@ -106,7 +106,7 @@ if (mode === "apply") {
     note();
     await insertAnswers(row.id, q.answers);
     if (q.blocked.length) must(await db.from("answer_verdicts").insert(q.blocked.map((normalized) => ({ question_id: row.id, normalized, verdict: "wrong", decided_by: "ai", model: "claude-chat" }))).select("normalized"));
-    must(await db.from("questions").update({ status: "approved" }).eq("id", row.id).select("id"));
+    if (!q.draft) must(await db.from("questions").update({ status: "approved" }).eq("id", row.id).select("id"));
   }
   for (const a of additions) {
     await insertAnswers(a.id, a.answers);

@@ -129,7 +129,7 @@ pg_cron svakih 10 min šalje `POST /api/cron/daily` s tajnim ključem. Job je **
 1. **Zatvori napuštene utakmice.** Za `in_progress` utakmice kojima je isteklo vrijeme (20 s + 2 s) preostala pitanja postaju timeout i utakmica se završava.
 2. **Agregiraj jučer**, tek kad nema otvorenih jučerašnjih utakmica i kad dan nije u `stats_aggregated_days`.
 3. **Pripremi danas** (datum po Europe/Sarajevo):
-   - Ako nema objavljenog seta, automatska rezerva bira 8 `approved` pitanja iz 8 različitih kategorija s `last_used_on` starijim od 60 dana (`source = 'auto'`).
+   - Ako nema objavljenog seta, automatska rezerva bira 8 `approved` pitanja iz 8 različitih kategorija s `last_used_on` starijim od 60 dana (`source = 'auto'`). Ako takvih nema u 8 kategorija, ostatak popunjavaju pitanja koja najduže nisu korištena.
    - Kreiraj `daily_tier_snapshot` i ažuriraj `last_used_on`.
    - Odredi AI protivnika (ime, grb, boja) deterministički iz datuma.
 4. **Rezervni put:** `/api/match/start` poziva istu funkciju za pripremu dana ako dan još nije pripremljen.

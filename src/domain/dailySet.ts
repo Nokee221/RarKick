@@ -1,6 +1,8 @@
 /**
  * Automatic daily set (docs/ARCHITECTURE.md § 6): when no set was published,
  * pick approved questions from different categories that were not used recently.
+ * If too few categories have such a question, the longest unused ones fill the
+ * gap, so a day is never left without a match.
  */
 
 import { shuffled } from "./random";
@@ -15,7 +17,7 @@ export interface QuestionCandidate {
 
 export class NotEnoughQuestionsError extends Error {
   constructor(public readonly categoriesAvailable: number, public readonly needed: number) {
-    super(`Only ${categoriesAvailable} categories have usable questions, ${needed} needed`);
+    super(`Only ${categoriesAvailable} categories have approved questions, ${needed} needed`);
   }
 }
 
@@ -30,6 +32,16 @@ export function pickDailyQuestions(
   const byCategory = new Map<number, QuestionCandidate[]>();
   for (const q of usable) {
     byCategory.set(q.categoryId, [...(byCategory.get(q.categoryId) ?? []), q]);
+  }
+  if (byCategory.size < options.count) {
+    const longestUnused = new Map<number, QuestionCandidate>();
+    for (const q of candidates) {
+      if (byCategory.has(q.categoryId)) continue;
+      const best = longestUnused.get(q.categoryId);
+      if (!best || q.lastUsedOn! < best.lastUsedOn!) longestUnused.set(q.categoryId, q);
+    }
+    const spare = [...longestUnused.values()].sort((a, b) => (a.lastUsedOn! < b.lastUsedOn! ? -1 : 1));
+    for (const q of spare.slice(0, options.count - byCategory.size)) byCategory.set(q.categoryId, [q]);
   }
   if (byCategory.size < options.count) {
     throw new NotEnoughQuestionsError(byCategory.size, options.count);

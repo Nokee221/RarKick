@@ -28,7 +28,7 @@ Otvori igru → prijava (Google) → današnja utakmica → 8 pitanja (~3–4 mi
 - **Pitanja pravi AI, unaprijed**, u razgovoru s Claudeom, bez troška API kredita (odluka 23.12.2026.; ranije ih je pravio noćni posao). Za svako pitanje nastaju tekst, što potpunija lista tačnih odgovora, sinonimi i početni nivoi. Vlasnik pregleda pitanja prije upisa u bazu.
 - Admin **nije obavezan** odobravati svako pitanje. Može pregledati zalihu, ispraviti je ili izbaciti pitanje prije nego što dođe na red.
 - AI nikad ne radi tokom utakmice. Pitanje i lista odgovora za dan su gotovi prije ponoći.
-- Pitanje se može ponoviti najranije nakon **60 dana** (podesivo).
+- Pitanje se može ponoviti najranije nakon **60 dana** (podesivo). Izuzetak: ako za neki dan nema dovoljno takvih pitanja, uzimaju se ona koja najduže nisu korištena, da dan ne ostane prazan.
 
 ## 3. Validacija odgovora
 

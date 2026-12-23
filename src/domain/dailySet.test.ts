@@ -25,11 +25,28 @@ describe("pickDailyQuestions", () => {
   it("skips questions used in the last 60 days", () => {
     const recent = pool(10, 1, "2026-11-01");
     const fresh = pool(7, 1).map((q) => ({ ...q, id: `fresh-${q.id}` }));
-    expect(() => pickDailyQuestions([...recent, ...fresh], opts, seededRandom(1))).toThrow(NotEnoughQuestionsError);
+    const ids = pickDailyQuestions([...recent, ...fresh, ...pool(8, 1).map((q) => ({ ...q, id: `more-${q.id}` }))], opts, seededRandom(1));
+    expect(ids.some((id) => /^q/.test(id))).toBe(false);
 
     // Exactly 60 days ago is allowed again.
     const old = pool(10, 1, "2026-10-12");
     expect(pickDailyQuestions(old, opts, seededRandom(1))).toHaveLength(8);
+  });
+
+  it("fills missing categories with the longest unused questions", () => {
+    const candidates: QuestionCandidate[] = [
+      ...pool(6, 1),
+      { id: "recent-6", categoryId: 6, lastUsedOn: "2026-12-09" },
+      { id: "older-6", categoryId: 6, lastUsedOn: "2026-10-20" },
+      { id: "recent-7", categoryId: 7, lastUsedOn: "2026-12-10" },
+      { id: "older-8", categoryId: 8, lastUsedOn: "2026-10-25" },
+    ];
+    const ids = pickDailyQuestions(candidates, opts, seededRandom(1));
+    expect([...ids].sort()).toEqual(["older-6", "older-8", "q0", "q1", "q2", "q3", "q4", "q5"]);
+  });
+
+  it("fails only when there are fewer categories than questions", () => {
+    expect(() => pickDailyQuestions(pool(7, 5), opts, seededRandom(1))).toThrow(NotEnoughQuestionsError);
   });
 
   it("prefers never-used questions within a category", () => {

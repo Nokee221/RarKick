@@ -36,6 +36,16 @@ button:not(:disabled) {
   cursor: pointer;
 }
 
+/* Zidare: a brick wall under a floodlight. */
+.wall {
+  background:
+    radial-gradient(90% 120% at 50% -10%, rgba(255, 236, 200, 0.28), transparent 62%),
+    linear-gradient(180deg, rgba(20, 8, 4, 0.25), rgba(12, 6, 4, 0.68)),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.42) 0 2px, transparent 2px 20px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.34) 0 2px, transparent 2px 46px),
+    #8a4430;
+}
+
 .pitch {
   background: repeating-linear-gradient(90deg, #1e7a44 0 34px, #1a6d3c 34px 68px);
 }

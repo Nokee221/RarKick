@@ -34,6 +34,7 @@ export type GameErrorCode =
   | "name_taken"
   | "invalid_club"
   | "already_played"
+  | "no_runs_left"
   | "no_open_match"
   | "question_not_started"
   | "wrong_position"
@@ -114,6 +115,8 @@ export interface AnswerResultView {
   var: VarStatus | null;
   /** Ball position to animate to (goal line after a goal). */
   displayBall: number;
+  /** Zidare only: the list does not know the answer, nothing was recorded, and the player may try again. */
+  retriesLeft?: number;
   match: MatchView;
 }
 

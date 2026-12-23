@@ -39,3 +39,8 @@ export function untilMidnight(now: number): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${pad(Math.floor(left / 3600))}:${pad(Math.floor((left % 3600) / 60))}:${pad(left % 60)}`;
 }
+
+/** 1 pobjeda, 2–4 pobjede, 5+ pobjeda. */
+export function winsWord(n: number): string {
+  return matchesWord(n) === "utakmice" ? "pobjede" : "pobjeda";
+}

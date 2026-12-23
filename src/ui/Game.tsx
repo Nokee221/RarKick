@@ -11,19 +11,23 @@ import { HowTo } from "./screens/HowTo";
 import { Login } from "./screens/Login";
 import { Match } from "./screens/Match";
 import { Result } from "./screens/Result";
+import { Rush } from "./screens/Rush";
 import { Table } from "./screens/Table";
 import { Today } from "./screens/Today";
 
-type Screen = "loading" | "login" | "club" | "today" | "match" | "result" | "table" | "error";
+type Screen = "loading" | "login" | "club" | "today" | "match" | "result" | "table" | "rush" | "error";
+type Tab = "today" | "rush" | "table";
 const SEEN_HOWTO = "du:seen-howto";
-const TITLES = { today: "DANAS", result: "REZULTAT", table: "TABELA" } as const;
-const TITLE_ICONS = { today: "⚽", result: "📋", table: "🏆" } as const;
+const TITLES = { today: "DANAS", result: "REZULTAT", table: "TABELA", rush: "ZIDARE" } as const;
+const TITLE_ICONS = { today: "⚽", result: "📋", table: "🏆", rush: "🧱" } as const;
 
-export function TabBar({ active, onChange }: { active: "today" | "table"; onChange: (s: "today" | "table") => void }) {
-  const tabs = [
+/** `rush`: the Zidare tab, only while the mode is open. */
+export function TabBar({ active, rush = false, onChange }: { active: Tab; rush?: boolean; onChange: (s: Tab) => void }) {
+  const tabs: Array<[Tab, string, string]> = [
     ["today", "Danas", "M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"],
+    ...(rush ? [["rush", "Zidare", "M3 5h18v14H3zM3 9.7h18M3 14.3h18M9 5v4.7M15 9.7v4.6M9 14.3V19"] as [Tab, string, string]] : []),
     ["table", "Tabela", "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"],
-  ] as const;
+  ];
   return (
     <nav
       className="flex h-[68px] flex-none rounded-t-[22px] border-t border-[rgba(92,196,122,0.24)] bg-[linear-gradient(180deg,#1f3b2a,#162d1f)]"
@@ -59,6 +63,7 @@ export function Game({ demo }: { demo: boolean }) {
   const [match, setMatch] = useState<MatchView | null>(null);
   const [howto, setHowto] = useState<"closed" | "info" | "before-play">("closed");
   const [busy, setBusy] = useState(false);
+  const [rushPlaying, setRushPlaying] = useState(false);
   const [error, setError] = useState("");
 
   const apply = useCallback((t: TodayView) => {
@@ -147,11 +152,11 @@ export function Game({ demo }: { demo: boolean }) {
     });
 
   const club = today?.club ?? null;
-  const inMatch = screen === "match";
+  const inMatch = screen === "match" || (screen === "rush" && rushPlaying);
 
   return (
-    <Shell club={club} inMatch={inMatch} onLogout={screen === "today" || screen === "table" ? logout : undefined}>
-      {(screen === "today" || screen === "result" || screen === "table") && (
+    <Shell club={club} inMatch={inMatch} onLogout={screen === "today" || screen === "table" || (screen === "rush" && !rushPlaying) ? logout : undefined}>
+      {(screen === "today" || screen === "result" || screen === "table" || (screen === "rush" && !rushPlaying)) && (
         <div className="flex h-16 flex-none items-center justify-between px-5">
           <span className="flex items-center gap-2.5 font-display text-[28px] font-bold tracking-[1px]">
             <span aria-hidden="true" className="text-[24px]">
@@ -203,6 +208,8 @@ export function Game({ demo }: { demo: boolean }) {
           rules={today.rules}
           season={today.season}
           form={today.form ?? []}
+          rush={today.rush ?? null}
+          onShowRush={() => setScreen("rush")}
           busy={busy}
           error={error}
           demo={demo}
@@ -216,9 +223,12 @@ export function Game({ demo }: { demo: boolean }) {
       {screen === "result" && club && match && <Result club={club} match={match} onBack={() => setScreen("today")} />}
       {screen === "table" && today && <Table today={today.date} competition={today.competition} />}
 
-      {(screen === "today" || screen === "table") && (
+      {screen === "rush" && club && <Rush club={club} onPlaying={setRushPlaying} />}
+
+      {(screen === "today" || screen === "table" || (screen === "rush" && !rushPlaying)) && (
         <TabBar
           active={screen}
+          rush={Boolean(today?.rush)}
           onChange={(s) => {
             if (s === "today" && screen !== "today") void load();
             setScreen(s);
@@ -227,6 +237,25 @@ export function Game({ demo }: { demo: boolean }) {
       )}
 
       {howto !== "closed" && <HowTo cta={howto === "before-play" ? "Kreni na utakmicu" : "Razumijem"} answerSeconds={today?.rules.answerSeconds ?? 25} onClose={closeHowto} />}
+    </Shell>
+  );
+}
+
+/** Zidare alone, for the local page /dev-zidare. */
+export function RushGame({ club }: { club: Club }) {
+  const [playing, setPlaying] = useState(false);
+  return (
+    <Shell club={club} inMatch={playing}>
+      {!playing && (
+        <span className="flex h-16 flex-none items-center gap-2.5 px-5 font-display text-[28px] font-bold tracking-[1px]">
+          <span aria-hidden="true" className="text-[24px]">
+            {TITLE_ICONS.rush}
+          </span>
+          {TITLES.rush}
+        </span>
+      )}
+      <Rush club={club} onPlaying={setPlaying} />
+      {!playing && <TabBar active="rush" rush onChange={() => undefined} />}
     </Shell>
   );
 }

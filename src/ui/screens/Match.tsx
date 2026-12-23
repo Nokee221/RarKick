@@ -11,14 +11,26 @@ import { playSound, setSoundOn, soundOn, stopSound, unlockSounds } from "../soun
 import { TIER_STYLES, answerSquare, shortClub, signed } from "../theme";
 
 
+/** Where the match is played: the daily one, or a match of Zidare. */
+export interface MatchActions {
+  answer: (position: number, answer: string) => Promise<AnswerResultView>;
+  next: () => Promise<MatchView>;
+  current: () => Promise<MatchView>;
+}
+
 interface Props {
   club: Club;
   match: MatchView;
   onMatch: (m: MatchView) => void;
   onFinished: (m: MatchView) => void;
+  /** Must keep its identity between renders. */
+  actions?: MatchActions;
+  /** Small line under the score. */
+  label?: string;
+  hint?: string;
 }
 
-export function Match({ club, match, onMatch, onFinished }: Props) {
+export function Match({ club, match, onMatch, onFinished, actions = api, label, hint = "Jedan pokušaj. Što rjeđi tačan odgovor, to lopta ide dalje." }: Props) {
   const [answer, setAnswer] = useState("");
   const [result, setResult] = useState<AnswerResultView | null>(null);
   /** The question just answered, kept on screen during the reveal. */
@@ -31,6 +43,8 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
   const [possession, setPossession] = useState<Possession>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  /** Zidare: the last answer is not on the list, another one may be tried. */
+  const [retry, setRetry] = useState("");
   const [now, setNow] = useState(() => serverNow());
   const sending = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -41,7 +55,7 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
   /** Something got out of step (another tab, a refresh): take the server's state. */
   const resync = useCallback(async () => {
     try {
-      const m = await api.current();
+      const m = await actions.current();
       setResult(null);
       setBall(m.ball);
       if (m.status === "finished") onFinished(m);
@@ -49,7 +63,7 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
     } catch (e) {
       setError(errorMessage(e));
     }
-  }, [onFinished, onMatch]);
+  }, [actions, onFinished, onMatch]);
 
   const submit = useCallback(
     async (text: string) => {
@@ -58,17 +72,25 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
       setBusy(true);
       setError("");
       try {
-        const r = await api.answer(q.position, text);
+        const r = await actions.answer(q.position, text);
+        if (r.retriesLeft !== undefined) {
+          setRetry(text.trim() ? `„${text.trim()}“ nije na listi. Probaj drugi, još ${r.retriesLeft === 1 ? "jedan pokušaj" : `${r.retriesLeft} pokušaja`}.` : "Upiši odgovor.");
+          setAnswer("");
+          inputRef.current?.focus();
+          return;
+        }
+        setRetry("");
+        setAnswer(text);
         setAsked({ category: q.category, prompt: q.prompt });
         setResult(r);
         setBall(r.displayBall);
-        setPossession(r.delta > 0 ? "me" : "opp");
+        setPossession(r.delta > 0 ? "me" : r.delta < 0 ? "opp" : null);
         onMatch(r.match);
         // Joga bonito first (the rarest answers), then the goal scene once the ball reaches the net.
         let after = 0;
         if (r.tier === 4) playSound("joga");
         else if (r.delta > 0) playSound("cheer");
-        else if (!r.goal) playSound("minus");
+        else if (r.delta < 0 && !r.goal) playSound("minus");
         if (r.tier === 4) {
           setCelebration("joga");
           after = CELEBRATION_MS.joga;
@@ -105,7 +127,7 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
         setBusy(false);
       }
     },
-    [q, onMatch, resync],
+    [q, actions, onMatch, resync],
   );
 
   // Countdown; when it reaches zero, send whatever is typed.
@@ -141,7 +163,7 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
     setBusy(true);
     setError("");
     try {
-      const m = await api.next();
+      const m = await actions.next();
       setResult(null);
       setGoal(null);
       setCelebration(null);
@@ -197,7 +219,8 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
             <span className="max-w-[104px] truncate font-display text-sm font-semibold tracking-[1px]">{shortClub(match.opponent.name)}</span>
           </div>
         </div>
-        <div className="grid grid-cols-8 gap-[5px]" aria-hidden="true">
+        {label && <span className="-my-1 text-center text-[11px] font-semibold tracking-[1.5px] text-text-3">{label}</span>}
+        <div className="grid gap-[5px]" style={{ gridTemplateColumns: `repeat(${match.total}, 1fr)` }} aria-hidden="true">
           {Array.from({ length: match.total }, (_, i) => {
             const h = match.history[i];
             const bg = h ? answerSquare(h).square : i === match.position && phase === "question" ? "#E7C873" : "#24392B";
@@ -263,7 +286,8 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
                 autoComplete="off"
                 autoCapitalize="off"
                 spellCheck={false}
-                disabled={busy}
+                // Not disabled: that would close the phone keyboard between two tries.
+                readOnly={busy}
                 className="h-[54px] min-w-0 flex-1 rounded-2xl border-[1.5px] border-accent bg-surface px-4 text-[17px] text-white"
               />
               <button type="submit" disabled={busy} className="h-[54px] rounded-2xl bg-accent px-[18px] text-base font-bold text-bg disabled:opacity-60">
@@ -271,7 +295,13 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
               </button>
             </form>
             <ErrorText>{error}</ErrorText>
-            <span className="text-[13px] text-text-3">Jedan pokušaj. Što rjeđi tačan odgovor, to lopta ide dalje.</span>
+            {retry ? (
+              <span role="status" className="text-[14px] font-semibold text-gold [overflow-wrap:anywhere]">
+                {retry}
+              </span>
+            ) : (
+              <span className="text-[13px] text-text-3">{hint}</span>
+            )}
           </>
         )}
 
@@ -291,7 +321,7 @@ export function Match({ club, match, onMatch, onFinished }: Props) {
                   <span className="text-[13px] text-text-2">{revealMessage(result, heldScore === null)}</span>
                 </div>
               </div>
-              <span className="font-display text-[38px] font-bold" style={{ color: result.delta > 0 ? "#3FBF6E" : "#FF8A80" }}>
+              <span className="font-display text-[38px] font-bold" style={{ color: result.delta > 0 ? "#3FBF6E" : result.delta < 0 ? "#FF8A80" : "#C7D3CB" }}>
                 {signed(result.delta)}
               </span>
             </div>

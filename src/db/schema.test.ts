@@ -488,3 +488,56 @@ describe("closing a day", () => {
     expect(rows[0]).toEqual({ server: true, anon: false });
   });
 });
+
+describe("Zidare", () => {
+  const Q = "00000000-0000-0000-0000-0000000000aa";
+  let n = 0;
+  const run = (user: string, wins: number, gf: number, ga: number, ms: number, status = "finished", date = "2027-01-15", attempt = ++n) =>
+    db.exec(`insert into public.rush_runs (id, user_id, date, attempt, status, wins, goals_for, goals_against, answers, answer_ms, match)
+             values (gen_random_uuid(), '${user}', '${date}', ${attempt}, '${status}', ${wins}, ${gf}, ${ga}, 10, ${ms}, '{}')`);
+  const table = async (user: string | null, top: number, around: number, skip = "{}") =>
+    (await db.query<{ pos: number; total: number; club_name: string; wins: number }>(`select * from public.rush_table($1, $2, $3, $4)`, [user, top, around, skip])).rows;
+
+  it("is closed until it is opened", async () => {
+    const { rows } = await db.query<{ value: unknown }>(`select value from public.app_config where key = 'rush'`);
+    expect(rows[0].value).toEqual({ open: false, runsPerDay: 3 });
+  });
+
+  it("allows one open run per player and each attempt once", async () => {
+    await run(U1, 1, 3, 1, 90_000, "in_progress", "2027-01-15", 1);
+    await expect(run(U1, 0, 0, 0, 0, "in_progress", "2027-01-15", 2)).rejects.toThrow(/rush_runs_open_idx/);
+    await expect(run(U1, 0, 0, 0, 0, "finished", "2027-01-15", 1)).rejects.toThrow(/duplicate key/);
+    await db.exec(`delete from public.rush_runs`);
+  });
+
+  it("ranks the best run of each player: wins, goal difference, goals, speed", async () => {
+    n = 0;
+    await run(U1, 5, 12, 4, 90_000);
+    await run(U1, 3, 20, 1, 10_000);
+    await run(U2, 5, 12, 4, 80_000);
+    await run(U3, 7, 9, 5, 90_000, "in_progress");
+    await run(U4, 0, 0, 2, 90_000);
+    expect((await table(null, 50, 2)).map((r) => [Number(r.pos), r.club_name, r.wins])).toEqual([[1, "FK Lastavica", 7], [2, "NK Vjetrenjača", 5], [3, "FK Zmajevi", 5]]);
+  });
+
+  it("returns the top, the player and the total only, without skipped players", async () => {
+    expect((await table(U1, 1, 0)).map((r) => [Number(r.pos), Number(r.total)])).toEqual([[1, 3], [3, 3]]);
+    expect((await table(null, 1, 0, `{${U3}}`))[0].club_name).toBe("NK Vjetrenjača");
+  });
+
+  it("counts an unknown answer once per text", async () => {
+    await db.exec(`insert into public.questions (id, category_id, prompt, short_label, status)
+                   select '${Q}', min(id), 'Navedi nešto za zid', 'Zid', 'draft' from public.categories`);
+    await db.exec(`select public.rush_miss('${Q}', 'cigla', 'Cigla'); select public.rush_miss('${Q}', 'cigla', 'cigla')`);
+    const { rows } = await db.query(`select raw_input, count from public.rush_misses`);
+    expect(rows).toEqual([{ raw_input: "Cigla", count: 2 }]);
+  });
+
+  it("is callable by the server role only", async () => {
+    const { rows } = await db.query<{ server: boolean; anon: boolean; authed: boolean }>(`
+      select has_function_privilege('service_role', 'public.rush_table(uuid, integer, integer, uuid[])', 'execute') as server,
+             has_function_privilege('anon', 'public.rush_table(uuid, integer, integer, uuid[])', 'execute') as anon,
+             has_function_privilege('authenticated', 'public.rush_miss(uuid, text, text)', 'execute') as authed`);
+    expect(rows[0]).toEqual({ server: true, anon: false, authed: false });
+  });
+});

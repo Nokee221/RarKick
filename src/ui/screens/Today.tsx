@@ -7,7 +7,7 @@ import type { Opponent } from "@/domain/opponent";
 import { Crest, ErrorText, MadeBy, VarNote } from "../parts";
 import { OUTCOME, TIER_STYLES } from "../theme";
 import type { Tier } from "@/domain/config";
-import { dateLabel, matchesWord, monthName, untilMidnight } from "../time";
+import { dateLabel, matchesWord, monthName, untilMidnight, winsWord } from "../time";
 import { serverNow, type TodayView } from "../api";
 import { InstallApp } from "../InstallApp";
 import { Reminder, ReminderOffer } from "../Reminder";
@@ -31,16 +31,19 @@ interface Props {
   rules: { questions: number; answerSeconds: number };
   season: TodayView["season"];
   form: TodayView["form"];
+  /** The Zidare card, null while the mode is closed. */
+  rush: TodayView["rush"];
   busy: boolean;
   error: string;
   demo: boolean;
   onPlay: () => void;
   onShowResult: () => void;
   onShowTable: () => void;
+  onShowRush: () => void;
   onDemoReset: () => void;
 }
 
-export function Today({ date, club, opponent, match, rules, season, form, busy, error, demo, onPlay, onShowResult, onShowTable, onDemoReset }: Props) {
+export function Today({ date, club, opponent, match, rules, season, form, rush, busy, error, demo, onPlay, onShowResult, onShowTable, onShowRush, onDemoReset }: Props) {
   const finished = match?.status === "finished";
   const inProgress = match?.status === "in_progress";
   const outcome = finished && match.result ? OUTCOME[match.result.outcome] : null;
@@ -116,6 +119,19 @@ export function Today({ date, club, opponent, match, rules, season, form, busy, 
       )}
 
       {!finished && formCard}
+
+      {rush && (
+        <button type="button" onClick={onShowRush} className="wall flex items-center gap-3 rounded-[20px] border border-gold/35 px-4 py-3.5 text-left">
+          <span aria-hidden="true" className="text-[28px]">🧱</span>
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="font-display text-[20px] leading-none font-bold tracking-[0.5px]">ZIDARE</span>
+            <span className="truncate text-[13px] text-[#EAD9CF]">
+              {rush.record ? `Rekord drži ${rush.record.clubName}: ${rush.record.wins} ${winsWord(rush.record.wins)}` : "Igraj dok ne izgubiš. Rekord još niko ne drži."}
+            </span>
+          </span>
+          <span aria-hidden="true" className="text-[18px] font-bold text-gold">→</span>
+        </button>
+      )}
 
       {/* Season */}
       {season && (

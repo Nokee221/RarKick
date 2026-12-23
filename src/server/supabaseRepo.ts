@@ -4,7 +4,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { DEFAULT_CONFIG, type GameConfig, type Tier } from "@/domain/config";
 import type { AnswerTier } from "@/domain/tiers";
 import { parseCompetition } from "@/domain/competition";
-import type { AnswerRow, Club, DayInfo, GameRepo, LeaderboardPage, LeaderboardRow, MatchRow, TierInputRow } from "./repo";
+import { parseRush } from "@/domain/rush";
+import { resolveTier } from "@/domain/tiers";
+import type { AnswerRow, Club, DayInfo, GameRepo, LeaderboardPage, LeaderboardRow, MatchRow, SnapshotAnswer, TierInputRow } from "./repo";
 
 function check<T>(result: { data: T; error: { message: string } | null }): T {
   if (result.error) throw new Error(result.error.message);
@@ -25,6 +27,10 @@ export async function pages<T>(query: (from: number, to: number) => PromiseLike<
 function list<T>(result: { data: T[] | null; error: { message: string } | null }): T[] {
   return check(result) ?? [];
 }
+
+/** Shared by all requests of one server process (a repo lives for one request). */
+const liveAnswers = new Map<string, { at: number; answers: SnapshotAnswer[] }>();
+const LIVE_ANSWERS_MS = 10 * 60_000;
 
 interface MatchDb {
   id: string;
@@ -79,6 +85,7 @@ export class SupabaseRepo implements GameRepo {
       answerMaxLength: v.answer_max_length ?? DEFAULT_CONFIG.answerMaxLength,
       timezone: v.timezone ?? DEFAULT_CONFIG.timezone,
       competition: parseCompetition(v.competition),
+      rush: parseRush(v.rush),
     };
     this.config = { value, at: Date.now() };
     return value;
@@ -201,6 +208,46 @@ export class SupabaseRepo implements GameRepo {
       aliases: byAnswer.get(s.answer_id as string) ?? [],
       tier: s.tier as AnswerTier,
     }));
+  }
+
+  async getQuestion(id: string) {
+    const q = check(await this.db.from("questions").select("prompt, short_label, categories(name)").eq("id", id).single()) as unknown as {
+      prompt: string;
+      short_label: string;
+      categories: { name: string };
+    };
+    return { questionId: id, prompt: q.prompt, shortLabel: q.short_label, category: q.categories.name };
+  }
+
+  async getLiveAnswers(questionId: string): Promise<SnapshotAnswer[]> {
+    // The same few hundred questions come back all day: whole lists are read once per ten minutes.
+    const hit = liveAnswers.get(questionId);
+    if (hit && Date.now() - hit.at < LIVE_ANSWERS_MS) return hit.answers;
+    const [config, tiers, names, aliases] = await Promise.all([
+      this.getConfig(),
+      this.getTierInputs([questionId]),
+      pages((a, b) => this.db.from("answers").select("id, canonical").eq("question_id", questionId).order("id").range(a, b)),
+      pages((a, b) => this.db.from("answer_aliases").select("answer_id, normalized").eq("question_id", questionId).order("id").range(a, b)),
+    ]);
+    const nameOf = new Map(names.map((n) => [n.id as string, n.canonical as string]));
+    const aliasesOf = new Map<string, string[]>();
+    for (const a of aliases) aliasesOf.set(a.answer_id as string, [...(aliasesOf.get(a.answer_id as string) ?? []), a.normalized as string]);
+    const answers = tiers.map((t) => ({
+      answerId: t.answerId,
+      canonical: nameOf.get(t.answerId)!,
+      aliases: aliasesOf.get(t.answerId) ?? [],
+      tier: resolveTier(t, config).tier,
+    }));
+    if (liveAnswers.size >= 400) liveAnswers.clear();
+    liveAnswers.set(questionId, { at: Date.now(), answers });
+    return answers;
+  }
+
+  async isJudgedWrong(questionId: string, normalized: string) {
+    const rows = list(
+      await this.db.from("answer_verdicts").select("verdict").eq("question_id", questionId).eq("normalized", normalized).eq("verdict", "wrong"),
+    );
+    return rows.length > 0;
   }
 
   async getAnswerNames(answerIds: string[]) {

@@ -151,6 +151,21 @@ export class MemoryRepo implements GameRepo {
       });
   }
 
+  async getQuestion(id: string) {
+    const q = this.questions.get(id)!;
+    return { questionId: id, prompt: q.prompt, shortLabel: q.shortLabel ?? q.prompt.slice(0, 20), category: q.category };
+  }
+
+  async getLiveAnswers(questionId: string) {
+    return this.questions
+      .get(questionId)!
+      .answers.map((a) => ({ answerId: a.id, canonical: a.canonical, aliases: (a.aliases ?? []).map(normalizeAnswer), tier: a.editorialTier }));
+  }
+
+  async isJudgedWrong(questionId: string, normalized: string) {
+    return this.verdicts.some((v) => v.questionId === questionId && v.normalized === normalized && v.verdict === "wrong");
+  }
+
   async getAnswerNames(answerIds: string[]) {
     const wanted = new Set(answerIds);
     return new Map([...this.questions.values()].flatMap((q) => q.answers.filter((a) => wanted.has(a.id)).map((a) => [a.id, a.canonical] as const)));

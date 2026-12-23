@@ -1,5 +1,7 @@
 import { getToday } from "@/server/game";
 import { handle, repo } from "@/server/http";
+import { rushTeaser } from "@/server/rush";
+import { rushDeps } from "@/server/rushDeps";
 import { currentUser } from "@/lib/supabase/session";
 
 /** Today's opponent, and the player's club and match if signed in. */
@@ -7,6 +9,11 @@ export async function GET() {
   return handle(async () => {
     const user = await currentUser();
     const today = await getToday(repo(), user?.id ?? null, Date.now());
-    return { ...today, signedIn: user !== null, suggestedName: user?.name ?? null };
+    // The extra mode must never take the daily match down with it.
+    const rush = await rushTeaser(rushDeps()).catch((e) => {
+      console.error("zidare:", e);
+      return null;
+    });
+    return { ...today, rush, signedIn: user !== null, suggestedName: user?.name ?? null };
   });
 }

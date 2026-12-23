@@ -1,6 +1,7 @@
 /**
  * Stores questions written in a Claude conversation (no API credit).
  *
+ *   npm run questions -- list <out.md>           every question there is, by category
  *   npm run questions -- check <package.json>    checks everything, saves nothing
  *   npm run questions -- apply <package.json>    writes an undo file, then saves
  *
@@ -8,6 +9,7 @@
  *            "additions": [{ id, answers: [...], spellings: [{ answerId, normalized }] }] }
  * Additions make the list of an existing question longer. A question whose day
  * is prepared (today or later) is skipped: its tiers are already fixed.
+ * How to write questions: docs/PITANJA.md.
  */
 
 import { createClient } from "@supabase/supabase-js";
@@ -20,12 +22,26 @@ import { localDate } from "../src/domain/time";
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- untyped rows
 const [mode, file] = process.argv.slice(2);
-if (!["check", "apply"].includes(mode) || !file) throw new Error("usage: add-questions.mts check|apply <package.json>");
+if (!["list", "check", "apply"].includes(mode) || !file) throw new Error("usage: add-questions.mts list <out.md> | check|apply <package.json>");
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 const must = <T,>(r: { data: T; error: { message: string } | null }): NonNullable<T> => {
   if (r.error) throw new Error(r.error.message);
   return r.data as NonNullable<T>;
 };
+
+if (mode === "list") {
+  const categories = must(await db.from("categories").select("id, name").order("id")) as Row[];
+  const rows: Row[] = [];
+  for (let from = 0; from === rows.length; from += 1000)
+    rows.push(...must(await db.from("questions").select("prompt, status, category_id, answers!answers_question_id_fkey(count)").order("prompt").order("id").range(from, from + 999)));
+  const section = (c: Row) => {
+    const own = rows.filter((q) => q.category_id === c.id);
+    return [`## ${c.id} ${c.name} (${own.length})`, "", ...own.map((q) => `- ${q.prompt} [${q.answers[0]?.count ?? 0}${q.status === "approved" ? "" : `, ${q.status}`}]`), ""].join("\n");
+  };
+  writeFileSync(file, categories.map(section).join("\n"));
+  console.log(`${rows.length} pitanja → ${file}`);
+  process.exit(0);
+}
 
 const pack = JSON.parse(readFileSync(file, "utf8")) as { questions: Row[]; additions: Row[] };
 const problems: string[] = [];
@@ -58,6 +74,22 @@ const newQuestions = pack.questions.map((q) => {
   return { ...value, answers, draft: q.draft === true, blocked: ((q.blocked ?? []) as string[]).filter((b) => !own.has(b)) };
 });
 
+/** Existing questions that already accept at least half of the new answers: probably the same question in other words. */
+async function similar(answers: AnswerInput[]): Promise<string[]> {
+  const names = [...new Set(answers.map((a) => normalizeAnswer(a.canonical)))];
+  const hits = new Map<string, Set<string>>();
+  for (let i = 0; i < names.length; i += 100)
+    for (let from = 0; ; from += 1000) {
+      const rows = must(await db.from("answer_aliases").select("question_id, normalized").in("normalized", names.slice(i, i + 100)).order("id").range(from, from + 999)) as Row[];
+      for (const r of rows) hits.set(r.question_id, (hits.get(r.question_id) ?? new Set()).add(r.normalized));
+      if (rows.length < 1000) break;
+    }
+  const close = [...hits].map(([id, found]) => ({ id, share: found.size / names.length })).filter((h) => h.share >= 0.5).sort((a, b) => b.share - a.share).slice(0, 3);
+  if (!close.length) return [];
+  const known = must(await db.from("questions").select("id, prompt").in("id", close.map((c) => c.id))) as Row[];
+  return close.map((c) => `${Math.round(c.share * 100)}% istih odgovora: ${known.find((k) => k.id === c.id)?.prompt}`);
+}
+
 const prepared = new Set((must(await db.from("daily_set_questions").select("question_id").gte("date", today)) as Row[]).map((r) => r.question_id));
 const additions: Array<{ id: string; prompt: string; before: number; answers: AnswerInput[]; spellings: Row[] }> = [];
 for (const add of pack.additions) {
@@ -81,7 +113,10 @@ for (const add of pack.additions) {
   additions.push({ id: add.id, prompt: q.prompt, before: answers.length, answers: parsed, spellings: add.spellings.filter((s: Row) => ids.has(s.answerId) && !taken.has(s.normalized) && !wrong.has(s.normalized) && !own.has(s.normalized)) });
 }
 
-for (const q of newQuestions) console.log(`novo, ${q.answers.length} odgovora: ${q.prompt}`);
+for (const q of newQuestions) {
+  console.log(`novo, ${q.answers.length} odgovora: ${q.prompt}`);
+  for (const s of await similar(q.answers)) console.log(`  ? slično, ${s}`);
+}
 for (const a of additions) console.log(`dopuna ${a.before} → ${a.before + a.answers.length}, ${a.spellings.length} zapisa: ${a.prompt.slice(0, 80)}`);
 console.log(`${newQuestions.length} novih, ${additions.length} dopunjenih, problema ${problems.length}`);
 for (const p of problems) console.log("  !", p);

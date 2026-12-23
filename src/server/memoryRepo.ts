@@ -205,9 +205,9 @@ export class MemoryRepo implements GameRepo {
     return { ...row };
   }
 
-  async getVarInfo(date: string, locale: string, questionIds: string[]) {
+  async getVarInfo(date: string, locale: string, questionIds: string[], texts: string[]) {
     return {
-      verdicts: this.verdicts.filter((v) => questionIds.includes(v.questionId)),
+      verdicts: this.verdicts.filter((v) => questionIds.includes(v.questionId) && texts.includes(v.normalized)),
       dayFinal: this.finalDays.has(`${date}|${locale}`),
     };
   }

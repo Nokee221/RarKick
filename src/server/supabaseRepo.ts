@@ -11,6 +11,16 @@ function check<T>(result: { data: T; error: { message: string } | null }): T {
   return result.data;
 }
 
+/** All rows of a query, page by page: the database returns at most 1000 at once. The query needs a fixed order. */
+export async function pages<T>(query: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>, size = 1000): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += size) {
+    const rows = list(await query(from, from + size - 1));
+    out.push(...rows);
+    if (rows.length < size) return out;
+  }
+}
+
 /** Like check, for queries that return a list. */
 function list<T>(result: { data: T[] | null; error: { message: string } | null }): T[] {
   return check(result) ?? [];
@@ -98,8 +108,8 @@ export class SupabaseRepo implements GameRepo {
   }
 
   async listCandidates(locale: string) {
-    const rows = list(
-      await this.db.from("questions").select("id, category_id, last_used_on").eq("locale", locale).eq("status", "approved"),
+    const rows = await pages((a, b) =>
+      this.db.from("questions").select("id, category_id, last_used_on").eq("locale", locale).eq("status", "approved").order("id").range(a, b),
     );
     return rows.map((r) => ({ id: r.id as string, categoryId: r.category_id as number, lastUsedOn: r.last_used_on as string | null }));
   }
@@ -111,13 +121,14 @@ export class SupabaseRepo implements GameRepo {
 
   async getTierInputs(questionIds: string[]): Promise<TierInputRow[]> {
     const [answers, stats, totals] = await Promise.all([
-      this.db.from("answers").select("id, question_id, editorial_tier").in("question_id", questionIds).eq("active", true),
-      this.db.from("answer_stats").select("answer_id, count").in("question_id", questionIds),
+      // Eight long lists together pass 1000 rows.
+      pages((a, b) => this.db.from("answers").select("id, question_id, editorial_tier").in("question_id", questionIds).eq("active", true).order("id").range(a, b)),
+      pages((a, b) => this.db.from("answer_stats").select("answer_id, count").in("question_id", questionIds).order("answer_id").range(a, b)),
       this.db.from("question_totals").select("question_id, total_answers").in("question_id", questionIds),
     ]);
-    const counts = new Map(list(stats).map((s) => [s.answer_id as string, s.count as number]));
+    const counts = new Map(stats.map((s) => [s.answer_id as string, s.count as number]));
     const sums = new Map(list(totals).map((t) => [t.question_id as string, t.total_answers as number]));
-    return list(answers).map((a) => ({
+    return answers.map((a) => ({
       answerId: a.id as string,
       questionId: a.question_id as string,
       editorialTier: a.editorial_tier as AnswerTier,
@@ -291,9 +302,9 @@ export class SupabaseRepo implements GameRepo {
     }));
   }
 
-  async getVarInfo(date: string, locale: string, questionIds: string[]) {
+  async getVarInfo(date: string, locale: string, questionIds: string[], texts: string[]) {
     const [verdicts, final] = await Promise.all([
-      this.db.from("answer_verdicts").select("question_id, normalized, verdict, decided_at").in("question_id", questionIds),
+      this.db.from("answer_verdicts").select("question_id, normalized, verdict, decided_at").in("question_id", questionIds).in("normalized", texts),
       this.db.from("stats_aggregated_days").select("date").eq("date", date).eq("locale", locale).maybeSingle(),
     ]);
     if (verdicts.error) throw new Error(verdicts.error.message);

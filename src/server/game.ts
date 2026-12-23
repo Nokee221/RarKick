@@ -241,11 +241,11 @@ async function load(repo: GameRepo, row: MatchRow): Promise<Loaded> {
 }
 
 /**
- * Texts judged wrong for a question, which never pass as a typo. Only verdicts
+ * The text itself if it was judged wrong for the question: it never passes as a typo. Only verdicts
  * from before the day count, so the rule is the same for everyone that day.
  */
-async function blockedTexts(repo: GameRepo, day: DayInfo, questionId: string, config: GameConfig): Promise<Set<string>> {
-  const { verdicts } = await repo.getVarInfo(day.date, day.locale, [questionId]);
+async function blockedTexts(repo: GameRepo, day: DayInfo, questionId: string, text: string, config: GameConfig): Promise<Set<string>> {
+  const { verdicts } = await repo.getVarInfo(day.date, day.locale, [questionId], [text]);
   return new Set(
     verdicts
       .filter((v) => v.verdict === "wrong" && (v.decidedAt === undefined || localDate(new Date(v.decidedAt), config.timezone) < day.date))
@@ -260,7 +260,7 @@ async function varStatuses(repo: GameRepo, m: Loaded): Promise<Array<VarStatus |
   const ids = new Map<number, string>();
   const qs = await Promise.all(candidates.map((a) => repo.getDayQuestion(m.day.date, m.day.locale, a.position)));
   candidates.forEach((a, i) => ids.set(a.position, qs[i].questionId));
-  const info = await repo.getVarInfo(m.day.date, m.day.locale, [...new Set(ids.values())]);
+  const info = await repo.getVarInfo(m.day.date, m.day.locale, [...new Set(ids.values())], candidates.map((a) => a.normalized));
   return m.answers.map((a) => {
     const qid = ids.get(a.position);
     if (!qid) return null;
@@ -509,7 +509,7 @@ export async function answerQuestion(
     const index = buildAnswerIndex(
       answers.map((a) => ({ id: a.answerId, canonical: a.canonical, aliases: a.aliases, editorialTier: a.tier })),
     );
-    const match = matchAnswer(index, raw, await blockedTexts(repo, m.day, q.questionId, m.config));
+    const match = matchAnswer(index, raw, await blockedTexts(repo, m.day, q.questionId, normalizeAnswer(raw), m.config));
     if (match.matched) {
       const hit = answers.find((a) => a.answerId === match.answerId)!;
       answerId = hit.answerId;

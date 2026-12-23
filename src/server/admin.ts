@@ -399,7 +399,7 @@ export async function listUnrecognized() {
   }));
   const questionIds = [...new Set(items.map((i) => i.questionId))];
   const answers = questionIds.length
-    ? (must(await db().from("answers").select("id, question_id, canonical").in("question_id", questionIds).order("canonical")) as Array<Record<string, string>>)
+    ? ((await all((a, b) => db().from("answers").select("id, question_id, canonical").in("question_id", questionIds).order("canonical").order("id").range(a, b))) as Array<Record<string, string>>)
     : [];
   const byQuestion: Record<string, Array<{ id: string; canonical: string }>> = {};
   for (const a of answers) (byQuestion[a.question_id] ??= []).push({ id: a.id, canonical: a.canonical });

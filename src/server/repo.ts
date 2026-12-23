@@ -152,8 +152,8 @@ export interface GameRepo {
   }): Promise<boolean>;
   getDayQuestion(date: string, locale: string, position: number): Promise<DayQuestion>;
   getSnapshotAnswers(date: string, locale: string, questionId: string): Promise<SnapshotAnswer[]>;
-  /** Verdicts on the given questions and whether the day is final, for VAR. */
-  getVarInfo(date: string, locale: string, questionIds: string[]): Promise<VarInfo>;
+  /** Verdicts on these texts of the given questions, and whether the day is final, for VAR. */
+  getVarInfo(date: string, locale: string, questionIds: string[], texts: string[]): Promise<VarInfo>;
 
   getClub(userId: string): Promise<Club | null>;
   /** "name_taken" if another club uses the name (any letter case), "exists" if the user has a club. */

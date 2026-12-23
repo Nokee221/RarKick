@@ -29,7 +29,7 @@ export interface GameConfig {
   timezone: string;
   /** The prize competition, null when there is none. */
   competition: Competition | null;
-  /** The "Zidare" mode; closed until opened in app_config. */
+  /** The "Put do vrha" mode; closed until opened in app_config. */
   rush: RushSettings;
 }
 

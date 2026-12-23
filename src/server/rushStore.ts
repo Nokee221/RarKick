@@ -1,4 +1,4 @@
-/** Storage of "Zidare" runs: Supabase in production, memory for tests and local development. */
+/** Storage of "Put do vrha" runs: Supabase in production, memory for tests and local development. */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { MatchState } from "@/domain/match";
@@ -30,7 +30,6 @@ export interface RushRun {
   /** Grows with every write; a write with an old number is refused. */
   rev: number;
   wins: number;
-  draws: number;
   goalsFor: number;
   goalsAgainst: number;
   /** Answers given and their total time in ms, for the tie-breaker. */
@@ -53,16 +52,16 @@ export interface RushRow {
   date: string;
 }
 
-export interface RushTable {
-  top: RushRow[];
+/** Only the record and the player's own best run are shown. */
+export interface RushRecords {
+  record: RushRow | null;
   me: RushRow | null;
-  /** The player with neighbours, only when they are outside the top. */
-  around: RushRow[];
-  total: number;
 }
 
 export interface RushStore {
   getOpenRun(userId: string): Promise<RushRun | null>;
+  /** Ends the open run, if any: leaving the game gives the run up. */
+  closeRun(userId: string): Promise<void>;
   countRuns(userId: string, date: string): Promise<number>;
   /** Questions of the player's latest runs, oldest first. */
   recentQuestions(userId: string): Promise<string[]>;
@@ -71,18 +70,13 @@ export interface RushStore {
   /** Stores the run if its `rev` is still the stored one; the new rev is one higher. */
   saveRun(run: RushRun): Promise<boolean>;
   addMiss(questionId: string, normalized: string, raw: string): Promise<void>;
-  table(userId: string | null, top: number, around: number, skip?: string[]): Promise<RushTable>;
+  records(userId: string | null, skip?: string[]): Promise<RushRecords>;
 }
 
 /** Runs whose questions a player should not get again soon. */
 const RECENT_RUNS = 30;
 
-function cut(rows: RushRow[], userId: string | null, top: number, total: number): RushTable {
-  const me = rows.find((r) => r.userId === userId) ?? null;
-  return { top: rows.filter((r) => r.rank <= top), me, around: me && me.rank > top ? rows.filter((r) => r.rank > top) : [], total };
-}
-
-const COLUMNS = "id, user_id, date, attempt, status, rev, wins, draws, goals_for, goals_against, answers, answer_ms, used, match";
+const COLUMNS = "id, user_id, date, attempt, status, rev, wins, goals_for, goals_against, answers, answer_ms, used, match";
 
 export class SupabaseRushStore implements RushStore {
   constructor(private readonly db: SupabaseClient) {}
@@ -92,9 +86,14 @@ export class SupabaseRushStore implements RushStore {
     if (error) throw new Error(error.message);
     if (!r) return null;
     return {
-      id: r.id, userId: r.user_id, date: r.date, attempt: r.attempt, status: r.status, rev: r.rev, wins: r.wins, draws: r.draws,
+      id: r.id, userId: r.user_id, date: r.date, attempt: r.attempt, status: r.status, rev: r.rev, wins: r.wins,
       goalsFor: r.goals_for, goalsAgainst: r.goals_against, answers: r.answers, answerMs: Number(r.answer_ms), used: r.used, match: r.match as RushMatch,
     } as RushRun;
+  }
+
+  async closeRun(userId: string) {
+    const { error } = await this.db.from("rush_runs").update({ status: "finished" }).eq("user_id", userId).eq("status", "in_progress");
+    if (error) throw new Error(error.message);
   }
 
   async countRuns(userId: string, date: string) {
@@ -111,7 +110,7 @@ export class SupabaseRushStore implements RushStore {
 
   private values(run: RushRun) {
     return {
-      status: run.status, wins: run.wins, draws: run.draws, goals_for: run.goalsFor, goals_against: run.goalsAgainst,
+      status: run.status, wins: run.wins, goals_for: run.goalsFor, goals_against: run.goalsAgainst,
       answers: run.answers, answer_ms: run.answerMs, used: run.used, match: run.match,
     };
   }
@@ -141,8 +140,8 @@ export class SupabaseRushStore implements RushStore {
     if (error) throw new Error(error.message);
   }
 
-  async table(userId: string | null, top: number, around: number, skip: string[] = []) {
-    const { data, error } = await this.db.rpc("rush_table", { p_user: userId, p_top: top, p_around: around, p_skip: skip });
+  async records(userId: string | null, skip: string[] = []) {
+    const { data, error } = await this.db.rpc("rush_records", { p_user: userId, p_skip: skip });
     if (error) throw new Error(error.message);
     const rows = (data as Array<Record<string, unknown>>).map((r) => ({
       rank: Number(r.pos),
@@ -155,7 +154,7 @@ export class SupabaseRushStore implements RushStore {
       goalDiff: Number(r.goal_diff),
       date: String(r.date),
     }));
-    return cut(rows, userId, top, data.length ? Number(data[0].total) : 0);
+    return { record: rows.find((r) => r.rank === 1) ?? null, me: rows.find((r) => r.userId === userId) ?? null };
   }
 }
 
@@ -169,6 +168,10 @@ export class MemoryRushStore implements RushStore {
   async getOpenRun(userId: string) {
     const run = this.runs.find((r) => r.userId === userId && r.status === "in_progress");
     return run ? structuredClone(run) : null;
+  }
+
+  async closeRun(userId: string) {
+    for (const r of this.runs) if (r.userId === userId) r.status = "finished";
   }
 
   async countRuns(userId: string, date: string) {
@@ -197,7 +200,7 @@ export class MemoryRushStore implements RushStore {
     this.misses.set(key, (this.misses.get(key) ?? 0) + 1);
   }
 
-  async table(userId: string | null, top: number, around: number, skip: string[] = []) {
+  async records(userId: string | null, skip: string[] = []) {
     const key = (r: RushRun) => [-r.wins, r.goalsAgainst - r.goalsFor, -r.goalsFor, r.answerMs / Math.max(1, r.answers)];
     const cmp = (a: RushRun, b: RushRun) => {
       const ka = key(a), kb = key(b);
@@ -212,8 +215,6 @@ export class MemoryRushStore implements RushStore {
         ? [{ rank: i + 1, userId: r.userId, clubName: club.name, displayName: club.displayName, crestId: club.crestId, crestColor: club.crestColor, wins: r.wins, goalDiff: r.goalsFor - r.goalsAgainst, date: r.date }]
         : [];
     });
-    const mine = rows.find((r) => r.userId === userId)?.rank ?? 0;
-    const shown = rows.filter((r) => r.rank <= top || (mine > top && Math.abs(r.rank - mine) <= around));
-    return cut(shown, userId, top, rows.length);
+    return { record: rows[0] ?? null, me: rows.find((r) => r.userId === userId) ?? null };
   }
 }

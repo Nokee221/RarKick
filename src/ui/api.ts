@@ -19,7 +19,7 @@ export interface TodayView {
   competition?: { name: string; from: string; to: string; excluded: boolean } | null;
   /** Last days' results, oldest first; null = no match that day. */
   form: Array<"win" | "draw" | "loss" | null>;
-  /** The "Zidare" mode, null while it is closed. */
+  /** The "Put do vrha" mode, null while it is closed. */
   rush?: { record: RushRow | null } | null;
   signedIn: boolean;
   suggestedName: string | null;
@@ -78,9 +78,9 @@ export const api = {
   leaderboard: (period: Period) => call<LeaderboardView>("GET", `/api/leaderboard?period=${period}`),
   rush: () => call<RushHome>("GET", "/api/rush"),
   rushStart: () => call<RushView>("POST", "/api/rush/start"),
-  rushNext: () => call<RushView>("POST", "/api/rush/next"),
-  rushCurrent: () => call<RushView>("POST", "/api/rush/current"),
-  rushAnswer: (position: number, answer: string) => call<RushAnswerView>("POST", "/api/rush/answer", { position, answer }),
+  rushNext: (run: string) => call<RushView>("POST", "/api/rush/next", { run }),
+  rushCurrent: (run: string) => call<RushView>("POST", "/api/rush/current", { run }),
+  rushAnswer: (run: string, position: number, answer: string) => call<RushAnswerView>("POST", "/api/rush/answer", { run, position, answer }),
   demoLogin: () => call<{ ok: true }>("POST", "/api/dev/login"),
   demoReset: () => call<{ ok: true }>("POST", "/api/dev/reset"),
   logout: () => call<{ ok: true }>("POST", "/api/auth/logout"),

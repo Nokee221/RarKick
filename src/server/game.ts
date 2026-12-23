@@ -115,7 +115,7 @@ export interface AnswerResultView {
   var: VarStatus | null;
   /** Ball position to animate to (goal line after a goal). */
   displayBall: number;
-  /** Zidare only: the list does not know the answer, nothing was recorded, and the player may try again. */
+  /** Put do vrha only: the list does not know the answer, nothing was recorded, and the player may try again. */
   retriesLeft?: number;
   match: MatchView;
 }

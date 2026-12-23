@@ -1,7 +1,9 @@
 /**
- * "Zidare" services (docs/ZIDARE.md): a run is match after match until the
- * first defeat. No VAR and no waiting: the lists decide at once, and an answer
- * they do not know may be tried again while the clock runs.
+ * "Put do vrha" services (docs/PUT-DO-VRHA.md): a run is match after match for
+ * as long as the club wins. No VAR and no waiting: the lists decide at once,
+ * and in the lower leagues an answer they do not know may be tried again.
+ * A run belongs to the page that started it (its id is sent with every call),
+ * so leaving the game gives the run up.
  */
 
 import type { GameConfig, Tier } from "@/domain/config";
@@ -10,35 +12,30 @@ import { buildAnswerIndex, matchAnswer } from "@/domain/matchAnswer";
 import { normalizeAnswer } from "@/domain/normalize";
 import { OPPONENT_NAMES, pickOpponent, type Opponent } from "@/domain/opponent";
 import { seedFrom, seededRandom, shuffled } from "@/domain/random";
-import { RUSH_TRIES, WAVES, pickRushQuestions, rushConfig, rushPool, waveIndex } from "@/domain/rush";
+import { league, leagueIndex, pickRushQuestions, rushConfig, rushPool, type League } from "@/domain/rush";
 import { TIER_LABELS } from "@/domain/tiers";
 import { localDate } from "@/domain/time";
 import { GameError, type AnswerResultView, type MatchView } from "./game";
 import { LOCALE, type GameRepo } from "./repo";
-import type { RushRow, RushRun, RushStore, RushTable } from "./rushStore";
+import type { RushRecords, RushRow, RushRun, RushStore } from "./rushStore";
 
 export interface RushDeps {
   repo: GameRepo;
   store: RushStore;
 }
 
-/** What the next opponent plays by, shown before each match. */
-export interface RushMatchRules {
+/** What a match is played by. */
+export interface RushMatchRules extends League {
   no: number;
-  /** 1-based. */
-  wave: number;
-  waveName: string;
-  answerSeconds: number;
-  tierDeltas: Record<Tier, number>;
+  /** 0-based place of the league on the way up. */
+  leagueIndex: number;
 }
 
 export interface RushRunView {
+  id: string;
   status: "in_progress" | "finished";
   wins: number;
-  draws: number;
-  goalsFor: number;
-  goalsAgainst: number;
-  /** The match on screen, and the one that follows a win or a draw. */
+  /** The match on screen, and the one that follows a win. */
   current: RushMatchRules;
   next: RushMatchRules;
 }
@@ -53,18 +50,14 @@ export type RushAnswerView = AnswerResultView & { run: RushRunView };
 export interface RushHome {
   runsPerDay: number;
   runsLeft: number;
-  /** An unfinished run to go back to. */
-  open: RushView | null;
-  table: RushTable;
+  records: RushRecords;
+  /** League of the player's best run, -1 before the first win. */
+  bestLeague: number;
   first: RushMatchRules;
 }
 
-const TOP = 50;
-const AROUND = 2;
-
 function rules(no: number): RushMatchRules {
-  const i = waveIndex(no);
-  return { no, wave: i + 1, waveName: WAVES[i].name, answerSeconds: WAVES[i].answerSeconds, tierDeltas: WAVES[i].tierDeltas };
+  return { ...league(no), no, leagueIndex: leagueIndex(no) };
 }
 
 /** Every opponent of a run has another name, until all of them have played. */
@@ -110,11 +103,9 @@ async function toView(repo: GameRepo, run: RushRun, base: GameConfig): Promise<R
       review: done ? state.answers.map((a, i) => ({ position: a.position, ...match.given[i], tier: a.tier, delta: a.delta, timedOut: a.timedOut, var: null })) : null,
     },
     run: {
+      id: run.id,
       status: run.status,
       wins: run.wins,
-      draws: run.draws,
-      goalsFor: run.goalsFor,
-      goalsAgainst: run.goalsAgainst,
       current: rules(match.no),
       next: rules(match.no + 1),
     },
@@ -126,7 +117,7 @@ async function save(store: RushStore, run: RushRun): Promise<RushRun> {
   return { ...run, rev: run.rev + 1 };
 }
 
-/** The run after an answer; a finished match is added to the run, and a defeat ends it. */
+/** The run after an answer; a finished match is added to the run, and only a win keeps it going. */
 function advance(run: RushRun, state: MatchState, given: RushRun["match"]["given"][number], answerMs: number): RushRun {
   const next: RushRun = {
     ...run,
@@ -139,10 +130,9 @@ function advance(run: RushRun, state: MatchState, given: RushRun["match"]["given
   return {
     ...next,
     wins: run.wins + (outcome === "win" ? 1 : 0),
-    draws: run.draws + (outcome === "draw" ? 1 : 0),
     goalsFor: run.goalsFor + state.goalsFor,
     goalsAgainst: run.goalsAgainst + state.goalsAgainst,
-    status: outcome === "loss" ? "finished" : "in_progress",
+    status: outcome === "win" ? "in_progress" : "finished",
   };
 }
 
@@ -157,24 +147,22 @@ async function settle(deps: RushDeps, run: RushRun, base: GameConfig, now: numbe
   return save(deps.store, advance(run, result.state, { shortLabel, input: "", answer: null }, config.answerSeconds * 1000));
 }
 
-async function requireRun(deps: RushDeps, userId: string, base: GameConfig, now: number): Promise<RushRun> {
+async function requireRun(deps: RushDeps, userId: string, runId: unknown, base: GameConfig, now: number): Promise<RushRun> {
   const run = await deps.store.getOpenRun(userId);
-  if (!run) throw new GameError("no_open_match", 404);
+  if (!run || run.id !== runId) throw new GameError("no_open_match", 404);
   return settle(deps, run, base, now);
 }
 
 export async function rushHome(deps: RushDeps, userId: string, now: number): Promise<RushHome> {
   const config = await openConfig(deps.repo);
   const date = localDate(new Date(now), config.timezone);
-  const found = await deps.store.getOpenRun(userId);
-  const run = found && (await settle(deps, found, config, now));
-  const [played, table] = await Promise.all([deps.store.countRuns(userId, date), deps.store.table(userId, TOP, AROUND, config.competition?.excluded)]);
+  const [played, records] = await Promise.all([deps.store.countRuns(userId, date), deps.store.records(userId, config.competition?.excluded)]);
   return {
     runsPerDay: config.rush.runsPerDay,
     runsLeft: Math.max(0, config.rush.runsPerDay - played),
-    // The time may just have run out on the match that decided the run.
-    open: run?.status === "in_progress" ? await toView(deps.repo, run, config) : null,
-    table,
+    records,
+    // The league reached with the last win: two wins open the next one.
+    bestLeague: records.me ? leagueIndex(records.me.wins + 1) : -1,
     first: rules(1),
   };
 }
@@ -183,71 +171,69 @@ export async function rushHome(deps: RushDeps, userId: string, now: number): Pro
 export async function rushTeaser(deps: RushDeps): Promise<{ record: RushRow | null } | null> {
   const config = await deps.repo.getConfig();
   if (!config.rush.open) return null;
-  const { top } = await deps.store.table(null, 1, 0, config.competition?.excluded);
-  return { record: top[0] ?? null };
+  const { record } = await deps.store.records(null, config.competition?.excluded);
+  return { record };
 }
 
 async function pickMatch(deps: RushDeps, userId: string, today: string, no: number, seed: string) {
   const [candidates, seen] = await Promise.all([deps.repo.listCandidates(LOCALE), deps.store.recentQuestions(userId)]);
   const ids = pickRushQuestions(rushPool(candidates, today), seen, rushConfig(no, await deps.repo.getConfig()).questionsPerMatch, seededRandom(seedFrom(seed)));
   if (!ids) throw new GameError("day_unavailable", 503);
-  return { no, questionIds: ids, tries: 0, state: createMatch(), given: [] };
+  return { no, questionIds: ids, tries: 0, state: { ...createMatch(), goalsAgainst: league(no).lead }, given: [] };
 }
 
-/** "Zidaj": a new run, the next match of the run, or back to the match in progress. */
-export async function startRush(deps: RushDeps, userId: string, now: number, clock: () => number = () => now, club = () => deps.repo.getClub(userId)): Promise<RushView> {
+/** A new run. One that is still open was left, so it ends here with the wins it has. */
+export async function startRush(deps: RushDeps, userId: string, now: number, clock: () => number = () => now): Promise<RushView> {
   const config = await openConfig(deps.repo);
-  if (!(await club())) throw new GameError("no_club", 403);
+  if (!(await deps.repo.getClub(userId))) throw new GameError("no_club", 403);
   const today = localDate(new Date(now), config.timezone);
-  const open = await deps.store.getOpenRun(userId);
-
-  if (open) {
-    const run = await settle(deps, open, config, now);
-    // The clock ran out on the last question: show how that match ended first.
-    if (run.match.state.status === "finished" && run.rev !== open.rev) return toView(deps.repo, run, config);
-    if (run.match.state.status === "finished") {
-      const no = run.match.no + 1;
-      const match = await pickMatch(deps, userId, today, no, `rush:${run.id}:${no}`);
-      await save(deps.store, { ...run, match, used: [...run.used, ...match.questionIds] });
-    }
-    return nextRushQuestion(deps, userId, now, clock);
-  }
-
   const played = await deps.store.countRuns(userId, today);
   if (played >= config.rush.runsPerDay) throw new GameError("no_runs_left", 409);
   const id = crypto.randomUUID();
   const match = await pickMatch(deps, userId, today, 1, `rush:${id}:1`);
+  await deps.store.closeRun(userId);
   const created = await deps.store.createRun({
     id, userId, date: today, attempt: played + 1, status: "in_progress", rev: 0,
-    wins: 0, draws: 0, goalsFor: 0, goalsAgainst: 0, answers: 0, answerMs: 0, used: match.questionIds, match,
+    wins: 0, goalsFor: 0, goalsAgainst: 0, answers: 0, answerMs: 0, used: match.questionIds, match,
   });
   if (!created) throw new GameError("conflict", 409);
-  return nextRushQuestion(deps, userId, now, clock);
+  return nextRush(deps, userId, id, now, clock);
 }
 
-/** Starts the timer of the current question last, at `clock()`, as in the daily match. */
-export async function nextRushQuestion(deps: RushDeps, userId: string, now: number, clock: () => number = () => now): Promise<RushView> {
+/**
+ * The next question, or the next match after a win. The timer starts last, at
+ * `clock()`, as in the daily match.
+ */
+export async function nextRush(deps: RushDeps, userId: string, runId: unknown, now: number, clock: () => number = () => now): Promise<RushView> {
   const config = await openConfig(deps.repo);
-  const run = await requireRun(deps, userId, config, now);
+  const open = await deps.store.getOpenRun(userId);
+  if (!open || open.id !== runId) throw new GameError("no_open_match", 404);
+  let run = await settle(deps, open, config, now);
+  if (run.match.state.status === "finished") {
+    // The clock ran out on the last question just now: show how that match ended first.
+    if (run.rev !== open.rev) return toView(deps.repo, run, config);
+    const no = run.match.no + 1;
+    const match = await pickMatch(deps, userId, localDate(new Date(now), config.timezone), no, `rush:${run.id}:${no}`);
+    run = { ...run, match, used: [...run.used, ...match.questionIds] };
+  } else if (run.match.state.questionStartedAt !== null) return toView(deps.repo, run, config);
   const { state } = run.match;
-  if (state.status === "finished" || state.questionStartedAt !== null) return toView(deps.repo, run, config);
   // Warms the cached list, so checking the answer is quick.
   await deps.repo.getLiveAnswers(run.match.questionIds[state.currentPosition]);
   const started = startQuestion(state, Math.max(now, clock()));
   return toView(deps.repo, await save(deps.store, { ...run, match: { ...run.match, state: started } }), config);
 }
 
-/** State after a page refresh. Never starts a timer. */
-export async function currentRush(deps: RushDeps, userId: string, now: number): Promise<RushView> {
+/** The state when a page got out of step (a lost answer). Never starts a timer. */
+export async function currentRush(deps: RushDeps, userId: string, runId: unknown, now: number): Promise<RushView> {
   const config = await openConfig(deps.repo);
-  return toView(deps.repo, await requireRun(deps, userId, config, now), config);
+  return toView(deps.repo, await requireRun(deps, userId, runId, config, now), config);
 }
 
-export async function answerRush(deps: RushDeps, userId: string, input: { position: unknown; answer: unknown }, now: number): Promise<RushAnswerView> {
+export async function answerRush(deps: RushDeps, userId: string, input: { run: unknown; position: unknown; answer: unknown }, now: number): Promise<RushAnswerView> {
   const { repo, store } = deps;
   const base = await openConfig(repo);
   const run = await store.getOpenRun(userId);
-  if (!run) throw new GameError("no_open_match", 404);
+  if (!run || run.id !== input.run) throw new GameError("no_open_match", 404);
   const { match } = run;
   const { state } = match;
   const config = rushConfig(match.no, base);
@@ -279,11 +265,12 @@ export async function answerRush(deps: RushDeps, userId: string, input: { positi
       // An empty box costs nothing but time; an unknown answer costs a try.
       const tries = match.tries + (text ? 1 : 0);
       const timeLeft = now < state.questionStartedAt + config.answerSeconds * 1000;
-      const again = timeLeft && tries < RUSH_TRIES;
+      const allowed = league(match.no).tries;
+      const again = timeLeft && tries < allowed;
       if (again) {
         const saved = text ? await save(store, { ...run, match: { ...match, tries } }) : run;
         if (found.reason === "no_match" && !judged) await store.addMiss(questionId, text, raw);
-        return { ...result(await toView(repo, saved, base), { reason, tier: 0, answer: null, delta: 0, goal: null, displayBall: state.ballPosition }), retriesLeft: RUSH_TRIES - tries };
+        return { ...result(await toView(repo, saved, base), { reason, tier: 0, answer: null, delta: 0, goal: null, displayBall: state.ballPosition }), retriesLeft: allowed - tries };
       }
       if (found.reason === "no_match" && !judged) await store.addMiss(questionId, text, raw);
     }

@@ -1,4 +1,4 @@
--- "Zidare" (docs/ZIDARE.md): one row per run. The match being played lives in
+-- "Put do vrha" (docs/PUT-DO-VRHA.md): one row per run. The match being played lives in
 -- `match` (jsonb), because its answers are not needed once it is over; `rev`
 -- makes every write conditional, so a double submit can never count twice.
 -- Nothing here touches the daily match, its table or its statistics.
@@ -15,7 +15,6 @@ create table public.rush_runs (
   status        text not null default 'in_progress' check (status in ('in_progress', 'finished')),
   rev           integer not null default 0,
   wins          smallint not null default 0 check (wins >= 0),
-  draws         smallint not null default 0 check (draws >= 0),
   goals_for     smallint not null default 0 check (goals_for >= 0),
   goals_against smallint not null default 0 check (goals_against >= 0),
   answers       integer not null default 0,
@@ -53,13 +52,12 @@ as $$
     set count = public.rush_misses.count + 1, last_at = now();
 $$;
 
--- The record table: each player's best run. Wins first, then goal difference,
--- goals scored, faster answers, and whoever got there earlier.
--- A run still being played counts with the matches it has finished.
-create function public.rush_table(p_user uuid, p_top integer, p_around integer, p_skip uuid[] default '{}')
+-- The record holder and the player's own best run (one row if they are the same).
+-- Wins first, then goal difference, goals scored, faster answers, and whoever
+-- got there earlier. A run still being played counts with the matches it has won.
+create function public.rush_records(p_user uuid, p_skip uuid[] default '{}')
 returns table (
   pos          bigint,
-  total        bigint,
   user_id      uuid,
   club_name    text,
   display_name text,
@@ -75,7 +73,7 @@ set search_path = ''
 as $$
   with best as (
     select distinct on (r.user_id)
-      r.user_id, r.wins, r.goals_for - r.goals_against as goal_diff, r.goals_for,
+      r.user_id, r.wins, (r.goals_for - r.goals_against)::integer as goal_diff, r.goals_for,
       r.answer_ms::numeric / greatest(r.answers, 1) as speed, r.updated_at, r.date
     from public.rush_runs r
     where r.wins > 0 and r.user_id <> all (coalesce(p_skip, '{}'::uuid[]))
@@ -84,34 +82,27 @@ as $$
   ),
   ranked as (
     select row_number() over (order by b.wins desc, b.goal_diff desc, b.goals_for desc, b.speed, b.updated_at, b.user_id) as pos,
-           count(*) over () as total,
-           b.user_id, c.name::text as club_name, c.display_name, c.crest_id, c.crest_color, b.wins, b.goal_diff::integer as goal_diff, b.date
+           b.user_id, c.name::text as club_name, c.display_name, c.crest_id, c.crest_color, b.wins, b.goal_diff, b.date
     from best b
     join public.clubs c on c.user_id = b.user_id
-  ),
-  me as (select r.pos from ranked r where r.user_id = p_user)
-  select r.*
-  from ranked r
-  where r.pos <= p_top
-     or r.user_id = p_user
-     or exists (select 1 from me where me.pos > p_top and r.pos > p_top and r.pos between me.pos - p_around and me.pos + p_around)
-  order by r.pos;
+  )
+  select r.* from ranked r where r.pos = 1 or r.user_id = p_user order by r.pos;
 $$;
 
 -- Only the server may use any of this.
 revoke execute on function public.rush_miss(uuid, text, text) from public;
-revoke execute on function public.rush_table(uuid, integer, integer, uuid[]) from public;
+revoke execute on function public.rush_records(uuid, uuid[]) from public;
 do $$
 begin
   if exists (select 1 from pg_roles where rolname = 'anon') then
     execute 'revoke all on public.rush_runs, public.rush_misses from anon, authenticated';
     execute 'revoke execute on function public.rush_miss(uuid, text, text) from anon, authenticated';
-    execute 'revoke execute on function public.rush_table(uuid, integer, integer, uuid[]) from anon, authenticated';
+    execute 'revoke execute on function public.rush_records(uuid, uuid[]) from anon, authenticated';
   end if;
   if exists (select 1 from pg_roles where rolname = 'service_role') then
     execute 'grant select, insert, update, delete on public.rush_runs, public.rush_misses to service_role';
     execute 'grant execute on function public.rush_miss(uuid, text, text) to service_role';
-    execute 'grant execute on function public.rush_table(uuid, integer, integer, uuid[]) to service_role';
+    execute 'grant execute on function public.rush_records(uuid, uuid[]) to service_role';
   end if;
 end $$;
 

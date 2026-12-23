@@ -11,7 +11,7 @@ export async function GET() {
     const today = await getToday(repo(), user?.id ?? null, Date.now());
     // The extra mode must never take the daily match down with it.
     const rush = await rushTeaser(rushDeps()).catch((e) => {
-      console.error("zidare:", e);
+      console.error("put do vrha:", e);
       return null;
     });
     return { ...today, rush, signedIn: user !== null, suggestedName: user?.name ?? null };

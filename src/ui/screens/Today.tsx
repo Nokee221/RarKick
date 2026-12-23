@@ -10,6 +10,7 @@ import type { Tier } from "@/domain/config";
 import { dateLabel, matchesWord, monthName, untilMidnight, winsWord } from "../time";
 import { serverNow, type TodayView } from "../api";
 import { InstallApp } from "../InstallApp";
+import { StageThumb } from "../Stage";
 import { Reminder, ReminderOffer } from "../Reminder";
 
 export function Countdown() {
@@ -31,7 +32,7 @@ interface Props {
   rules: { questions: number; answerSeconds: number };
   season: TodayView["season"];
   form: TodayView["form"];
-  /** The Zidare card, null while the mode is closed. */
+  /** The "Put do vrha" card, null while the mode is closed. */
   rush: TodayView["rush"];
   busy: boolean;
   error: string;
@@ -121,12 +122,12 @@ export function Today({ date, club, opponent, match, rules, season, form, rush, 
       {!finished && formCard}
 
       {rush && (
-        <button type="button" onClick={onShowRush} className="wall flex items-center gap-3 rounded-[20px] border border-gold/35 px-4 py-3.5 text-left">
-          <span aria-hidden="true" className="text-[28px]">🧱</span>
+        <button type="button" onClick={onShowRush} className="card flex items-center gap-3 !border-gold/45 px-3.5 py-3 text-left">
+          <StageThumb stage={8} className="h-[52px] w-[72px] flex-none rounded-xl" />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="font-display text-[20px] leading-none font-bold tracking-[0.5px]">ZIDARE</span>
-            <span className="truncate text-[13px] text-[#EAD9CF]">
-              {rush.record ? `Rekord drži ${rush.record.clubName}: ${rush.record.wins} ${winsWord(rush.record.wins)}` : "Igraj dok ne izgubiš. Rekord još niko ne drži."}
+            <span className="font-display text-[20px] leading-none font-bold tracking-[0.5px]">PUT DO VRHA</span>
+            <span className="truncate text-[13px] text-text-2">
+              {rush.record ? `Rekord drži ${rush.record.clubName}: ${rush.record.wins} ${winsWord(rush.record.wins)}` : "Od sela do krova svijeta. Rekord još niko ne drži."}
             </span>
           </span>
           <span aria-hidden="true" className="text-[18px] font-bold text-gold">→</span>

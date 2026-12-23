@@ -5,6 +5,7 @@
  * puts its nearest player on it.
  */
 
+import { Backdrop, StageLights } from "./Stage";
 import { crestColor } from "./theme";
 
 const GOAL = 3;
@@ -77,6 +78,8 @@ interface Props {
   myColor: number;
   oppColor: number;
   /** Shown over the pitch after a goal. */
+  /** Ground of a league in "Put do vrha" (Stage.tsx); without it, the stadium of the daily match. */
+  stage?: number;
   banner?: { text: string; sub: string; color: string } | null;
 }
 
@@ -84,25 +87,31 @@ interface Props {
 const NUMBERS = [1, 4, 5, 8, 6, 10];
 
 /** Seen from a TV camera: the pitch is tilted away; players and goals stand up in it. */
-export function Pitch({ ball, possession, myColor, oppColor, banner }: Props) {
+export function Pitch({ ball, possession, myColor, oppColor, banner, stage }: Props) {
   const kits = kitColors(myColor, oppColor);
   const players = layoutPlayers(ball, possession, kits.me, kits.opp);
   const carrier = possession ? players.filter((p) => p.key.startsWith(possession)).find((p) => p.x === Math.max(3, Math.min(97, ballX(ball) + (possession === "me" ? -3.5 : 3.5))) && p.y === ballY(ball)) : null;
 
   return (
-    <div className="stand relative h-[214px] overflow-hidden rounded-2xl shadow-[0_14px_30px_rgba(0,0,0,0.45)] lg:h-[250px]">
+    <div className={`stand ${stage ? `stage-${stage}` : ""} relative h-[214px] overflow-hidden rounded-2xl shadow-[0_14px_30px_rgba(0,0,0,0.45)] lg:h-[250px]`}>
       {/* Stands, floodlights and the advertising boards behind the far touchline */}
-      <div aria-hidden="true" className="crowd absolute inset-x-0 top-0 h-[46px]" />
-      <div aria-hidden="true" className="boards absolute inset-x-0 top-[40px] flex h-[13px] items-center justify-around text-[8px] font-bold tracking-[2px]">
-        <span>DNEVNI DERBI</span>
-        <span className="text-gold">⚽ JEDNA UTAKMICA DNEVNO</span>
-        <span>DNEVNI DERBI</span>
-      </div>
+      {stage ? (
+        <Backdrop stage={stage} />
+      ) : (
+        <>
+          <div aria-hidden="true" className="crowd absolute inset-x-0 top-0 h-[46px]" />
+          <div aria-hidden="true" className="boards absolute inset-x-0 top-[40px] flex h-[13px] items-center justify-around text-[8px] font-bold tracking-[2px]">
+            <span>DNEVNI DERBI</span>
+            <span className="text-gold">⚽ JEDNA UTAKMICA DNEVNO</span>
+            <span>DNEVNI DERBI</span>
+          </div>
+        </>
+      )}
 
       {/* The pitch plane */}
       <div className="absolute inset-x-0 top-[53px] bottom-0 [perspective:520px] [perspective-origin:50%_-30%]">
         <div className="turf absolute inset-x-[3%] top-[2px] bottom-0 origin-bottom [transform-style:preserve-3d] [transform:rotateX(40deg)]">
-          <svg aria-hidden="true" className="absolute inset-0 h-full w-full" viewBox="0 0 1000 400" preserveAspectRatio="none" fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="3">
+          <svg aria-hidden="true" className="pitch-lines absolute inset-0 h-full w-full" viewBox="0 0 1000 400" preserveAspectRatio="none" fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="3">
             <rect x="30" y="20" width="940" height="360" />
             <line x1="500" y1="20" x2="500" y2="380" />
             <ellipse cx="500" cy="200" rx="62" ry="62" />
@@ -143,8 +152,10 @@ export function Pitch({ ball, possession, myColor, oppColor, banner }: Props) {
         </div>
       </div>
 
+      {stage && <StageLights stage={stage} />}
+
       {/* Floodlight glow and a soft vignette over everything */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_45%,transparent_55%,rgba(0,0,0,0.45))]" />
+      <div aria-hidden="true" className="vignette pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_45%,transparent_55%,rgba(0,0,0,0.45))]" />
 
       {banner && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-[rgba(13,26,18,0.72)]">
@@ -187,7 +198,7 @@ function Goal({ side }: { side: "left" | "right" }) {
   const dir = side === "left" ? -1 : 1; // the net goes outwards
   const lineX = side === "left" ? "3%" : "97%";
   const wall = "absolute [backface-visibility:visible] net3d";
-  const post = "absolute bg-white shadow-[0_0_2px_rgba(0,0,0,0.5)]";
+  const post = "goalpost absolute bg-white shadow-[0_0_2px_rgba(0,0,0,0.5)]";
   return (
     <div aria-hidden="true" className="absolute top-1/2 [transform-style:preserve-3d]" style={{ left: lineX }}>
       <div className="absolute [transform-style:preserve-3d]" style={{ top: -GOAL_LEN / 2, left: 0, height: GOAL_LEN, width: 0 }}>

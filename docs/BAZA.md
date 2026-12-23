@@ -74,6 +74,6 @@ VAR presude i izmjene u admin panelu nastaju redovno i ne upisuju se ovdje.
 | Kada | Šta |
 |---|---|
 | prije 1.1.2027. | adresa za poslove u pozadini na `https://dnevniderbi.com`, prije nego stara adresa počne preusmjeravati (naredba je na dnu `schedule.sql`) |
-| noć 31.12.2026. | kopija baze, brisanje testnih rezultata (uz potvrdu). Prijedlog: iskorištena pitanja se **ne vraćaju**, jer mod Zidare koristi samo njih, vidi `ZIDARE.md` |
+| noć 31.12.2026. | kopija baze, brisanje testnih rezultata (uz potvrdu). Prijedlog: iskorištena pitanja se **ne vraćaju**, jer mod „Put do vrha“ koristi samo njih, vidi `PUT-DO-VRHA.md` |
 | oko 1.1.2027. | `takmicenje.sql` |
-| prije otvaranja moda Zidare (sredina ili kraj januara) | `migrations/20261223000100_rush.sql`, pa otvaranje po `ZIDARE.md` |
+| prije otvaranja moda „Put do vrha“ (sredina ili kraj januara) | `migrations/20261223000100_rush.sql`, pa otvaranje po `PUT-DO-VRHA.md` |

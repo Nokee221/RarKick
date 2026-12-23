@@ -12,6 +12,8 @@ interface Props {
   score: string;
   club: { crestId: number | null; crestColor: number };
   opponent: { crestId: number | null; color: number };
+  /** League ground in "Put do vrha": the higher, the bigger the party. */
+  stage?: number;
 }
 
 /** Sparks flying out from the centre: angle (deg), distance (vmin), delay (s), colour. */
@@ -23,19 +25,30 @@ const SPARKS = Array.from({ length: 18 }, (_, i) => ({
 }));
 
 /** Confetti for a goal: left position (%), delay (s), colour, spin direction. */
-const CONFETTI = Array.from({ length: 34 }, (_, i) => ({
+const CONFETTI = Array.from({ length: 90 }, (_, i) => ({
   left: (i * 37) % 100,
   delay: ((i * 13) % 10) / 20,
   color: ["#E7C873", "#3FBF6E", "#FFFFFF", "#8FE0AB"][i % 4],
   spin: i % 2 ? 1 : -1,
 }));
 
+/** Bursts at fixed places, one after another. */
+function Fireworks({ count }: { count: number }) {
+  return Array.from({ length: count }, (_, i) => (
+    <span
+      key={i}
+      className="firework absolute"
+      style={{ left: `${12 + ((i * 41) % 76)}%`, top: `${10 + ((i * 23) % 32)}%`, color: ["#FFDF80", "#FFFFFF", "#7FA5FF", "#FF8A80"][i % 4], animationDelay: `${i * 0.22}s` }}
+    />
+  ));
+}
+
 /**
  * Full-screen moment over the match: "Joga bonito" for the rarest answers, and
  * the goal scenes. It ignores clicks and is hidden from screen readers (the
  * reveal panel says the same in text). Reduced motion shows it without movement.
  */
-export function Celebration({ kind, score, club, opponent }: Props) {
+export function Celebration({ kind, score, club, opponent, stage }: Props) {
   return (
     <div aria-hidden="true" className={`celebration celebration-${kind} pointer-events-none fixed inset-0 z-50 flex items-center justify-center overflow-hidden`}>
       <div className="celebration-backdrop absolute inset-0" />
@@ -61,7 +74,8 @@ export function Celebration({ kind, score, club, opponent }: Props) {
       {kind === "goal-for" && (
         <>
           <div className="goal-flash absolute inset-0" />
-          {CONFETTI.map((c, i) => (
+          {stage !== undefined && stage >= 6 && <Fireworks count={(stage - 5) * 2} />}
+          {CONFETTI.slice(0, stage ? Math.min(90, 4 + stage * 11) : 34).map((c, i) => (
             <span
               key={i}
               className="confetti absolute top-[-4vh] h-3.5 w-2 rounded-[2px]"

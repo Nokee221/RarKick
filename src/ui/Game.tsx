@@ -18,14 +18,14 @@ import { Today } from "./screens/Today";
 type Screen = "loading" | "login" | "club" | "today" | "match" | "result" | "table" | "rush" | "error";
 type Tab = "today" | "rush" | "table";
 const SEEN_HOWTO = "du:seen-howto";
-const TITLES = { today: "DANAS", result: "REZULTAT", table: "TABELA", rush: "ZIDARE" } as const;
-const TITLE_ICONS = { today: "⚽", result: "📋", table: "🏆", rush: "🧱" } as const;
+const TITLES = { today: "DANAS", result: "REZULTAT", table: "TABELA", rush: "PUT DO VRHA" } as const;
+const TITLE_ICONS = { today: "⚽", result: "📋", table: "🏆", rush: "⛰️" } as const;
 
-/** `rush`: the Zidare tab, only while the mode is open. */
+/** `rush`: the "Put do vrha" tab, only while the mode is open. */
 export function TabBar({ active, rush = false, onChange }: { active: Tab; rush?: boolean; onChange: (s: Tab) => void }) {
   const tabs: Array<[Tab, string, string]> = [
     ["today", "Danas", "M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"],
-    ...(rush ? [["rush", "Zidare", "M3 5h18v14H3zM3 9.7h18M3 14.3h18M9 5v4.7M15 9.7v4.6M9 14.3V19"] as [Tab, string, string]] : []),
+    ...(rush ? [["rush", "Put do vrha", "M2.5 20 9.5 8l4 6.5 2-3L21.5 20zM9.5 8V3l4.5 1.8-4.5 1.8"] as [Tab, string, string]] : []),
     ["table", "Tabela", "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"],
   ];
   return (
@@ -241,7 +241,7 @@ export function Game({ demo }: { demo: boolean }) {
   );
 }
 
-/** Zidare alone, for the local page /dev-zidare. */
+/** "Put do vrha" alone, for the local page /dev-put. */
 export function RushGame({ club }: { club: Club }) {
   const [playing, setPlaying] = useState(false);
   return (

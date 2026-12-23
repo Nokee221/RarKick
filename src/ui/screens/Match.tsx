@@ -11,7 +11,7 @@ import { playSound, setSoundOn, soundOn, stopSound, unlockSounds } from "../soun
 import { TIER_STYLES, answerSquare, shortClub, signed } from "../theme";
 
 
-/** Where the match is played: the daily one, or a match of Zidare. */
+/** Where the match is played: the daily one, or a match of Put do vrha. */
 export interface MatchActions {
   answer: (position: number, answer: string) => Promise<AnswerResultView>;
   next: () => Promise<MatchView>;
@@ -28,9 +28,11 @@ interface Props {
   /** Small line under the score. */
   label?: string;
   hint?: string;
+  /** Ground of a league in "Put do vrha". */
+  stage?: number;
 }
 
-export function Match({ club, match, onMatch, onFinished, actions = api, label, hint = "Jedan pokušaj. Što rjeđi tačan odgovor, to lopta ide dalje." }: Props) {
+export function Match({ club, match, onMatch, onFinished, actions = api, label, hint = "Jedan pokušaj. Što rjeđi tačan odgovor, to lopta ide dalje.", stage }: Props) {
   const [answer, setAnswer] = useState("");
   const [result, setResult] = useState<AnswerResultView | null>(null);
   /** The question just answered, kept on screen during the reveal. */
@@ -43,7 +45,7 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
   const [possession, setPossession] = useState<Possession>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  /** Zidare: the last answer is not on the list, another one may be tried. */
+  /** Put do vrha: the last answer is not on the list, another one may be tried. */
   const [retry, setRetry] = useState("");
   const [now, setNow] = useState(() => serverNow());
   const sending = useRef(false);
@@ -189,13 +191,14 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
   const questionNumber = Math.min((result ? shownPosition - 1 : shownPosition) + 1, match.total);
 
   return (
-    <div className="flex flex-1 flex-col overflow-hidden">
+    <div className={`flex flex-1 flex-col overflow-hidden ${stage ? `arena arena-${stage}` : ""}`}>
       {celebration && (
         <Celebration
           kind={celebration}
           score={`${match.goalsFor} : ${match.goalsAgainst}`}
           club={club}
           opponent={match.opponent}
+          stage={stage}
         />
       )}
       {/* Scoreboard */}
@@ -237,6 +240,7 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
             possession={possession}
             myColor={club.crestColor}
             oppColor={match.opponent.color}
+            stage={stage}
             // The full-screen celebration shows the goal; the pitch banner is only the fallback.
             banner={
               goal && !celebration

@@ -1,6 +1,7 @@
 /**
- * "Zidare": match after match against harder and harder opponents, until the
- * first defeat (docs/ZIDARE.md). Each match uses the rules of the daily match
+ * "Put do vrha": a village club wins its way from the meadow to the top of the
+ * world, match after match, until the first match it does not win
+ * (docs/PUT-DO-VRHA.md). Each match uses the rules of the daily match
  * (match.ts) with its own config, so the ball and the goals work the same.
  */
 
@@ -23,35 +24,50 @@ export function parseRush(value: unknown): RushSettings {
   return { open: v.open === true, runsPerDay: runs };
 }
 
-export const RUSH_QUESTIONS = 5;
-/** Tries per question. An answer the list does not know costs a try, not the question: there is no VAR here. */
-export const RUSH_TRIES = 3;
-export const MATCHES_PER_WAVE = 2;
+export const RUSH_QUESTIONS = 8;
+export const WINS_PER_LEAGUE = 2;
 
-export interface Wave {
+export interface League {
   name: string;
+  /** Look of the ground, 1 (meadow) … 8 (top of the world); src/ui/Stage.tsx. */
+  stage: number;
   answerSeconds: number;
+  /** Tries per question. An answer the list does not know costs a try, not the question: there is no VAR here. */
+  tries: number;
   tierDeltas: Record<Tier, number>;
+  /** Goals the opponent starts with. */
+  lead: number;
 }
 
-/** Tuned by simulation on the real answers of December 2026: about 4 wins for an average player, over 20 only for the best. */
-export const WAVES: Wave[] = [
-  { name: "Mahala", answerSeconds: 25, tierDeltas: { 0: -2, 1: 0, 2: 1, 3: 2, 4: 3 } },
-  { name: "Mjesna liga", answerSeconds: 25, tierDeltas: { 0: -2, 1: -1, 2: 1, 3: 2, 4: 3 } },
-  { name: "Druga liga", answerSeconds: 20, tierDeltas: { 0: -2, 1: -1, 2: 1, 3: 2, 4: 3 } },
-  { name: "Prva liga", answerSeconds: 20, tierDeltas: { 0: -3, 1: -2, 2: 1, 3: 2, 4: 3 } },
-  { name: "Evropa", answerSeconds: 15, tierDeltas: { 0: -3, 1: -2, 2: 1, 3: 2, 4: 3 } },
-  { name: "Zid", answerSeconds: 15, tierDeltas: { 0: -3, 1: -3, 2: 0, 3: 1, 4: 3 } },
+/** Tuned by simulation on the real answers of December 2026: about 3 wins for an average player, over 15 only for the best. */
+export const LEAGUES: League[] = [
+  { name: "Seoska livada", stage: 1, answerSeconds: 25, tries: 3, tierDeltas: { 0: -2, 1: 0, 2: 1, 3: 2, 4: 3 }, lead: 0 },
+  { name: "Općinska liga", stage: 2, answerSeconds: 25, tries: 3, tierDeltas: { 0: -2, 1: -1, 2: 1, 3: 2, 4: 3 }, lead: 0 },
+  { name: "Regionalna liga", stage: 3, answerSeconds: 22, tries: 2, tierDeltas: { 0: -2, 1: -1, 2: 1, 3: 2, 4: 3 }, lead: 0 },
+  { name: "Druga liga", stage: 4, answerSeconds: 20, tries: 2, tierDeltas: { 0: -3, 1: -1, 2: 1, 3: 2, 4: 3 }, lead: 0 },
+  { name: "Prva liga", stage: 5, answerSeconds: 18, tries: 2, tierDeltas: { 0: -3, 1: -2, 2: 1, 3: 2, 4: 3 }, lead: 0 },
+  { name: "Premijer liga", stage: 6, answerSeconds: 16, tries: 1, tierDeltas: { 0: -3, 1: -2, 2: 1, 3: 2, 4: 3 }, lead: 0 },
+  { name: "Evropa", stage: 7, answerSeconds: 15, tries: 1, tierDeltas: { 0: -3, 1: -3, 2: 1, 3: 2, 4: 3 }, lead: 0 },
+  { name: "Krov svijeta", stage: 8, answerSeconds: 14, tries: 1, tierDeltas: { 0: -3, 1: -3, 2: 0, 3: 2, 4: 3 }, lead: 0 },
 ];
 
-/** Index of the wave of match `no` (1-based). The last wave never ends. */
-export function waveIndex(no: number): number {
-  return Math.min(WAVES.length - 1, Math.floor((no - 1) / MATCHES_PER_WAVE));
+/** Index of the league of match `no` (1-based). It has no end: after the last named league come the legends. */
+export function leagueIndex(no: number): number {
+  return Math.floor((no - 1) / WINS_PER_LEAGUE);
+}
+
+/** "Legenda 1, 2, 3 …": less time, and the opponent starts with a goal more each time. */
+export function league(no: number): League {
+  const i = leagueIndex(no);
+  if (i < LEAGUES.length) return LEAGUES[i];
+  const legend = i - LEAGUES.length + 1;
+  const last = LEAGUES[LEAGUES.length - 1];
+  return { ...last, name: `Legenda ${legend}`, answerSeconds: Math.max(10, last.answerSeconds - legend), lead: legend };
 }
 
 export function rushConfig(no: number, base: GameConfig): GameConfig {
-  const wave = WAVES[waveIndex(no)];
-  return { ...base, questionsPerMatch: RUSH_QUESTIONS, answerSeconds: wave.answerSeconds, tierDeltas: wave.tierDeltas };
+  const { answerSeconds, tierDeltas } = league(no);
+  return { ...base, questionsPerMatch: RUSH_QUESTIONS, answerSeconds, tierDeltas };
 }
 
 /**

@@ -152,7 +152,7 @@ export interface GameRepo {
   }): Promise<boolean>;
   getDayQuestion(date: string, locale: string, position: number): Promise<DayQuestion>;
   getSnapshotAnswers(date: string, locale: string, questionId: string): Promise<SnapshotAnswer[]>;
-  /** One question outside any daily set (Zidare). */
+  /** One question outside any daily set (Put do vrha). */
   getQuestion(id: string): Promise<DayQuestion>;
   /** The question's answers as they are now, with everything VAR has added. May be a few minutes old. */
   getLiveAnswers(questionId: string): Promise<SnapshotAnswer[]>;

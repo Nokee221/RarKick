@@ -36,16 +36,6 @@ button:not(:disabled) {
   cursor: pointer;
 }
 
-/* Zidare: a brick wall under a floodlight. */
-.wall {
-  background:
-    radial-gradient(90% 120% at 50% -10%, rgba(255, 236, 200, 0.28), transparent 62%),
-    linear-gradient(180deg, rgba(20, 8, 4, 0.25), rgba(12, 6, 4, 0.68)),
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.42) 0 2px, transparent 2px 20px),
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.34) 0 2px, transparent 2px 46px),
-    #8a4430;
-}
-
 .pitch {
   background: repeating-linear-gradient(90deg, #1e7a44 0 34px, #1a6d3c 34px 68px);
 }
@@ -324,4 +314,171 @@ button:not(:disabled) {
     linear-gradient(180deg, rgba(6, 16, 11, 0.1) 0%, rgba(6, 16, 11, 0.45) 45%, rgba(6, 16, 11, 0.2) 100%),
     url("/stadion.webp") center 38% / cover no-repeat,
     #14301f;
+}
+
+/* ---------------------------------------------------------------------------
+   "Put do vrha": the ground and the light of each league (src/ui/Stage.tsx).
+   1 meadow, 2 municipal, 3 regional, 4 second, 5 first, 6 premier, 7 Europe, 8 top.
+   --------------------------------------------------------------------------- */
+
+.stage-1 { --sky: linear-gradient(180deg, #8cc9ea, #d8eef0); --ground: #7d9a45; }
+.stage-2 { --sky: linear-gradient(180deg, #a9bfc7, #dbe2de); --ground: #6f9446; }
+.stage-3 { --sky: linear-gradient(180deg, #7fb2d6, #cfe3e4); --ground: #4f8c48; }
+.stage-4 { --sky: linear-gradient(180deg, #4b3a6b, #e2814f 75%); --ground: #35804a; }
+.stage-5 { --sky: linear-gradient(180deg, #050b09, #12221a); --ground: #1b5e36; }
+.stage-6 { --sky: linear-gradient(180deg, #06140f, #1b4a36); --ground: #1c7a42; }
+.stage-7 { --sky: linear-gradient(180deg, #050a24, #1a2f86); --ground: #14753f; }
+.stage-8 { --sky: linear-gradient(180deg, #1a0f02, #8a5d10); --ground: #128242; }
+
+.stand[class*="stage-"] { background: var(--ground); }
+[class*="stage-"] .sky { background: var(--sky); }
+
+.stage-1 .turf {
+  background:
+    radial-gradient(ellipse 13% 24% at 9% 52%, #a68a55 40%, transparent),
+    radial-gradient(ellipse 12% 22% at 92% 48%, #a68a55 40%, transparent),
+    radial-gradient(ellipse 15% 20% at 50% 50%, rgba(158, 132, 78, 0.95) 30%, transparent),
+    radial-gradient(ellipse 9% 13% at 30% 24%, rgba(150, 128, 70, 0.8), transparent),
+    radial-gradient(ellipse 11% 12% at 69% 76%, rgba(150, 128, 70, 0.8), transparent),
+    radial-gradient(circle at 4px 4px, rgba(255, 255, 255, 0.5) 0.8px, transparent 1.4px) 0 0 / 47px 39px,
+    #7d9a45;
+}
+.stage-2 .turf {
+  background:
+    radial-gradient(ellipse 11% 20% at 9% 50%, #96814f 30%, transparent),
+    radial-gradient(ellipse 11% 20% at 91% 50%, #96814f 30%, transparent),
+    radial-gradient(ellipse 10% 14% at 50% 50%, rgba(140, 122, 74, 0.8), transparent),
+    repeating-linear-gradient(83deg, rgba(0, 0, 0, 0.05) 0 3px, transparent 3px 11px),
+    #6f9446;
+}
+.stage-3 .turf {
+  background:
+    radial-gradient(ellipse 8% 16% at 8% 50%, rgba(140, 122, 74, 0.8), transparent),
+    radial-gradient(ellipse 8% 16% at 92% 50%, rgba(140, 122, 74, 0.8), transparent),
+    repeating-linear-gradient(90deg, #549149 0 12.5%, #4b8644 12.5% 25%);
+}
+.stage-4 .turf {
+  background:
+    linear-gradient(180deg, rgba(255, 160, 90, 0.22), transparent 60%),
+    repeating-linear-gradient(90deg, #37864c 0 9.09%, #307a45 9.09% 18.18%);
+}
+.stage-6 .turf {
+  background:
+    radial-gradient(ellipse 60% 80% at 50% 40%, rgba(255, 255, 255, 0.2), transparent 70%),
+    repeating-linear-gradient(90deg, #2fa15a 0 9.09%, #238a4b 9.09% 18.18%);
+}
+.stage-7 .turf {
+  background:
+    radial-gradient(ellipse 60% 80% at 50% 40%, rgba(150, 190, 255, 0.28), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.07) 0 12.5%, transparent 12.5% 25%),
+    repeating-linear-gradient(90deg, #23995a 0 9.09%, #1b8250 9.09% 18.18%);
+}
+.stage-8 .turf {
+  background:
+    radial-gradient(ellipse 60% 80% at 50% 40%, rgba(255, 226, 130, 0.4), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.1) 0 12.5%, transparent 12.5% 25%),
+    repeating-linear-gradient(90deg, #26a85b 0 9.09%, #1a8f4c 9.09% 18.18%);
+}
+
+/* Lines strewn with lime on the meadow, crisp at the top. Wooden goals without a net first. */
+.stage-1 .pitch-lines { opacity: 0.42; stroke-dasharray: 26 15 9 12; }
+.stage-2 .pitch-lines { opacity: 0.65; stroke-dasharray: 60 8; }
+.stage-7 .pitch-lines { filter: drop-shadow(0 0 3px #b9ccff); }
+.stage-8 .pitch-lines { filter: drop-shadow(0 0 4px #ffe08a); }
+.stage-1 .net3d, .stage-2 .net3d { display: none; }
+.stage-1 .goalpost { background: #7a5230; }
+.stage-8 .goalpost { background: #ffdf80; box-shadow: 0 0 6px #ffdf80; }
+.stage-1 .vignette, .stage-2 .vignette, .stage-3 .vignette { opacity: 0.35; }
+
+.stage-boards { background: #e9e4d3; color: #3c3a33; border-block: 1px solid rgba(0, 0, 0, 0.35); }
+.stage-3 .stage-boards { background: repeating-linear-gradient(90deg, #c8322b 0 33.33%, #1f4e9c 33.33% 66.66%, #d9a100 66.66% 100%); color: #fff; }
+.stage-4 .stage-boards { background: #22222c; color: #ffd9a8; }
+.stage-5 .stage-boards { background: linear-gradient(180deg, #0d2b1a, #0a2014); color: #8fe0ab; box-shadow: 0 0 12px rgba(63, 191, 110, 0.35); }
+.stage-6 .stage-boards, .stage-7 .stage-boards, .stage-8 .stage-boards { background-size: 200% 100%; animation: boards-run 5s linear infinite; }
+.stage-6 .stage-boards { background-image: linear-gradient(90deg, #0b5a30, #18a058, #0b5a30, #18a058, #0b5a30); color: #fff; box-shadow: 0 0 16px rgba(63, 191, 110, 0.7); }
+.stage-7 .stage-boards { background-image: linear-gradient(90deg, #142a8c, #3f66e8, #142a8c, #3f66e8, #142a8c); color: #fff; box-shadow: 0 0 18px rgba(90, 130, 255, 0.9); }
+.stage-8 .stage-boards { background-image: linear-gradient(90deg, #a87412, #ffdf80, #a87412, #ffdf80, #a87412); color: #2a1a02; box-shadow: 0 0 22px rgba(255, 214, 110, 0.95); }
+@keyframes boards-run {
+  to { background-position: -200% 0; }
+}
+
+.crowd-jump { animation: crowd-jump 0.7s ease-in-out infinite alternate; }
+@keyframes crowd-jump {
+  to { transform: translateY(-1.4px); }
+}
+.camera-flash { opacity: 0; animation: camera-flash 3s linear infinite; }
+@keyframes camera-flash {
+  0%, 5%, 100% { opacity: 0; }
+  2% { opacity: 1; }
+}
+
+.beam {
+  position: absolute;
+  top: -10%;
+  width: 26px;
+  height: 130%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.4), transparent 85%);
+  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+  transform-origin: 50% 0;
+  animation: beam 5s ease-in-out infinite alternate;
+}
+.beam-right { animation-direction: alternate-reverse; }
+.stage-7 .beam { background: linear-gradient(180deg, rgba(150, 185, 255, 0.6), transparent 85%); width: 34px; }
+.stage-8 .beam { background: linear-gradient(180deg, rgba(255, 223, 128, 0.75), transparent 88%); width: 44px; }
+@keyframes beam {
+  from { transform: rotate(-32deg); }
+  to { transform: rotate(32deg); }
+}
+.glitter {
+  position: absolute;
+  top: -8px;
+  width: 4px;
+  height: 7px;
+  border-radius: 1px;
+  animation: glitter 4.8s linear infinite;
+}
+@keyframes glitter {
+  from { transform: translateY(0) rotate(0); }
+  to { transform: translateY(280px) rotate(540deg); }
+}
+
+/* The whole match screen takes the mood of the league. */
+.arena { background: radial-gradient(110% 46% at 50% 0%, var(--mood), transparent 75%); }
+.arena-1 { --mood: #5a5a2c; }
+.arena-2 { --mood: #3f5140; }
+.arena-3 { --mood: #2b5a49; }
+.arena-4 { --mood: #6b3d33; }
+.arena-5 { --mood: #1c4a30; }
+.arena-6 { --mood: #12703f; }
+.arena-7 { --mood: #2440a8; }
+.arena-8 { --mood: #a0711a; }
+
+.firework {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  opacity: 0;
+  box-shadow:
+    0 -60px currentColor, 42px -42px currentColor, 60px 0 currentColor, 42px 42px currentColor,
+    0 60px currentColor, -42px 42px currentColor, -60px 0 currentColor, -42px -42px currentColor;
+  animation: firework 0.95s ease-out both;
+}
+@keyframes firework {
+  0% { opacity: 1; transform: scale(0.1); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.25) translateY(14px); }
+}
+
+/* Promotion: the new ground opens up and its name slams in. */
+.promo-card { animation: promo-open 0.7s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+@keyframes promo-open {
+  from { opacity: 0; transform: scale(0.82); filter: brightness(2.6); }
+  to { opacity: 1; transform: scale(1); filter: brightness(1); }
+}
+.promo-title { animation: title-slam 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) 0.35s both; text-shadow: 0 3px 14px rgba(0, 0, 0, 0.85); }
+.promo-rule { animation: rise 0.4s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .crowd-jump, .stage-boards, .promo-card, .promo-title, .promo-rule { animation: none !important; }
+  .beam, .glitter, .camera-flash, .firework { display: none; }
 }

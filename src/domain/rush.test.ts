@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG } from "./config";
 import { seededRandom } from "./random";
-import { DEFAULT_RUSH, WAVES, parseRush, pickRushQuestions, rushConfig, rushPool, waveIndex } from "./rush";
+import { DEFAULT_RUSH, LEAGUES, league, leagueIndex, parseRush, pickRushQuestions, rushConfig, rushPool } from "./rush";
 
 const q = (id: string, categoryId: number, lastUsedOn: string | null = "2027-01-01") => ({ id, categoryId, lastUsedOn });
 
@@ -13,20 +13,26 @@ describe("parseRush", () => {
   });
 });
 
-describe("waves", () => {
-  it("get harder every two matches and the last one never ends", () => {
-    expect([1, 2, 3, 4, 5, 11, 12, 99].map(waveIndex)).toEqual([0, 0, 1, 1, 2, 5, 5, 5]);
+describe("leagues", () => {
+  it("change after every two wins and never end", () => {
+    expect([1, 2, 3, 4, 5, 15, 16, 17, 99].map(leagueIndex)).toEqual([0, 0, 1, 1, 2, 7, 7, 8, 49]);
+    expect([1, 16, 17, 19, 99].map((no) => league(no).name)).toEqual(["Seoska livada", "Krov svijeta", "Legenda 1", "Legenda 2", "Legenda 42"]);
   });
 
-  it("never get easier", () => {
-    for (let i = 1; i < WAVES.length; i++) {
-      expect(WAVES[i].answerSeconds).toBeLessThanOrEqual(WAVES[i - 1].answerSeconds);
-      for (const t of [0, 1, 2, 3, 4] as const) expect(WAVES[i].tierDeltas[t]).toBeLessThanOrEqual(WAVES[i - 1].tierDeltas[t]);
+  it("each is harder than the one before, in something, and easier in nothing", () => {
+    const hard = (no: number) => {
+      const l = league(no);
+      return [-l.answerSeconds, -l.tries, l.lead, ...([0, 1, 2, 3, 4] as const).map((t) => -l.tierDeltas[t])];
+    };
+    for (let i = 1; i < LEAGUES.length + 10; i++) {
+      const [before, after] = [hard(i * 2), hard(i * 2 + 1)];
+      after.forEach((v, k) => expect(v).toBeGreaterThanOrEqual(before[k]));
+      expect(after.some((v, k) => v > before[k])).toBe(true);
     }
   });
 
-  it("the second wave plays by the rules of the daily match", () => {
-    expect(rushConfig(3, DEFAULT_CONFIG)).toEqual({ ...DEFAULT_CONFIG, questionsPerMatch: 5 });
+  it("the second one plays by the rules of the daily match", () => {
+    expect(rushConfig(3, DEFAULT_CONFIG)).toEqual(DEFAULT_CONFIG);
   });
 });
 

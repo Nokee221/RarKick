@@ -151,6 +151,11 @@ export class MemoryRepo implements GameRepo {
       });
   }
 
+  async getAnswerNames(answerIds: string[]) {
+    const wanted = new Set(answerIds);
+    return new Map([...this.questions.values()].flatMap((q) => q.answers.filter((a) => wanted.has(a.id)).map((a) => [a.id, a.canonical] as const)));
+  }
+
   async getClub(userId: string) {
     return this.clubs.get(userId) ?? null;
   }

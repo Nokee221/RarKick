@@ -307,12 +307,12 @@ async function view(repo: GameRepo, m: Loaded, pre?: { vars: Array<VarStatus | n
 
 async function review(repo: GameRepo, m: Loaded, vars: Array<VarStatus | null>): Promise<ReviewItem[]> {
   const { date, locale } = m.day;
+  // Only the eight names: whole answer lists on every view would be most of the traffic.
+  const names = await repo.getAnswerNames(m.answers.flatMap((a) => a.answerId ?? []));
   return Promise.all(
     m.answers.map(async (a, i) => {
       const q = await repo.getDayQuestion(date, locale, a.position);
-      const answer = a.answerId
-        ? ((await repo.getSnapshotAnswers(date, locale, q.questionId)).find((s) => s.answerId === a.answerId)?.canonical ?? null)
-        : null;
+      const answer = a.answerId ? (names.get(a.answerId) ?? null) : null;
       return { position: a.position, shortLabel: q.shortLabel, input: a.rawInput, answer, tier: a.tier, delta: a.delta, timedOut: a.timedOut, var: vars[i] ?? null };
     }),
   );

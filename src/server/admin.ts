@@ -117,7 +117,7 @@ export async function listQuestions(status: string | null, search: string | null
     .select("id, prompt, short_label, status, source, last_used_on, category_id, categories(name), answers!answers_question_id_fkey(count)")
     .eq("locale", LOCALE)
     .order("created_at", { ascending: false })
-    .limit(300);
+    .limit(1000);
   if (status && (QUESTION_STATUSES as readonly string[]).includes(status)) query = query.eq("status", status);
   if (search?.trim()) query = query.ilike("prompt", `%${search.trim().replace(/[%_]/g, "")}%`);
   const rows = must(await query) as unknown as Array<Record<string, any>>;

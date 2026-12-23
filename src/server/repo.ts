@@ -152,6 +152,8 @@ export interface GameRepo {
   }): Promise<boolean>;
   getDayQuestion(date: string, locale: string, position: number): Promise<DayQuestion>;
   getSnapshotAnswers(date: string, locale: string, questionId: string): Promise<SnapshotAnswer[]>;
+  /** Names of these answers, by id. */
+  getAnswerNames(answerIds: string[]): Promise<Map<string, string>>;
   /** Verdicts on these texts of the given questions, and whether the day is final, for VAR. */
   getVarInfo(date: string, locale: string, questionIds: string[], texts: string[]): Promise<VarInfo>;
 

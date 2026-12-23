@@ -13,15 +13,22 @@ import { shuffled } from "./random";
 export interface RushSettings {
   open: boolean;
   runsPerDay: number;
+  /** User ids that may play while the mode is closed to everybody else. */
+  testers: string[];
 }
 
-export const DEFAULT_RUSH: RushSettings = { open: false, runsPerDay: 3 };
+export function rushOpenFor(s: RushSettings, userId: string | null): boolean {
+  return s.open || (userId !== null && s.testers.includes(userId));
+}
+
+export const DEFAULT_RUSH: RushSettings = { open: false, runsPerDay: 2, testers: [] };
 
 export function parseRush(value: unknown): RushSettings {
   if (!value || typeof value !== "object") return DEFAULT_RUSH;
   const v = value as Record<string, unknown>;
   const runs = Number.isInteger(v.runsPerDay) && (v.runsPerDay as number) > 0 ? (v.runsPerDay as number) : DEFAULT_RUSH.runsPerDay;
-  return { open: v.open === true, runsPerDay: runs };
+  const testers = Array.isArray(v.testers) ? v.testers.filter((t): t is string => typeof t === "string") : [];
+  return { open: v.open === true, runsPerDay: runs, testers };
 }
 
 export const RUSH_QUESTIONS = 8;
@@ -73,12 +80,11 @@ export function rushConfig(no: number, base: GameConfig): GameConfig {
 }
 
 /**
- * Questions a rush match may use: only those already played in a daily match
- * of an earlier day. So the mode never shows a question of the competition
- * before its day, and the pool grows by itself.
+ * Questions a rush match may use: all of them, except those of a prepared daily
+ * match (today and tomorrow), so nobody meets a question here hours before it counts.
  */
 export function rushPool(candidates: QuestionCandidate[], today: string): QuestionCandidate[] {
-  return candidates.filter((q) => q.lastUsedOn !== null && q.lastUsedOn < today);
+  return candidates.filter((q) => q.lastUsedOn === null || q.lastUsedOn < today);
 }
 
 /**

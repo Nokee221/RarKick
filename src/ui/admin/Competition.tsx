@@ -46,10 +46,10 @@ export function Competition() {
   };
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface/50 p-4">
+    <div className="card flex flex-col gap-2 p-5">
       <div className="flex items-center justify-between gap-3">
         <span className="flex flex-col">
-          <span className="text-sm font-semibold">Takmičenje</span>
+          <span className="text-[17px] font-semibold">Takmičenje</span>
           <span className="text-xs text-text-3">Cijela tabela za Excel, sa email adresama. Ne dijeli fajl dalje.</span>
         </span>
         <button type="button" className={secondary} disabled={busy} onClick={() => void download()}>

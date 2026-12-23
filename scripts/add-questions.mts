@@ -43,7 +43,8 @@ function checkAnswers(where: string, list: Row[], known: Array<AnswerInput & { i
   return parsed;
 }
 
-const existing = must(await db.from("questions").select("prompt").limit(1000)) as Row[];
+const existing: Row[] = [];
+for (let from = 0; from === existing.length; from += 1000) existing.push(...must(await db.from("questions").select("prompt").order("id").range(from, from + 999)));
 const prompts = new Set(existing.map((q) => normalizeAnswer(q.prompt)));
 const newQuestions = pack.questions.map((q) => {
   const { value, errors } = parseQuestion(q);

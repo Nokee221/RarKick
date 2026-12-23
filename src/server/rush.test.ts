@@ -27,7 +27,7 @@ let now: number;
 
 beforeEach(async () => {
   repo = new MemoryRepo(seed());
-  repo.config = { ...repo.config, rush: { open: true, runsPerDay: 3 } };
+  repo.config = { ...repo.config, rush: { open: true, runsPerDay: 3, testers: [] } };
   store = new MemoryRushStore((id) => repo.clubs.get(id) ?? null);
   deps = { repo, store };
   now = NOW;
@@ -60,10 +60,19 @@ async function lose(user: string) {
 
 describe("a run", () => {
   it("is closed by default", async () => {
-    repo.config = { ...repo.config, rush: { open: false, runsPerDay: 3 } };
+    repo.config = { ...repo.config, rush: { open: false, runsPerDay: 3, testers: [] } };
     await fails(rushHome(deps, "a", now), "not_found");
     await fails(startRush(deps, "a", now), "not_found");
-    expect(await rushTeaser(deps)).toBeNull();
+    expect(await rushTeaser(deps, "a")).toBeNull();
+  });
+
+  it("while closed, is open to its testers only", async () => {
+    repo.config = { ...repo.config, rush: { open: false, runsPerDay: 3, testers: ["b"] } };
+    await fails(startRush(deps, "a", now), "not_found");
+    expect((await startRush(deps, "b", now)).run.wins).toBe(0);
+    expect(await rushTeaser(deps, "b")).toEqual({ record: null });
+    expect(await rushTeaser(deps, "a")).toBeNull();
+    expect(await rushTeaser(deps, null)).toBeNull();
   });
 
   it("needs a club", async () => fails(startRush(deps, "nobody", now), "no_club"));
@@ -129,8 +138,8 @@ describe("a run", () => {
     expect(home.records.me!.wins).toBe(1);
   });
 
-  it("never uses questions that wait for a daily match", async () => {
-    for (const x of repo.questions.values()) if (Number(x.id.slice(1)) >= 100) x.lastUsedOn = null;
+  it("uses every question except those of today's and tomorrow's daily match", async () => {
+    for (const x of repo.questions.values()) x.lastUsedOn = Number(x.id.slice(1)) >= 100 ? "2099-01-01" : null;
     for (let i = 0; i < 9; i++) await playMatch("a", "joga");
     expect(store.runs[0].used.every((id) => Number(id.slice(1)) < 100)).toBe(true);
   });
@@ -235,7 +244,7 @@ describe("the record", () => {
     await lose("a");
     await playMatch("b", "joga");
     await playMatch("b", "joga");
-    expect((await rushTeaser(deps))!.record).toMatchObject({ clubName: "FK Malter", wins: 2 });
+    expect((await rushTeaser(deps, "a"))!.record).toMatchObject({ clubName: "FK Malter", wins: 2 });
     const home = await rushHome(deps, "a", now);
     expect(home.records).toMatchObject({ record: { clubName: "FK Malter" }, me: { rank: 2, wins: 1 } });
     expect(home.bestLeague).toBe(0);

@@ -10,7 +10,7 @@ export async function GET() {
     const user = await currentUser();
     const today = await getToday(repo(), user?.id ?? null, Date.now());
     // The extra mode must never take the daily match down with it.
-    const rush = await rushTeaser(rushDeps()).catch((e) => {
+    const rush = await rushTeaser(rushDeps(), user?.id ?? null).catch((e) => {
       console.error("put do vrha:", e);
       return null;
     });

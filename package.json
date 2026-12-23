@@ -19,7 +19,8 @@
     "db:smoke": "tsx --env-file=.env.local scripts/smoke-db.mts",
     "cron": "node --env-file=.env.local scripts/cron.mjs",
     "questions": "tsx --env-file=.env.local scripts/add-questions.mts",
-    "var": "node --conditions=react-server --env-file=.env.local --import tsx scripts/var-review.mts"
+    "var": "node --conditions=react-server --env-file=.env.local --import tsx scripts/var-review.mts",
+    "put": "tsx --env-file=.env.local scripts/rush-review.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

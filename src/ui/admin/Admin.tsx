@@ -6,6 +6,7 @@ import { adminApi, adminError, type Overview as OverviewData } from "./adminApi"
 import { Days } from "./Days";
 import { Overview } from "./Overview";
 import { Questions } from "./Questions";
+import { RushTab } from "./RushTab";
 import { Stats } from "./Stats";
 import { Unrecognized } from "./Unrecognized";
 
@@ -15,6 +16,7 @@ const TABS = [
   ["questions", "Pitanja"],
   ["days", "Raspored"],
   ["var", "VAR"],
+  ["rush", "Put do vrha"],
 ] as const;
 export type Tab = (typeof TABS)[number][0];
 
@@ -68,6 +70,7 @@ export function Admin({ demo = false }: { demo?: boolean }) {
         {tab === "stats" && <Stats />}
         {tab === "questions" && <Questions onChanged={refresh} />}
         {tab === "days" && <Days covered={summary?.daysCovered ?? null} todayReady={summary?.todayReady ?? false} />}
+        {tab === "rush" && <RushTab />}
         {tab === "var" && <Unrecognized onChanged={refresh} />}
       </main>
     </div>

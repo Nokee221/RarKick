@@ -1,9 +1,9 @@
-import type { AnswerDetail, CompetitionTable, DayView, Overview, QuestionListItem, UnrecognizedItem } from "@/server/admin";
+import type { AnswerDetail, CompetitionTable, DayView, Overview, QuestionListItem, RushAdmin, UnrecognizedItem } from "@/server/admin";
 import type { QuestionStatus } from "@/domain/admin";
 import type { Stats } from "@/domain/stats";
 import { ApiError, call } from "../api";
 
-export type { AnswerDetail, CompetitionTable, DayView, Overview, QuestionListItem, Stats, UnrecognizedItem };
+export type { AnswerDetail, CompetitionTable, DayView, Overview, QuestionListItem, RushAdmin, Stats, UnrecognizedItem };
 
 export interface QuestionDetail {
   id: string;
@@ -35,6 +35,15 @@ export interface UnrecognizedView {
   answers: Record<string, Array<{ id: string; canonical: string }>>;
 }
 
+export interface DecisionInput {
+  questionId: string;
+  normalized: string;
+  verdict: "alias" | "new" | "wrong";
+  answerId?: string;
+  canonical?: string;
+  tier?: number;
+}
+
 const q = encodeURIComponent;
 
 export const adminApi = {
@@ -57,8 +66,10 @@ export const adminApi = {
     call<DaysView>("PUT", `/api/admin/days/${date}`, { questionIds, published }),
   deleteDay: (date: string) => call<DaysView>("DELETE", `/api/admin/days/${date}`),
   unrecognized: () => call<UnrecognizedView>("GET", "/api/admin/unrecognized"),
-  decide: (input: { questionId: string; normalized: string; verdict: "alias" | "new" | "wrong"; answerId?: string; canonical?: string; tier?: number }) =>
-    call<UnrecognizedView>("POST", "/api/admin/unrecognized", input),
+  decide: (input: DecisionInput) => call<UnrecognizedView>("POST", "/api/admin/unrecognized", input),
+  rush: () => call<RushAdmin>("GET", "/api/admin/rush"),
+  rushAct: (input: { action: "addTester"; email: string } | { action: "removeTester"; userId: string } | ({ action: "decide" } & DecisionInput)) =>
+    call<RushAdmin>("POST", "/api/admin/rush", input),
 };
 
 /** Field messages from the server, or one general message. */

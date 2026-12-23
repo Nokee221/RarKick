@@ -2,7 +2,8 @@
 -- `match` (jsonb), because its answers are not needed once it is over; `rev`
 -- makes every write conditional, so a double submit can never count twice.
 -- Nothing here touches the daily match, its table or its statistics.
--- The mode stays closed until app_config "rush" says {"open": true}.
+-- The mode stays closed until app_config "rush" says {"open": true}; until then
+-- only the players listed there as "testers" can play it.
 
 begin;
 
@@ -35,8 +36,11 @@ create table public.rush_misses (
   raw_input   text not null,
   count       integer not null default 1,
   last_at     timestamptz not null default now(),
+  -- Decided once (accepted or wrong): not shown for review again.
+  reviewed    boolean not null default false,
   primary key (question_id, normalized)
 );
+create index rush_misses_open_idx on public.rush_misses (count desc) where not reviewed;
 
 alter table public.rush_runs enable row level security;
 alter table public.rush_misses enable row level security;
@@ -106,7 +110,7 @@ begin
   end if;
 end $$;
 
-insert into public.app_config (key, value) values ('rush', '{"open": false, "runsPerDay": 3}')
+insert into public.app_config (key, value) values ('rush', '{"open": false, "runsPerDay": 2, "testers": []}')
 on conflict (key) do nothing;
 
 commit;

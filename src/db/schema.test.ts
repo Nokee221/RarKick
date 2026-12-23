@@ -500,7 +500,7 @@ describe("Put do vrha", () => {
 
   it("is closed until it is opened", async () => {
     const { rows } = await db.query<{ value: unknown }>(`select value from public.app_config where key = 'rush'`);
-    expect(rows[0].value).toEqual({ open: false, runsPerDay: 3 });
+    expect(rows[0].value).toEqual({ open: false, runsPerDay: 2, testers: [] });
   });
 
   it("allows one open run per player and each attempt once", async () => {
@@ -532,8 +532,8 @@ describe("Put do vrha", () => {
     await db.exec(`insert into public.questions (id, category_id, prompt, short_label, status)
                    select '${Q}', min(id), 'Navedi nešto za zid', 'Zid', 'draft' from public.categories`);
     await db.exec(`select public.rush_miss('${Q}', 'cigla', 'Cigla'); select public.rush_miss('${Q}', 'cigla', 'cigla')`);
-    const { rows } = await db.query(`select raw_input, count from public.rush_misses`);
-    expect(rows).toEqual([{ raw_input: "Cigla", count: 2 }]);
+    const { rows } = await db.query(`select raw_input, count, reviewed from public.rush_misses`);
+    expect(rows).toEqual([{ raw_input: "Cigla", count: 2, reviewed: false }]);
   });
 
   it("is callable by the server role only", async () => {

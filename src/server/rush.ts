@@ -12,7 +12,7 @@ import { buildAnswerIndex, matchAnswer } from "@/domain/matchAnswer";
 import { normalizeAnswer } from "@/domain/normalize";
 import { OPPONENT_NAMES, pickOpponent, type Opponent } from "@/domain/opponent";
 import { seedFrom, seededRandom, shuffled } from "@/domain/random";
-import { league, leagueIndex, pickRushQuestions, rushConfig, rushPool, type League } from "@/domain/rush";
+import { league, leagueIndex, pickRushQuestions, rushConfig, rushOpenFor, rushPool, type League } from "@/domain/rush";
 import { TIER_LABELS } from "@/domain/tiers";
 import { localDate } from "@/domain/time";
 import { GameError, type AnswerResultView, type MatchView } from "./game";
@@ -66,9 +66,9 @@ function opponent(run: RushRun, crestIds: number[]): Opponent {
   return { ...pickOpponent(`${run.id}:${run.match.no}`, crestIds), name: names[(run.match.no - 1) % names.length] };
 }
 
-async function openConfig(repo: GameRepo): Promise<GameConfig> {
+async function openConfig(repo: GameRepo, userId: string): Promise<GameConfig> {
   const config = await repo.getConfig();
-  if (!config.rush.open) throw new GameError("not_found", 404);
+  if (!rushOpenFor(config.rush, userId)) throw new GameError("not_found", 404);
   return config;
 }
 
@@ -154,7 +154,7 @@ async function requireRun(deps: RushDeps, userId: string, runId: unknown, base: 
 }
 
 export async function rushHome(deps: RushDeps, userId: string, now: number): Promise<RushHome> {
-  const config = await openConfig(deps.repo);
+  const config = await openConfig(deps.repo, userId);
   const date = localDate(new Date(now), config.timezone);
   const [played, records] = await Promise.all([deps.store.countRuns(userId, date), deps.store.records(userId, config.competition?.excluded)]);
   return {
@@ -167,16 +167,19 @@ export async function rushHome(deps: RushDeps, userId: string, now: number): Pro
   };
 }
 
-/** The record holder, for the card on "Danas"; null while the mode is closed. */
-export async function rushTeaser(deps: RushDeps): Promise<{ record: RushRow | null } | null> {
+/** The record holder, for the card on "Danas"; null while the mode is closed to this player. */
+export async function rushTeaser(deps: RushDeps, userId: string | null): Promise<{ record: RushRow | null } | null> {
   const config = await deps.repo.getConfig();
-  if (!config.rush.open) return null;
+  if (!rushOpenFor(config.rush, userId)) return null;
   const { record } = await deps.store.records(null, config.competition?.excluded);
   return { record };
 }
 
+/** Every match picks from the same few hundred questions: read them once per ten minutes. */
+const POOL_AGE_MS = 10 * 60_000;
+
 async function pickMatch(deps: RushDeps, userId: string, today: string, no: number, seed: string) {
-  const [candidates, seen] = await Promise.all([deps.repo.listCandidates(LOCALE), deps.store.recentQuestions(userId)]);
+  const [candidates, seen] = await Promise.all([deps.repo.listCandidates(LOCALE, POOL_AGE_MS), deps.store.recentQuestions(userId)]);
   const ids = pickRushQuestions(rushPool(candidates, today), seen, rushConfig(no, await deps.repo.getConfig()).questionsPerMatch, seededRandom(seedFrom(seed)));
   if (!ids) throw new GameError("day_unavailable", 503);
   return { no, questionIds: ids, tries: 0, state: { ...createMatch(), goalsAgainst: league(no).lead }, given: [] };
@@ -184,7 +187,7 @@ async function pickMatch(deps: RushDeps, userId: string, today: string, no: numb
 
 /** A new run. One that is still open was left, so it ends here with the wins it has. */
 export async function startRush(deps: RushDeps, userId: string, now: number, clock: () => number = () => now): Promise<RushView> {
-  const config = await openConfig(deps.repo);
+  const config = await openConfig(deps.repo, userId);
   if (!(await deps.repo.getClub(userId))) throw new GameError("no_club", 403);
   const today = localDate(new Date(now), config.timezone);
   const played = await deps.store.countRuns(userId, today);
@@ -205,7 +208,7 @@ export async function startRush(deps: RushDeps, userId: string, now: number, clo
  * `clock()`, as in the daily match.
  */
 export async function nextRush(deps: RushDeps, userId: string, runId: unknown, now: number, clock: () => number = () => now): Promise<RushView> {
-  const config = await openConfig(deps.repo);
+  const config = await openConfig(deps.repo, userId);
   const open = await deps.store.getOpenRun(userId);
   if (!open || open.id !== runId) throw new GameError("no_open_match", 404);
   let run = await settle(deps, open, config, now);
@@ -225,13 +228,13 @@ export async function nextRush(deps: RushDeps, userId: string, runId: unknown, n
 
 /** The state when a page got out of step (a lost answer). Never starts a timer. */
 export async function currentRush(deps: RushDeps, userId: string, runId: unknown, now: number): Promise<RushView> {
-  const config = await openConfig(deps.repo);
+  const config = await openConfig(deps.repo, userId);
   return toView(deps.repo, await requireRun(deps, userId, runId, config, now), config);
 }
 
 export async function answerRush(deps: RushDeps, userId: string, input: { run: unknown; position: unknown; answer: unknown }, now: number): Promise<RushAnswerView> {
   const { repo, store } = deps;
-  const base = await openConfig(repo);
+  const base = await openConfig(repo, userId);
   const run = await store.getOpenRun(userId);
   if (!run || run.id !== input.run) throw new GameError("no_open_match", 404);
   const { match } = run;

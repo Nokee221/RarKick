@@ -27,7 +27,7 @@ const RIVALS: Array<[name: string, player: string, wins: number, goals: number]>
 class DevRepo extends SupabaseRepo {
   async getConfig() {
     const config = await super.getConfig();
-    return { ...config, rush: { open: true, runsPerDay: 50 } };
+    return { ...config, rush: { open: true, runsPerDay: 50, testers: [] } };
   }
   async getClub(userId: string) {
     return userId === DEV_PLAYER.userId ? DEV_PLAYER : super.getClub(userId);

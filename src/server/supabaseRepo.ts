@@ -2,6 +2,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { DEFAULT_CONFIG, type GameConfig, type Tier } from "@/domain/config";
+import type { QuestionCandidate } from "@/domain/dailySet";
 import type { AnswerTier } from "@/domain/tiers";
 import { parseCompetition } from "@/domain/competition";
 import { parseRush } from "@/domain/rush";
@@ -31,6 +32,8 @@ function list<T>(result: { data: T[] | null; error: { message: string } | null }
 /** Shared by all requests of one server process (a repo lives for one request). */
 const liveAnswers = new Map<string, { at: number; answers: SnapshotAnswer[] }>();
 const LIVE_ANSWERS_MS = 10 * 60_000;
+
+const candidates = new Map<string, { at: number; list: QuestionCandidate[] }>();
 
 interface MatchDb {
   id: string;
@@ -114,11 +117,15 @@ export class SupabaseRepo implements GameRepo {
     };
   }
 
-  async listCandidates(locale: string) {
+  async listCandidates(locale: string, maxAgeMs = 0) {
+    const hit = candidates.get(locale);
+    if (hit && Date.now() - hit.at < maxAgeMs) return hit.list;
     const rows = await pages((a, b) =>
       this.db.from("questions").select("id, category_id, last_used_on").eq("locale", locale).eq("status", "approved").order("id").range(a, b),
     );
-    return rows.map((r) => ({ id: r.id as string, categoryId: r.category_id as number, lastUsedOn: r.last_used_on as string | null }));
+    const list = rows.map((r) => ({ id: r.id as string, categoryId: r.category_id as number, lastUsedOn: r.last_used_on as string | null }));
+    candidates.set(locale, { at: Date.now(), list });
+    return list;
   }
 
   async listActiveCrestIds() {

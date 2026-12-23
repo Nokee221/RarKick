@@ -138,7 +138,8 @@ export interface GameRepo {
   leaderboardPage(from: string | null, to: string | null, userId: string | null, top: number, around: number, skip?: string[]): Promise<LeaderboardPage>;
 
   getDay(date: string, locale: string): Promise<DayInfo | null>;
-  listCandidates(locale: string): Promise<QuestionCandidate[]>;
+  /** `maxAgeMs`: a list read this recently is good enough. */
+  listCandidates(locale: string, maxAgeMs?: number): Promise<QuestionCandidate[]>;
   listActiveCrestIds(): Promise<number[]>;
   getTierInputs(questionIds: string[]): Promise<TierInputRow[]>;
   /** Atomic; false if the day was already prepared. */

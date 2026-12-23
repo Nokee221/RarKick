@@ -8,8 +8,8 @@ const q = (id: string, categoryId: number, lastUsedOn: string | null = "2027-01-
 describe("parseRush", () => {
   it("stays closed unless it is clearly open", () => {
     for (const v of [null, undefined, "open", {}, { open: "true" }]) expect(parseRush(v)).toEqual(DEFAULT_RUSH);
-    expect(parseRush({ open: true, runsPerDay: 5 })).toEqual({ open: true, runsPerDay: 5 });
-    expect(parseRush({ open: true, runsPerDay: 0 })).toEqual({ open: true, runsPerDay: 3 });
+    expect(parseRush({ open: true, runsPerDay: 5, testers: ["a", 7] })).toEqual({ open: true, runsPerDay: 5, testers: ["a"] });
+    expect(parseRush({ open: true, runsPerDay: 0 })).toEqual({ open: true, runsPerDay: 2, testers: [] });
   });
 });
 
@@ -37,9 +37,9 @@ describe("leagues", () => {
 });
 
 describe("questions", () => {
-  it("come only from daily matches of earlier days", () => {
+  it("are all but those of today and tomorrow", () => {
     const pool = rushPool([q("a", 1, null), q("b", 1, "2027-01-14"), q("c", 1, "2027-01-15"), q("d", 1, "2027-01-16")], "2027-01-15");
-    expect(pool.map((x) => x.id)).toEqual(["b"]);
+    expect(pool.map((x) => x.id)).toEqual(["a", "b"]);
   });
 
   it("have different categories", () => {

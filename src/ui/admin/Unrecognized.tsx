@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { adminApi, adminError, type UnrecognizedItem, type UnrecognizedView } from "./adminApi";
+import { adminApi, adminError, type DecisionInput, type UnrecognizedView } from "./adminApi";
 import { Help, input, Notice, primary, secondary, TIER_OPTIONS } from "./Admin";
 
 export function Unrecognized({ onChanged }: { onChanged: () => void }) {
@@ -27,8 +27,15 @@ export function Unrecognized({ onChanged }: { onChanged: () => void }) {
             key={item.questionId + item.normalized}
             item={item}
             answers={view.answers[item.questionId] ?? []}
-            onDone={(v) => (setView(v), onChanged())}
-            onError={setError}
+            meta={`${item.players} ${item.players === 1 ? "igrač" : "igrača"} · ${item.lastDate}`}
+            unsure={item.unsure}
+            wrongHint="Ostaje −2. Isti tekst se ubuduće ne priznaje ni kao greška u kucanju."
+            onDecide={(input) =>
+              adminApi.decide(input).then(
+                (v) => (setError(""), setView(v), onChanged()),
+                (e) => setError(adminError(e)),
+              )
+            }
           />
         ))}
       </div>
@@ -36,34 +43,30 @@ export function Unrecognized({ onChanged }: { onChanged: () => void }) {
   );
 }
 
-function Item({
+/** One unknown answer with its three possible decisions; also used for "Put do vrha". */
+export function Item({
   item,
   answers,
-  onDone,
-  onError,
+  meta,
+  unsure = false,
+  wrongHint,
+  onDecide,
 }: {
-  item: UnrecognizedItem;
+  item: { questionId: string; prompt: string; normalized: string; sample: string };
   answers: Array<{ id: string; canonical: string }>;
-  onDone: (v: UnrecognizedView) => void;
-  onError: (s: string) => void;
+  meta: string;
+  unsure?: boolean;
+  wrongHint: string;
+  onDecide: (input: DecisionInput) => Promise<void>;
 }) {
   const [aliasOf, setAliasOf] = useState("");
   const [canonical, setCanonical] = useState(item.sample);
   const [tier, setTier] = useState(3);
   const [busy, setBusy] = useState(false);
 
-  const decide = (input: Omit<Parameters<typeof adminApi.decide>[0], "questionId" | "normalized">) => {
+  const decide = (input: Omit<DecisionInput, "questionId" | "normalized">) => {
     setBusy(true);
-    adminApi
-      .decide({ questionId: item.questionId, normalized: item.normalized, ...input })
-      .then(
-        (v) => {
-          onError("");
-          onDone(v);
-        },
-        (e) => onError(adminError(e)),
-      )
-      .finally(() => setBusy(false));
+    void onDecide({ questionId: item.questionId, normalized: item.normalized, ...input }).finally(() => setBusy(false));
   };
 
   return (
@@ -74,8 +77,8 @@ function Item({
           <span className="text-lg font-semibold">„{item.sample}“</span>
         </div>
         <span className="flex-none text-right text-xs text-text-3">
-          {item.players} {item.players === 1 ? "igrač" : "igrača"} · {item.lastDate}
-          {item.unsure && <span className="block font-semibold text-gold">AI nije siguran</span>}
+          {meta}
+          {unsure && <span className="block font-semibold text-gold">AI nije siguran</span>}
         </span>
       </div>
       <div className="grid gap-3 md:grid-cols-3">
@@ -105,7 +108,7 @@ function Item({
             Dodaj i priznaj
           </button>
         </Choice>
-        <Choice title="Netačno" hint="Ostaje −2. Isti tekst se ubuduće ne priznaje ni kao greška u kucanju.">
+        <Choice title="Netačno" hint={wrongHint}>
           <button type="button" className={secondary} disabled={busy} onClick={() => decide({ verdict: "wrong" })}>
             Odbij
           </button>

@@ -18,6 +18,7 @@ import type { AnswerDefinition } from "@/domain/matchAnswer";
 import { normalizeAnswer } from "@/domain/normalize";
 import { pickOpponent } from "@/domain/opponent";
 import { buildStats, type Stats } from "@/domain/stats";
+import { parseRush, rushPool } from "@/domain/rush";
 import { daysCovered } from "@/domain/stock";
 import { addDays, localDate } from "@/domain/time";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -26,6 +27,7 @@ import { GameError } from "./game";
 import { repo } from "./http";
 import type { LeaderboardRow } from "./repo";
 import { rescoreMatches } from "./rescore";
+import { decideMiss, listMisses } from "./rushReview";
 import { toLeaderboardRow } from "./supabaseRepo";
 
 const LOCALE = "bs";
@@ -77,11 +79,11 @@ export async function overview(): Promise<Overview> {
   const cutoff = addDays(day, -config.questionRepeatDays);
   const [categories, questions, set, unrecognized] = await Promise.all([
     db().from("categories").select("id, name").order("id"),
-    db().from("questions").select("category_id, last_used_on").eq("locale", LOCALE).eq("status", "approved"),
+    all((a, b) => db().from("questions").select("category_id, last_used_on").eq("locale", LOCALE).eq("status", "approved").order("id").range(a, b)),
     db().from("daily_sets").select("date").eq("locale", LOCALE).eq("date", day).maybeSingle(),
     listUnrecognized(),
   ]);
-  const rows = must(questions) as Array<{ category_id: number; last_used_on: string | null }>;
+  const rows = questions as Array<{ category_id: number; last_used_on: string | null }>;
   const list = (must(categories) as Array<{ id: number; name: string }>).map((c) => {
     const mine = rows.filter((q) => q.category_id === c.id);
     return { ...c, total: mine.length, ready: mine.filter((q) => q.last_used_on === null || q.last_used_on <= cutoff).length };
@@ -112,15 +114,18 @@ export interface QuestionListItem {
 }
 
 export async function listQuestions(status: string | null, search: string | null) {
-  let query = db()
-    .from("questions")
-    .select("id, prompt, short_label, status, source, last_used_on, category_id, categories(name), answers!answers_question_id_fkey(count)")
-    .eq("locale", LOCALE)
-    .order("created_at", { ascending: false })
-    .limit(1000);
-  if (status && (QUESTION_STATUSES as readonly string[]).includes(status)) query = query.eq("status", status);
-  if (search?.trim()) query = query.ilike("prompt", `%${search.trim().replace(/[%_]/g, "")}%`);
-  const rows = must(await query) as unknown as Array<Record<string, any>>;
+  const query = () => {
+    let q = db()
+      .from("questions")
+      .select("id, prompt, short_label, status, source, last_used_on, category_id, categories(name), answers!answers_question_id_fkey(count)")
+      .eq("locale", LOCALE)
+      .order("created_at", { ascending: false })
+      .order("id");
+    if (status && (QUESTION_STATUSES as readonly string[]).includes(status)) q = q.eq("status", status);
+    if (search?.trim()) q = q.ilike("prompt", `%${search.trim().replace(/[%_]/g, "")}%`);
+    return q;
+  };
+  const rows = (await all((a, b) => query().range(a, b))) as Array<Record<string, any>>;
   const categories = must(await db().from("categories").select("id, name").order("id")) as Array<{ id: number; name: string }>;
   const questions: QuestionListItem[] = rows.map((r) => ({
     id: r.id,
@@ -461,6 +466,69 @@ async function allUsers(): Promise<Array<{ id: string; email: string }>> {
     users.push(...data.users.map((u) => ({ id: u.id, email: u.email ?? "" })));
     if (data.users.length < 1000) return users;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Put do vrha
+// ---------------------------------------------------------------------------
+
+const MISSES_SHOWN = 60;
+
+export interface RushAdmin {
+  /** False until the migration has run. */
+  ready: boolean;
+  open: boolean;
+  testers: Array<{ userId: string; email: string; club: string | null }>;
+  runsPerDay: number;
+  /** Questions the mode can use now. */
+  questions: number;
+  misses: Awaited<ReturnType<typeof listMisses>>;
+}
+
+export async function rushAdmin(): Promise<RushAdmin> {
+  // Straight from the table: the cached config may be a minute old.
+  const [row, candidates, day] = await Promise.all([db().from("app_config").select("value").eq("key", "rush").maybeSingle(), repo().listCandidates(LOCALE), today()]);
+  const stored = must(row) as { value: unknown } | null;
+  const settings = parseRush(stored?.value);
+  const testers = await Promise.all(
+    settings.testers.map(async (userId) => {
+      const [user, club] = await Promise.all([db().auth.admin.getUserById(userId), db().from("clubs").select("name").eq("user_id", userId).maybeSingle()]);
+      return { userId, email: user.data.user?.email ?? "obrisan nalog", club: (must(club) as { name: string } | null)?.name ?? null };
+    }),
+  );
+  return {
+    ready: stored !== null,
+    open: settings.open,
+    testers,
+    runsPerDay: settings.runsPerDay,
+    questions: rushPool(candidates, day).length,
+    misses: stored === null ? { items: [], answers: {} } : await listMisses(db(), MISSES_SHOWN),
+  };
+}
+
+async function saveTesters(change: (testers: string[]) => string[]) {
+  const row = must(await db().from("app_config").select("value").eq("key", "rush").maybeSingle()) as { value: Record<string, unknown> } | null;
+  if (!row) invalid({ email: "Prvo treba pokrenuti SQL skriptu za Put do vrha." });
+  const testers = change(parseRush(row.value).testers);
+  must(await db().from("app_config").update({ value: { ...row.value, testers }, updated_at: new Date().toISOString() }).eq("key", "rush"));
+}
+
+export async function rushAdminAction(body: Record<string, unknown>): Promise<RushAdmin> {
+  if (body.action === "addTester" && typeof body.email === "string") {
+    const email = body.email.trim().toLowerCase();
+    const user = email ? (await allUsers()).find((u) => u.email.toLowerCase() === email) : undefined;
+    if (!user) invalid({ email: "Nema igrača s tim emailom. Neka se prvo prijavi u igru." });
+    await saveTesters((t) => [...new Set([...t, user.id])]);
+  } else if (body.action === "removeTester" && typeof body.userId === "string") {
+    await saveTesters((t) => t.filter((id) => id !== body.userId));
+  } else if (body.action === "decide") {
+    const questionId = typeof body.questionId === "string" ? body.questionId : "";
+    const normalized = typeof body.normalized === "string" ? normalizeAnswer(body.normalized) : "";
+    const verdict = parseVerdict(body);
+    if (!questionId || !normalized || !verdict) throw new GameError("invalid_input", 400);
+    await decideMiss(db(), questionId, normalized, verdict);
+  } else throw new GameError("invalid_input", 400);
+  return rushAdmin();
 }
 
 export interface CompetitionTable {

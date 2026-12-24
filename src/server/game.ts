@@ -87,14 +87,15 @@ export interface MatchView {
   result: { outcome: Outcome; points: number } | null;
   /** The result was corrected after an answer was accepted later (GAME_DESIGN § 10). */
   corrected: boolean;
-  /** Every question with the player's answer; only once the match is finished. */
+  /**
+   * Every question with the player's answer, in "Put do vrha" only. Always null for the daily match:
+   * everyone gets the same questions, so a list of rare answers could be passed on to a friend.
+   */
   review: ReviewItem[] | null;
 }
 
 export interface ReviewItem {
   position: number;
-  /** The whole question; not sent by "Put do vrha". */
-  prompt?: string;
   shortLabel: string;
   input: string;
   /** Canonical name of the recognised answer, null if wrong or timed out. */
@@ -307,21 +308,8 @@ async function view(repo: GameRepo, m: Loaded, pre?: { vars: Array<VarStatus | n
     question,
     result: state.status === "finished" ? matchOutcome(state) : null,
     corrected: m.row.corrected === true,
-    review: state.status === "finished" ? await review(repo, m, vars) : null,
+    review: null,
   };
-}
-
-async function review(repo: GameRepo, m: Loaded, vars: Array<VarStatus | null>): Promise<ReviewItem[]> {
-  const { date, locale } = m.day;
-  // Only the eight names: whole answer lists on every view would be most of the traffic.
-  const names = await repo.getAnswerNames(m.answers.flatMap((a) => a.answerId ?? []));
-  return Promise.all(
-    m.answers.map(async (a, i) => {
-      const q = await repo.getDayQuestion(date, locale, a.position);
-      const answer = a.answerId ? (names.get(a.answerId) ?? null) : null;
-      return { position: a.position, prompt: q.prompt, shortLabel: q.shortLabel, input: a.rawInput, answer, tier: a.tier, delta: a.delta, timedOut: a.timedOut, var: vars[i] ?? null };
-    }),
-  );
 }
 
 /** Stores the domain's new state; throws "conflict" if another request got there first. */

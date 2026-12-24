@@ -3,7 +3,6 @@
 import { useState } from "react";
 import type { MatchView } from "@/server/game";
 import type { Club } from "@/server/repo";
-import { Answers } from "../Answers";
 import { Crest, PitchLines, PrimaryButton, VarNote } from "../parts";
 import { OUTCOME, answerSquare } from "../theme";
 import { ReminderOffer } from "../Reminder";
@@ -56,8 +55,6 @@ export function Result({ club, match, onBack }: { club: Club; match: MatchView; 
       {pending > 0 && <VarNote count={pending} />}
 
       <ReminderOffer />
-
-      <Answers review={match.review ?? []} />
 
       <div className="flex flex-col gap-3 rounded-[20px] border border-line bg-surface px-[18px] py-4">
         <span className="text-xs font-semibold tracking-[2px] text-text-2">PODIJELI BEZ SPOJLERA</span>

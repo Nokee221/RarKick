@@ -167,6 +167,7 @@ FK Zmajevi 2:1 FK Ponoć
 ```
 
 - Bez konkretnih odgovora, da nema spojlera.
+- Ni igrač poslije utakmice ne vidi listu svojih odgovora (odluka 24.12.2026): svi imaju ista pitanja, pa bi se rijetki odgovori mogli prepričati drugima. Server ih zato više i ne šalje.
 - Na mobitelu koristi ugrađeni meni za dijeljenje (Web Share API), a na računaru kopira tekst.
 
 ## 12. Ekrani

@@ -159,8 +159,6 @@ export interface GameRepo {
   getLiveAnswers(questionId: string): Promise<SnapshotAnswer[]>;
   /** True if this text was already judged wrong for the question. */
   isJudgedWrong(questionId: string, normalized: string): Promise<boolean>;
-  /** Names of these answers, by id. */
-  getAnswerNames(answerIds: string[]): Promise<Map<string, string>>;
   /** Verdicts on these texts of the given questions, and whether the day is final, for VAR. */
   getVarInfo(date: string, locale: string, questionIds: string[], texts: string[]): Promise<VarInfo>;
 

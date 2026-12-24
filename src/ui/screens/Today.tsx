@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import type { MatchView } from "@/server/game";
 import type { Club } from "@/server/repo";
 import type { Opponent } from "@/domain/opponent";
-import { Answers } from "../Answers";
 import { Crest, ErrorText, MadeBy, VarNote } from "../parts";
 import { OUTCOME, TIER_STYLES } from "../theme";
 import type { Tier } from "@/domain/config";
@@ -116,17 +115,9 @@ export function Today({ date, club, opponent, match, rules, season, form, rush, 
           </div>
           {match.history.some((h) => h.var === "pending") && <VarNote count={match.history.filter((h) => h.var === "pending").length} />}
           {match.corrected && <p className="m-0 px-1 text-[13px] text-text-2">Rezultat je naknadno ispravljen nakon provjere tvojih odgovora.</p>}
-          <section className="flex flex-col gap-2.5" aria-labelledby="odgovori">
-            <span className="flex items-center justify-between px-1">
-              <h2 id="odgovori" className="m-0 text-[13px] font-bold tracking-[1.5px]">
-                TVOJI ODGOVORI DANAS
-              </h2>
-              <button type="button" onClick={onShowResult} className="-my-2 py-2 text-[13px] font-semibold text-accent">
-                Podijeli →
-              </button>
-            </span>
-            <Answers review={match.review ?? []} />
-          </section>
+          <button type="button" onClick={onShowResult} className="card h-[52px] text-base font-semibold text-accent">
+            Podijeli rezultat
+          </button>
           <ReminderOffer />
         </>
       )}

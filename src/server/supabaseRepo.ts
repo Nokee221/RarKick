@@ -307,12 +307,6 @@ export class SupabaseRepo implements GameRepo {
     return rows.length > 0;
   }
 
-  async getAnswerNames(answerIds: string[]) {
-    if (answerIds.length === 0) return new Map<string, string>();
-    const rows = list(await this.db.from("answers").select("id, canonical").in("id", answerIds));
-    return new Map(rows.map((a) => [a.id as string, a.canonical as string]));
-  }
-
   async leaderboard(from: string | null, to: string | null): Promise<LeaderboardRow[]> {
     const rows = check(await this.db.rpc("leaderboard", { p_from: from, p_to: to })) as Array<Record<string, unknown>>;
     return (rows ?? []).map(toLeaderboardRow);

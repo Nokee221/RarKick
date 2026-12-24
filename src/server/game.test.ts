@@ -97,14 +97,10 @@ describe("a full match through the services", () => {
     expect([...tiers].sort()).toEqual([0, 1, 1, 1, 2, 4, 4, 4]);
     expect(view.result?.points).toBe(view.goalsFor > view.goalsAgainst ? 3 : view.goalsFor === view.goalsAgainst ? 1 : 0);
 
-    // The finished match lists every question with the player's answer.
-    expect(view.review).toHaveLength(8);
-    expect(view.review!.map((r) => r.tier)).toEqual(view.history.map((h) => h.tier));
-    const wrong = view.review!.find((r) => r.tier === 0)!;
-    expect(wrong.answer).toBeNull();
-    expect(wrong.input).toBe("Hrvatska");
-    const lazenby = view.review!.find((r) => r.input === "Lazenby")!;
-    expect(lazenby).toMatchObject({ answer: "George Lazenby", shortLabel: "James Bond glumac", tier: 4, delta: 3 });
+    // Everyone has the same questions, so afterwards the answers are not sent back at all.
+    expect(view.review).toBeNull();
+    const later = JSON.stringify([view, await getToday(repo, USER, now), await currentMatch(repo, USER, now)]);
+    expect(later).not.toMatch(/Lazenby|Hrvatska|James Bond/);
   });
 
   it("records how long each answer took, capped at the answer time", async () => {
@@ -345,7 +341,7 @@ describe("abandoned matches", () => {
     }
     const end = await currentMatch(repo, USER, NOW + 20_000);
     expect(end.status).toBe("finished");
-    expect(end.review).toHaveLength(8);
+    expect(end.history).toHaveLength(8);
   });
 });
 

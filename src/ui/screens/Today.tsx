@@ -34,6 +34,8 @@ interface Props {
   form: TodayView["form"];
   /** The "Put do vrha" card, null while the mode is closed. */
   rush: TodayView["rush"];
+  /** "El Clasico", if it is open to this player. */
+  onShowDuel?: () => void;
   busy: boolean;
   error: string;
   demo: boolean;
@@ -44,7 +46,7 @@ interface Props {
   onDemoReset: () => void;
 }
 
-export function Today({ date, club, opponent, match, rules, season, form, rush, busy, error, demo, onPlay, onShowResult, onShowTable, onShowRush, onDemoReset }: Props) {
+export function Today({ date, club, opponent, match, rules, season, form, rush, busy, error, demo, onPlay, onShowResult, onShowTable, onShowRush, onShowDuel, onDemoReset }: Props) {
   const finished = match?.status === "finished";
   const inProgress = match?.status === "in_progress";
   const outcome = finished && match.result ? OUTCOME[match.result.outcome] : null;
@@ -129,6 +131,19 @@ export function Today({ date, club, opponent, match, rules, season, form, rush, 
             <span className="truncate text-[13px] text-text-2">
               {rush.record ? `Rekord drži ${rush.record.clubName}: ${rush.record.wins} ${winsWord(rush.record.wins)}` : "Od sela do krova svijeta. Rekord još niko ne drži."}
             </span>
+          </span>
+          <span aria-hidden="true" className="text-[18px] font-bold text-gold">→</span>
+        </button>
+      )}
+
+      {onShowDuel && (
+        <button type="button" onClick={onShowDuel} className="card flex items-center gap-3 !border-gold/45 px-3.5 py-3 text-left">
+          <span aria-hidden="true" className="stadium flex h-[52px] w-[72px] flex-none items-center justify-center rounded-xl font-display text-[22px] font-bold">
+            1:1
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="font-display text-[20px] leading-none font-bold tracking-[0.5px]">EL CLASICO</span>
+            <span className="truncate text-[13px] text-text-2">Uživo protiv prijatelja</span>
           </span>
           <span aria-hidden="true" className="text-[18px] font-bold text-gold">→</span>
         </button>

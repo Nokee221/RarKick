@@ -77,9 +77,11 @@ interface Props {
   possession: Possession;
   myColor: number;
   oppColor: number;
-  /** Shown over the pitch after a goal. */
+  /** Text on the advertising boards of the daily stadium. */
+  slogan?: string;
   /** Ground of a league in "Put do vrha" (Stage.tsx); without it, the stadium of the daily match. */
   stage?: number;
+  /** Shown over the pitch after a goal. */
   banner?: { text: string; sub: string; color: string } | null;
 }
 
@@ -87,7 +89,7 @@ interface Props {
 const NUMBERS = [1, 4, 5, 8, 6, 10];
 
 /** Seen from a TV camera: the pitch is tilted away; players and goals stand up in it. */
-export function Pitch({ ball, possession, myColor, oppColor, banner, stage }: Props) {
+export function Pitch({ ball, possession, myColor, oppColor, banner, stage, slogan = "JEDNA UTAKMICA DNEVNO" }: Props) {
   const kits = kitColors(myColor, oppColor);
   const players = layoutPlayers(ball, possession, kits.me, kits.opp);
   const carrier = possession ? players.filter((p) => p.key.startsWith(possession)).find((p) => p.x === Math.max(3, Math.min(97, ballX(ball) + (possession === "me" ? -3.5 : 3.5))) && p.y === ballY(ball)) : null;
@@ -102,7 +104,7 @@ export function Pitch({ ball, possession, myColor, oppColor, banner, stage }: Pr
           <div aria-hidden="true" className="crowd absolute inset-x-0 top-0 h-[46px]" />
           <div aria-hidden="true" className="boards absolute inset-x-0 top-[40px] flex h-[13px] items-center justify-around text-[8px] font-bold tracking-[2px]">
             <span>DNEVNI DERBI</span>
-            <span className="text-gold">⚽ JEDNA UTAKMICA DNEVNO</span>
+            <span className="text-gold">⚽ {slogan}</span>
             <span>DNEVNI DERBI</span>
           </div>
         </>

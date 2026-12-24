@@ -53,7 +53,7 @@ export function RushView({ data, error, act }: { data: RushAdmin; error: string;
 
       <section className="card flex flex-col gap-3 p-5">
         <h2 className="m-0 text-[17px] font-semibold">Testeri</h2>
-        <p className="m-0 text-sm text-text-2">Igraju mod i dok je zatvoren. Tester se prvo mora bar jednom prijaviti u igru i napraviti klub. Mod mu se pojavi za najviše minutu.</p>
+        <p className="m-0 text-sm text-text-2">Igraju Put do vrha i El Clasico i dok su zatvoreni. Tester se prvo mora bar jednom prijaviti u igru i napraviti klub. Modovi mu se pojave za najviše minutu.</p>
         <form
           className="flex flex-wrap gap-2"
           onSubmit={(e) => {

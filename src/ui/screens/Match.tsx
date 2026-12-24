@@ -383,7 +383,7 @@ function revealMessage(r: AnswerResultView, showGoal: boolean): string {
   return why;
 }
 
-function SoundToggle() {
+export function SoundToggle() {
   const [on, setOn] = useState(soundOn);
   return (
     <button

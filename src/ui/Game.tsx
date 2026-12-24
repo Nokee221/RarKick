@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { MatchView } from "@/server/game";
@@ -16,17 +17,21 @@ import { Rush } from "./screens/Rush";
 import { Table } from "./screens/Table";
 import { Today } from "./screens/Today";
 
-type Screen = "loading" | "login" | "club" | "today" | "match" | "result" | "table" | "rush" | "error";
-type Tab = "today" | "rush" | "table";
-const SEEN_HOWTO = "du:seen-howto";
-const TITLES = { today: "DANAS", result: "REZULTAT", table: "TABELA", rush: "PUT DO VRHA" } as const;
-const TITLE_ICONS = { today: "⚽", result: "📋", table: "🏆", rush: "⛰️" } as const;
+/** Loaded only when opened: most players never see it. */
+const Clasico = dynamic(() => import("./screens/Clasico").then((m) => m.Clasico), { ssr: false });
 
-/** `rush`: the "Put do vrha" tab, only while the mode is open. */
-export function TabBar({ active, rush = false, onChange }: { active: Tab; rush?: boolean; onChange: (s: Tab) => void }) {
+type Screen = "loading" | "login" | "club" | "today" | "match" | "result" | "table" | "rush" | "duel" | "error";
+type Tab = "today" | "rush" | "duel" | "table";
+const SEEN_HOWTO = "du:seen-howto";
+const TITLES = { today: "DANAS", result: "REZULTAT", table: "TABELA", rush: "PUT DO VRHA", duel: "1 NA 1" } as const;
+const TITLE_ICONS = { today: "⚽", result: "📋", table: "🏆", rush: "⛰️", duel: "⚔️" } as const;
+
+/** `rush` and `duel`: tabs of the extra modes, only while they are open to this player. */
+export function TabBar({ active, rush = false, duel = false, onChange }: { active: Tab; rush?: boolean; duel?: boolean; onChange: (s: Tab) => void }) {
   const tabs: Array<[Tab, string, string]> = [
     ["today", "Danas", "M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"],
     ...(rush ? [["rush", "Put do vrha", "M2.5 20 9.5 8l4 6.5 2-3L21.5 20zM9.5 8V3l4.5 1.8-4.5 1.8"] as [Tab, string, string]] : []),
+    ...(duel ? [["duel", "El Clasico", "M8 7a3 3 0 1 0 0 .01M16 7a3 3 0 1 0 0 .01M2.5 20v-2a4 4 0 0 1 4-4h2M21.5 20v-2a4 4 0 0 0-4-4h-2M12 11v9"] as [Tab, string, string]] : []),
     ["table", "Tabela", "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"],
   ];
   return (
@@ -64,7 +69,8 @@ export function Game({ demo }: { demo: boolean }) {
   const [match, setMatch] = useState<MatchView | null>(null);
   const [howto, setHowto] = useState<"closed" | "info" | "before-play">("closed");
   const [busy, setBusy] = useState(false);
-  const [rushPlaying, setRushPlaying] = useState(false);
+  /** In a match of an extra mode. */
+  const [modePlaying, setModePlaying] = useState(false);
   const [error, setError] = useState("");
 
   const apply = useCallback((t: TodayView) => {
@@ -182,11 +188,14 @@ export function Game({ demo }: { demo: boolean }) {
     });
 
   const club = today?.club ?? null;
-  const inMatch = screen === "match" || (screen === "rush" && rushPlaying);
+  const inMode = screen === "rush" || screen === "duel";
+  const inMatch = screen === "match" || (inMode && modePlaying);
+  /** Screens with the title and the tabs. */
+  const lobby = inMode && !modePlaying;
 
   return (
-    <Shell club={club} inMatch={inMatch} onLogout={screen === "today" || screen === "table" || (screen === "rush" && !rushPlaying) ? logout : undefined}>
-      {(screen === "today" || screen === "result" || screen === "table" || (screen === "rush" && !rushPlaying)) && (
+    <Shell club={club} inMatch={inMatch} onLogout={screen === "today" || screen === "table" || lobby ? logout : undefined}>
+      {(screen === "today" || screen === "result" || screen === "table" || lobby) && (
         <div className="flex h-16 flex-none items-center justify-between px-5">
           <span className="flex items-center gap-2.5 font-display text-[28px] font-bold tracking-[1px]">
             <span aria-hidden="true" className="text-[24px]">
@@ -194,8 +203,10 @@ export function Game({ demo }: { demo: boolean }) {
             </span>
             {TITLES[screen]}
           </span>
+          {/* El Clasico explains itself on its first screen. */}
           <button
             type="button"
+            hidden={screen === "duel"}
             onClick={() => setHowto("info")}
             aria-label="Kako se igra"
             className="h-10 w-10 rounded-full border border-line bg-surface text-[17px] font-semibold text-white"
@@ -240,6 +251,7 @@ export function Game({ demo }: { demo: boolean }) {
           form={today.form ?? []}
           rush={today.rush ?? null}
           onShowRush={() => setScreen("rush")}
+          onShowDuel={today.duel ? () => setScreen("duel") : undefined}
           busy={busy}
           error={error}
           demo={demo}
@@ -253,12 +265,15 @@ export function Game({ demo }: { demo: boolean }) {
       {screen === "result" && club && match && <Result club={club} match={match} onBack={() => setScreen("today")} />}
       {screen === "table" && today && <Table today={today.date} competition={today.competition} />}
 
-      {screen === "rush" && club && <Rush club={club} onPlaying={setRushPlaying} />}
+      {screen === "rush" && club && <Rush club={club} onPlaying={setModePlaying} />}
 
-      {(screen === "today" || screen === "table" || (screen === "rush" && !rushPlaying)) && (
+      {screen === "duel" && club && <Clasico onPlaying={setModePlaying} />}
+
+      {(screen === "today" || screen === "table" || lobby) && (
         <TabBar
           active={screen}
           rush={Boolean(today?.rush)}
+          duel={Boolean(today?.duel)}
           onChange={(s) => {
             if (s === "today" && screen !== "today") void load();
             setScreen(s);

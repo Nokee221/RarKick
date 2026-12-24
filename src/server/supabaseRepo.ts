@@ -5,6 +5,7 @@ import { DEFAULT_CONFIG, type GameConfig, type Tier } from "@/domain/config";
 import type { QuestionCandidate } from "@/domain/dailySet";
 import type { AnswerTier } from "@/domain/tiers";
 import { parseCompetition } from "@/domain/competition";
+import { parseDuel } from "@/domain/duel";
 import { parseRush } from "@/domain/rush";
 import { resolveTier } from "@/domain/tiers";
 import type { AnswerRow, Club, DayInfo, GameRepo, LeaderboardPage, LeaderboardRow, MatchRow, SnapshotAnswer, TierInputRow } from "./repo";
@@ -89,6 +90,7 @@ export class SupabaseRepo implements GameRepo {
       timezone: v.timezone ?? DEFAULT_CONFIG.timezone,
       competition: parseCompetition(v.competition),
       rush: parseRush(v.rush),
+      duel: parseDuel(v.duel),
     };
     this.config = { value, at: Date.now() };
     return value;

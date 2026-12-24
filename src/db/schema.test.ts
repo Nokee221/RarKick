@@ -544,3 +544,26 @@ describe("Put do vrha", () => {
     expect(rows[0]).toEqual({ server: true, anon: false, authed: false });
   });
 });
+
+describe("El Clasico", () => {
+  const add = (code: string, host: string, guest: string | null) =>
+    db.exec(`insert into public.duels (code, host, guest, state) values ('${code}', '${host}', ${guest ? `'${guest}'` : "null"}, '{"used": ["x"]}')`);
+
+  it("is closed until it is opened", async () => {
+    const { rows } = await db.query<{ value: unknown }>(`select value from public.app_config where key = 'duel'`);
+    expect(rows[0].value).toEqual({ open: false });
+  });
+
+  it("keeps each code once, valid, and never lets a player play alone", async () => {
+    await add("ABCDE", U1, U2);
+    await expect(add("ABCDE", U3, null)).rejects.toThrow(/duplicate key/);
+    await expect(add("abc", U3, null)).rejects.toThrow(/duels_code_check/);
+    await expect(add("FGHJK", U3, U3)).rejects.toThrow(/check/);
+  });
+
+  it("is closed to the browser", async () => {
+    const { rows } = await db.query(`select has_table_privilege('service_role', 'public.duels', 'update') as server,
+      has_table_privilege('anon', 'public.duels', 'select') as anon, has_table_privilege('authenticated', 'public.duels', 'select') as authed`);
+    expect(rows[0]).toEqual({ server: true, anon: false, authed: false });
+  });
+});

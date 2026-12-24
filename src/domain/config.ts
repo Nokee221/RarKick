@@ -7,6 +7,7 @@
  */
 
 import type { Competition } from "./competition";
+import type { DuelSettings } from "./duel";
 import { DEFAULT_RUSH, type RushSettings } from "./rush";
 
 /** Rarity tier of a valid answer. 0 means wrong, unrecognized or timed out. */
@@ -31,6 +32,8 @@ export interface GameConfig {
   competition: Competition | null;
   /** The "Put do vrha" mode; closed until opened in app_config. */
   rush: RushSettings;
+  /** The "El Clasico" mode; null until its migration has run. */
+  duel: DuelSettings | null;
 }
 
 export const DEFAULT_CONFIG: GameConfig = {
@@ -46,4 +49,5 @@ export const DEFAULT_CONFIG: GameConfig = {
   timezone: "Europe/Sarajevo",
   competition: null,
   rush: DEFAULT_RUSH,
+  duel: null,
 };

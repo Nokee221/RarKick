@@ -21,6 +21,8 @@ export interface TodayView {
   form: Array<"win" | "draw" | "loss" | null>;
   /** The "Put do vrha" mode, null while it is closed. */
   rush?: { record: RushRow | null } | null;
+  /** "El Clasico", only sent to players it is open to. */
+  duel?: true;
   signedIn: boolean;
   suggestedName: string | null;
 }
@@ -93,6 +95,7 @@ const MESSAGES: Record<string, string> = {
   club_exists: "Već imaš klub.",
   already_played: "Današnja utakmica je već odigrana.",
   no_runs_left: "Potrošio si današnje pokušaje. Novi stižu u ponoć.",
+  duel_full: "U ovoj utakmici već igraju dvojica.",
   conflict: "Igra je otvorena na još jednom mjestu. Pokušaj ponovo.",
   day_unavailable: "Današnja utakmica još nije spremna. Pokušaj malo kasnije.",
   server_error: "Nešto nije u redu na serveru. Pokušaj ponovo.",

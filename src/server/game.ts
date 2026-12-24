@@ -35,6 +35,7 @@ export type GameErrorCode =
   | "invalid_club"
   | "already_played"
   | "no_runs_left"
+  | "duel_full"
   | "no_open_match"
   | "question_not_started"
   | "wrong_position"

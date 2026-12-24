@@ -17,15 +17,16 @@
   --font-display: var(--font-saira), "Arial Narrow", sans-serif;
 }
 
-/* The page itself never moves, only the screen inside it: otherwise phones sometimes scroll the wrong one. */
+/* No reload by pulling down: in the middle of a match it would cost the player time. */
 html {
-  overscroll-behavior: none;
+  overscroll-behavior-y: none;
 }
 
-/* "clip" also stops the browser from shifting the frame when the keyboard opens; "hidden" is for older phones. */
-.screen-frame {
-  overflow: hidden;
-  overflow: clip;
+/* No waiting for a second tap (zoom), so buttons react at once. */
+@layer base {
+  button, a, input {
+    touch-action: manipulation;
+  }
 }
 
 body {

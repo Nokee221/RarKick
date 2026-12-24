@@ -51,7 +51,7 @@ export function CreateClub({ crestIds, suggestedName, onCreated }: { crestIds: n
   const input = "h-[50px] rounded-[14px] border border-line bg-surface px-4 text-base text-white";
   return (
     <form
-      className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 pt-9 pb-7"
+      className="flex flex-1 flex-col gap-5 lg:overflow-y-auto px-6 pt-9 pb-7"
       onSubmit={(e) => {
         e.preventDefault();
         void submit();

@@ -272,6 +272,18 @@ describe("rules and guard rails", () => {
     await expectGameError(answerQuestion(repo, USER, { position: 0, answer: "y" }, NOW + 2_000), "wrong_position");
   });
 
+  it("gives the same result when a lost answer is sent again, also after the last question", async () => {
+    let m = await startMatch(repo, USER, NOW);
+    for (let i = 0; m.status !== "finished"; i++) {
+      const at = NOW + i * 10_000;
+      const answer = DEMO_QUESTIONS.find((q) => q.prompt === m.question!.prompt)?.answers[i % 2]?.canonical ?? "xyz";
+      const first = await answerQuestion(repo, USER, { position: i, answer }, at + 1_000);
+      expect(await answerQuestion(repo, USER, { position: i, answer }, at + 5_000)).toEqual(first);
+      m = first.match.status === "finished" ? first.match : await nextQuestion(repo, USER, at + 9_000);
+    }
+    expect([...repo.answers.values()][0]).toHaveLength(8);
+  });
+
   it("rejects an answer before the question was opened", async () => {
     await startMatch(repo, USER, NOW);
     await answerQuestion(repo, USER, { position: 0, answer: "x" }, NOW + 1_000);

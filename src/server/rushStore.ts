@@ -17,6 +17,8 @@ export interface RushMatch {
   questionIds: string[];
   /** Tries used on the running question. */
   tries: number;
+  /** The last text that cost a try: the same one again (sent twice on a bad connection) is free. */
+  missed?: string;
   state: MatchState;
   given: RushGiven[];
 }

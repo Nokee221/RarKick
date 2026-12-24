@@ -59,7 +59,7 @@ export function Today({ date, club, opponent, match, rules, season, form, rush, 
   const best = match && match.history.length ? (Math.max(...match.history.map((h) => h.tier)) as Tier) : null;
 
   return (
-    <div className="flex flex-1 flex-col gap-3.5 overflow-y-auto px-4 pt-0.5 pb-5 [&>*]:shrink-0">
+    <div className="flex flex-1 flex-col gap-3.5 lg:overflow-y-auto px-4 pt-0.5 pb-5 [&>*]:shrink-0">
       <span className="flex items-center gap-2 px-1 text-[13px] font-semibold tracking-[1.5px] text-gold">
         <Icon d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
         {dateLabel(date)}

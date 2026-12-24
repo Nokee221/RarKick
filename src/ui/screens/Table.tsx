@@ -42,7 +42,7 @@ export function Table({ today, competition = null }: { today: string; competitio
   ];
 
   return (
-    <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 pt-1 pb-4 [&>*]:shrink-0">
+    <div className="flex flex-1 flex-col gap-3 lg:overflow-y-auto px-4 pt-1 pb-4 [&>*]:shrink-0">
       <div className={`card grid gap-1 rounded-[16px] p-1 ${competition ? "grid-cols-[1.35fr_1fr_1fr]" : "grid-cols-2"}`} role="tablist">
         {tabs.map(([p, label, icon]) => (
           <button

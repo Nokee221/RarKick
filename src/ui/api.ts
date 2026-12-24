@@ -82,20 +82,37 @@ async function read<T>(path: string): Promise<T> {
   }
 }
 
+/**
+ * Match moves the server recognises when they arrive twice: a request stuck on a
+ * weak connection is given up and sent again, so the player is not left waiting.
+ */
+async function sure<T>(path: string, body?: unknown): Promise<T> {
+  for (const ms of [4_000, 6_000]) {
+    try {
+      return await call<T>("POST", path, body, ms);
+    } catch (e) {
+      // "conflict": the first copy is just being written.
+      if (!(e instanceof ApiError) || !["network", "conflict"].includes(e.code)) throw e;
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  }
+  return call<T>("POST", path, body, 10_000);
+}
+
 export const api = {
   today: () => read<TodayView>("/api/day"),
   createClub: (input: { name: string; displayName: string; crestId: number | null; crestColor: number }) =>
     call<Club>("POST", "/api/club", input),
-  start: () => call<MatchView>("POST", "/api/match/start"),
-  next: () => call<MatchView>("POST", "/api/match/next"),
+  start: () => sure<MatchView>("/api/match/start"),
+  next: () => sure<MatchView>("/api/match/next"),
   current: () => read<MatchView>("/api/match/current"),
-  answer: (position: number, answer: string) => call<AnswerResultView>("POST", "/api/match/answer", { position, answer }),
+  answer: (position: number, answer: string) => sure<AnswerResultView>("/api/match/answer", { position, answer }),
   leaderboard: (period: Period) => read<LeaderboardView>(`/api/leaderboard?period=${period}`),
   rush: () => read<RushHome>("/api/rush"),
   rushStart: () => call<RushView>("POST", "/api/rush/start"),
-  rushNext: (run: string) => call<RushView>("POST", "/api/rush/next", { run }),
-  rushCurrent: (run: string) => call<RushView>("POST", "/api/rush/current", { run }),
-  rushAnswer: (run: string, position: number, answer: string) => call<RushAnswerView>("POST", "/api/rush/answer", { run, position, answer }),
+  rushNext: (run: string) => sure<RushView>("/api/rush/next", { run }),
+  rushCurrent: (run: string) => sure<RushView>("/api/rush/current", { run }),
+  rushAnswer: (run: string, position: number, answer: string) => sure<RushAnswerView>("/api/rush/answer", { run, position, answer }),
   demoLogin: () => call<{ ok: true }>("POST", "/api/dev/login"),
   demoReset: () => call<{ ok: true }>("POST", "/api/dev/reset"),
   logout: () => call<{ ok: true }>("POST", "/api/auth/logout"),

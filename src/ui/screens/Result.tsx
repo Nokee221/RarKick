@@ -34,7 +34,7 @@ export function Result({ club, match, onBack }: { club: Club; match: MatchView; 
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 pt-1 pb-6">
+    <div className="flex flex-1 flex-col gap-4 lg:overflow-y-auto px-5 pt-1 pb-6">
       <div className="pitch relative flex flex-none flex-col items-center gap-3 overflow-hidden rounded-[22px] px-5 py-6 shadow-[0_18px_40px_rgba(0,0,0,0.35)]">
         <PitchLines />
         <span className="relative text-[11px] font-semibold tracking-[3px] text-gold">{pending > 0 ? "KRAJ UTAKMICE · PRIVREMENO" : "KRAJ UTAKMICE"}</span>

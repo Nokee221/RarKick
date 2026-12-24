@@ -17,14 +17,14 @@ export function HowTo({
 }) {
   return (
     <div
-      className="absolute inset-0 z-20 flex flex-col justify-end bg-[rgba(5,12,8,0.72)]"
+      className="fixed inset-0 z-20 lg:absolute flex flex-col justify-end bg-[rgba(5,12,8,0.72)]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="howto-title"
     >
       <div className="flex max-h-full flex-col overflow-hidden rounded-t-[26px] border-t border-line bg-surface">
         {/* Only the text scrolls; the button stays at the bottom. */}
-        <div className="flex min-h-0 flex-col gap-3.5 overflow-y-auto px-[22px] pt-[26px] pb-4">
+        <div className="flex min-h-0 flex-col gap-3.5 overflow-y-auto overscroll-contain px-[22px] pt-[26px] pb-4">
           <div
             className="h-1 w-10 self-center rounded-sm bg-line"
             aria-hidden="true"

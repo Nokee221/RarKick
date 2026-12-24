@@ -13,6 +13,7 @@ import { Pitch } from "../Pitch";
 import { StageThumb } from "../Stage";
 import { OUTCOME, answerSquare, signed } from "../theme";
 import { winsWord } from "../time";
+import { useScrollTop } from "../useScrollTop";
 import { Match, type MatchActions } from "./Match";
 
 const triesWord = (n: number) => (n === 1 ? "1 pokušaj" : `${n} pokušaja`);
@@ -43,6 +44,8 @@ export function Rush({ club, onPlaying }: { club: Club; onPlaying: (playing: boo
   const [screen, setScreen] = useState<Screen>("home");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  useScrollTop(screen);
 
   const go = useCallback(
     (s: Screen) => {
@@ -178,7 +181,7 @@ function Home({ club, home, busy, error, onStart }: { club: Club; home: RushHome
   const canPlay = runsLeft > 0;
 
   return (
-    <div className="flex flex-1 flex-col gap-3.5 overflow-y-auto px-4 pt-0.5 pb-5 [&>*]:shrink-0">
+    <div className="flex flex-1 flex-col gap-3.5 lg:overflow-y-auto px-4 pt-0.5 pb-5 [&>*]:shrink-0">
       <Ground stage={Math.min(LEAGUES.length, Math.max(0, bestLeague) + 1)} club={club}>
         <span className="font-display text-[30px] leading-none font-bold tracking-[0.5px]">OD SELA DO KROVA SVIJETA</span>
         <span className="mt-1.5 text-[14px] leading-snug text-white/85">Dvije pobjede vode u višu ligu. Neriješeno ili poraz, i put je gotov.</span>
@@ -318,7 +321,7 @@ function Between({ club, view, home, busy, error, onNext, onHome }: { club: Club
 
   if (promoted)
     return (
-      <div className={`arena arena-${run.next.stage} flex flex-1 flex-col gap-4 overflow-y-auto px-5 pt-6 pb-6 [&>*]:shrink-0`}>
+      <div className={`arena arena-${run.next.stage} flex flex-1 flex-col gap-4 lg:overflow-y-auto px-5 pt-6 pb-6 [&>*]:shrink-0`}>
         {score}
         <div className="promo-card text-center">
           <Ground stage={run.next.stage} club={club}>
@@ -349,7 +352,7 @@ function Between({ club, view, home, busy, error, onNext, onHome }: { club: Club
   const again = home && home.runsLeft > 0 ? "Kreni ispočetka" : "Nazad";
   const toRecord = (record?.wins ?? 0) - run.wins;
   return (
-    <div className={`arena arena-${run.current.stage} flex flex-1 flex-col gap-4 overflow-y-auto px-5 pt-6 pb-6 [&>*]:shrink-0`}>
+    <div className={`arena arena-${run.current.stage} flex flex-1 flex-col gap-4 lg:overflow-y-auto px-5 pt-6 pb-6 [&>*]:shrink-0`}>
       <span className="text-center text-[11px] font-semibold tracking-[2px] text-gold">
         {run.current.no}. UTAKMICA · {run.current.name.toUpperCase()}
       </span>

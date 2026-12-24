@@ -123,7 +123,7 @@ function advance(run: RushRun, state: MatchState, given: RushRun["match"]["given
     ...run,
     answers: run.answers + 1,
     answerMs: run.answerMs + answerMs,
-    match: { ...run.match, tries: 0, state, given: [...run.match.given, given] },
+    match: { ...run.match, tries: 0, missed: undefined, state, given: [...run.match.given, given] },
   };
   if (state.status !== "finished") return next;
   const { outcome } = matchOutcome(state);
@@ -236,13 +236,22 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export async function answerRush(deps: RushDeps, userId: string, input: { run: unknown; position: unknown; answer: unknown }, now: number): Promise<RushAnswerView> {
   const { repo, store } = deps;
   const base = await openConfig(repo, userId);
-  const run = await store.getOpenRun(userId);
-  if (!run || run.id !== input.run) throw new GameError("no_open_match", 404);
+  if (!Number.isInteger(input.position) || typeof input.answer !== "string") throw new GameError("invalid_input", 400);
+  const open = await store.getOpenRun(userId);
+  const run = open?.id === input.run ? open : typeof input.run === "string" && UUID.test(input.run) ? await store.getRun(userId, input.run) : null;
+  if (!run) throw new GameError("no_open_match", 404);
   const { match } = run;
   const { state } = match;
   const config = rushConfig(match.no, base);
 
-  if (!Number.isInteger(input.position) || typeof input.answer !== "string") throw new GameError("invalid_input", 400);
+  // The reply got lost and the page sends the same answer again: the same result once more.
+  const last = state.answers.at(-1);
+  const given = match.given.at(-1);
+  if (last && given && last.position === input.position && given.input === input.answer.slice(0, config.answerMaxLength)) {
+    const reason = last.timedOut ? "timeout" : last.tier > 0 ? null : normalizeAnswer(given.input) ? "no_match" : "empty";
+    return result(await toView(repo, run, base), { reason, tier: last.tier, answer: given.answer, delta: last.delta, goal: last.goal, displayBall: last.displayPosition });
+  }
+  if (run !== open) throw new GameError("no_open_match", 404);
   if (state.status === "finished") throw new GameError("no_open_match", 409);
   if (input.position !== state.currentPosition) throw new GameError("wrong_position", 409);
   if (state.questionStartedAt === null) throw new GameError("question_not_started", 409);
@@ -267,13 +276,14 @@ export async function answerRush(deps: RushDeps, userId: string, input: { run: u
     } else {
       reason = found.reason;
       // An empty box costs nothing but time; an unknown answer costs a try.
-      const tries = match.tries + (text ? 1 : 0);
+      const repeated = text !== "" && text === match.missed;
+      const tries = match.tries + (text && !repeated ? 1 : 0);
       const timeLeft = now < state.questionStartedAt + config.answerSeconds * 1000;
       const allowed = league(match.no).tries;
       const again = timeLeft && tries < allowed;
       if (again) {
-        const saved = text ? await save(store, { ...run, match: { ...match, tries } }) : run;
-        if (found.reason === "no_match" && !judged) await store.addMiss(questionId, text, raw);
+        const saved = text && !repeated ? await save(store, { ...run, match: { ...match, tries, missed: text } }) : run;
+        if (found.reason === "no_match" && !judged && !repeated) await store.addMiss(questionId, text, raw);
         return { ...result(await toView(repo, saved, base), { reason, tier: 0, answer: null, delta: 0, goal: null, displayBall: state.ballPosition }), retriesLeft: allowed - tries };
       }
       if (found.reason === "no_match" && !judged) await store.addMiss(questionId, text, raw);

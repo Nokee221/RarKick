@@ -9,7 +9,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ i
   const { igrac, kod } = await searchParams;
   if (igrac === "1" || igrac === "2") {
     return (
-      <div className="mx-auto flex h-dvh max-w-[540px] flex-col">
+      <div className="mx-auto flex min-h-dvh max-w-[540px] flex-col">
         <Clasico player={igrac === "1" ? 1 : 2} invite={kod ?? null} />
       </div>
     );

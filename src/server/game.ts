@@ -486,20 +486,53 @@ export async function currentMatch(repo: GameRepo, userId: string, now: number):
   return view(repo, await load(repo, last));
 }
 
+/**
+ * The reply to the last answer got lost and the page sends it again: the same
+ * result once more. Null if this is not that answer. `open` null: it ended the match.
+ */
+async function sentTwice(repo: GameRepo, userId: string, open: Loaded | null, position: number, input: string, now: number): Promise<AnswerResultView | null> {
+  let m = open;
+  if (!m) {
+    const today = localDate(new Date(now), (await repo.getConfig()).timezone);
+    const row = (await repo.getMatch(userId, today)) ?? (await repo.getMatch(userId, addDays(today, -1)));
+    if (!row) return null;
+    m = await load(repo, row);
+  }
+  const a = m.answers.at(-1);
+  if (!a || a.position !== position || a.rawInput !== input.slice(0, m.config.answerMaxLength)) return null;
+  const { questionId } = await repo.getDayQuestion(m.day.date, m.day.locale, position);
+  const hit = a.answerId && (await repo.getSnapshotAnswers(m.day.date, m.day.locale, questionId)).find((x) => x.answerId === a.answerId);
+  const matchView = await view(repo, m);
+  return {
+    accepted: a.tier > 0,
+    reason: a.timedOut ? "timeout" : a.tier > 0 ? null : a.normalized ? "no_match" : "empty",
+    answer: hit ? hit.canonical : null,
+    tier: a.tier,
+    tierLabel: TIER_LABELS[a.tier],
+    delta: a.delta,
+    goal: a.goal,
+    var: matchView.history[position]?.var ?? null,
+    displayBall: a.goal ? m.config.goalDistance * (a.goal === "for" ? 1 : -1) : a.ballAfter,
+    match: matchView,
+  };
+}
+
 export async function answerQuestion(
   repo: GameRepo,
   userId: string,
   input: { position: unknown; answer: unknown },
   now: number,
 ): Promise<AnswerResultView> {
-  const row = await repo.getOpenMatch(userId);
-  if (!row) throw new GameError("no_open_match", 404);
-  const m = await load(repo, row);
-
   if (!Number.isInteger(input.position) || typeof input.answer !== "string") throw new GameError("invalid_input", 400);
   const position = input.position as number;
+  const row = await repo.getOpenMatch(userId);
+  const m = row && (await load(repo, row));
+  if (!m || position !== m.state.currentPosition) {
+    const again = await sentTwice(repo, userId, m, position, input.answer, now);
+    if (again) return again;
+    throw m ? new GameError("wrong_position", 409) : new GameError("no_open_match", 404);
+  }
   const raw = input.answer.slice(0, m.config.answerMaxLength);
-  if (position !== m.state.currentPosition) throw new GameError("wrong_position", 409);
   if (m.state.questionStartedAt === null) throw new GameError("question_not_started", 409);
 
   const timedOut = isQuestionExpired(m.state, now, m.config);

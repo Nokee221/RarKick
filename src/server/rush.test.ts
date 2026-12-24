@@ -169,6 +169,14 @@ describe("an answer the list does not know", () => {
     expect(store.misses.get(`${store.runs[0].used[0]}|blabla`)).toBe(2);
   });
 
+  it("costs nothing more when it arrives twice, and a recorded answer gives the same result", async () => {
+    const run = (await startRush(deps, "a", now)).run.id;
+    const one = await answerRush(deps, "a", { run, position: 0, answer: "blabla" }, now + SEC);
+    expect(await answerRush(deps, "a", { run, position: 0, answer: "blabla" }, now + 2 * SEC)).toEqual(one);
+    const hit = await answerRush(deps, "a", { run, position: 0, answer: "joga" }, now + 3 * SEC);
+    expect(await answerRush(deps, "a", { run, position: 0, answer: "joga" }, now + 7 * SEC)).toEqual(hit);
+  });
+
   it("is followed by a known one that counts in full", async () => {
     const run = (await startRush(deps, "a", now)).run.id;
     await answerRush(deps, "a", { run, position: 0, answer: "blabla" }, now + SEC);

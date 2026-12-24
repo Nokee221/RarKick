@@ -6,6 +6,8 @@ import type { DuelAnswer } from "@/domain/duel";
 import { ApiError, call, errorMessage } from "../api";
 import { CELEBRATION_MS, Celebration } from "../Celebration";
 import { Crest, ErrorText, OutlineButton, PrimaryButton } from "../parts";
+import { useScrollTop } from "../useScrollTop";
+import { AnswerForm } from "../AnswerForm";
 import { Pitch } from "../Pitch";
 import { playSound, stopSound, unlockSounds } from "../sound";
 import { TIER_STYLES, shortClub } from "../theme";
@@ -144,6 +146,9 @@ export function Clasico({ player, sound = true, onPlaying, invite = null }: Prop
     };
   }, []);
 
+  // Question and reveal are one screen.
+  useScrollTop(!code || !view ? "entrance" : view.phase === "question" || view.phase === "reveal" ? "play" : view.phase);
+
   const playing = code !== null && view !== null;
   useEffect(() => {
     onPlaying?.(playing);
@@ -186,7 +191,7 @@ function Entrance({ waiting, problem, send, onEnter }: { waiting: boolean; probl
       </div>
     );
   return (
-    <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 pt-7 pb-6">
+    <div className="flex flex-1 flex-col gap-4 lg:overflow-y-auto px-5 pt-7 pb-6">
       <div className="stadium relative flex flex-col items-center gap-2 rounded-[20px] px-5 py-10 text-center">
         <span className="text-[11px] font-semibold tracking-[3px] text-gold">1 NA 1 · UŽIVO</span>
         <h1 className="m-0 font-display text-[52px] leading-none font-bold tracking-[2px]">EL CLASICO</h1>
@@ -243,7 +248,7 @@ function Lobby({ view, error, onLeave }: { view: DuelView; error: string; onLeav
     }
   }
   return (
-    <div className="flex flex-1 flex-col items-center justify-center-safe gap-5 overflow-y-auto px-6 py-6 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center-safe gap-5 lg:overflow-y-auto px-6 py-6 text-center">
       <span className="text-[11px] font-semibold tracking-[3px] text-gold">KOD UTAKMICE</span>
       <span className="font-display text-[64px] leading-none font-bold tracking-[10px] [text-indent:10px]">{view.code}</span>
       <p className="m-0 text-[15px] leading-normal text-text-2">Pošalji link prijatelju. Utakmica počinje čim uđe.</p>
@@ -309,7 +314,7 @@ function Kickoff({ view, offset, error }: { view: DuelView; offset: number; erro
   const now = useClock(offset);
   const last = view.results.at(-1);
   return (
-    <div className="flex flex-1 flex-col items-center justify-center-safe gap-7 overflow-y-auto px-6 py-6 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center-safe gap-7 lg:overflow-y-auto px-6 py-6 text-center">
       {last && (
         <div className="flex flex-col items-center gap-1">
           <span className="text-[11px] font-semibold tracking-[2px] text-text-3">{view.no - 1}. UTAKMICA</span>
@@ -376,8 +381,7 @@ function Play({ view, offset, error, sound, onAnswer, onLeave }: PlayProps) {
   const opponent = view.opponent!;
 
   return (
-    // The whole screen scrolls, wherever the finger is.
-    <div className="flex flex-1 flex-col overflow-y-auto">
+    <div className="flex flex-1 flex-col lg:overflow-y-auto">
       {goal && scene?.step === step && scene.on && (
         <Celebration kind={goal === "me" ? "goal-for" : "goal-against"} score={`${view.score[0]} : ${view.score[1]}`} club={view.me} opponent={{ crestId: opponent.crestId, color: opponent.crestColor }} />
       )}
@@ -473,7 +477,6 @@ function Question({ view, offset, onAnswer }: { view: DuelView; offset: number; 
             v = await onAnswer(step, answer);
           } catch (e) {
             if (i >= 3 || !(e instanceof ApiError) || !["network", "conflict"].includes(e.code)) throw e;
-            setNote("Veza je slaba, šaljem ponovo…");
             await new Promise((r) => setTimeout(r, 500));
           }
         }
@@ -525,30 +528,7 @@ function Question({ view, offset, onAnswer }: { view: DuelView; offset: number; 
           Čekamo protivnika…
         </p>
       ) : (
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void submit(text);
-          }}
-        >
-          <input
-            ref={input}
-            aria-label="Tvoj odgovor"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Upiši odgovor"
-            maxLength={60}
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            readOnly={busy}
-            className="h-[54px] min-w-0 flex-1 rounded-2xl border-[1.5px] border-accent bg-surface px-4 text-[17px] text-white"
-          />
-          <button type="submit" disabled={busy} className="h-[54px] rounded-2xl bg-accent px-[18px] text-base font-bold text-bg disabled:opacity-60">
-            {busy ? "Šaljem…" : "Pošalji"}
-          </button>
-        </form>
+        <AnswerForm inputRef={input} value={text} onChange={setText} onSend={(answer) => void submit(answer)} busy={busy} />
       )}
       {!mine && (
         <span role="status" className={`text-[13px] ${note ? "font-semibold text-gold" : "text-text-3"} [overflow-wrap:anywhere]`}>
@@ -605,7 +585,7 @@ function Over({ view, error, onRematch, onHome }: { view: DuelView; error: strin
   const again = o.reason === "wins";
   const sub = o.reason === "wins" ? "" : o.winner === null ? "Duel je prekinut." : o.reason === "left" ? (won ? "Protivnik je napustio duel." : "Duel je predan.") : won ? "Protivnik se nije vratio." : "Predugo bez veze.";
   return (
-    <div className={`flex flex-1 flex-col items-center justify-center-safe gap-6 overflow-y-auto px-6 py-6 text-center ${won ? "arena arena-10" : ""}`}>
+    <div className={`flex flex-1 flex-col items-center justify-center-safe gap-6 lg:overflow-y-auto px-6 py-6 text-center ${won ? "arena arena-10" : ""}`}>
       <span className="text-[11px] font-semibold tracking-[3px] text-gold">EL CLASICO</span>
       <h1 className="m-0 font-display text-[52px] leading-none font-bold tracking-[2px]" style={{ color: won ? "#E7C873" : o.winner ? "#FF8A80" : "#fff" }}>
         {won ? "POBJEDA!" : o.winner ? "PORAZ" : "PREKID"}

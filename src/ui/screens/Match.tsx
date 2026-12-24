@@ -5,6 +5,7 @@ import type { AnswerResultView, MatchView } from "@/server/game";
 import type { Club } from "@/server/repo";
 import { ApiError, api, errorMessage, serverNow } from "../api";
 import { Crest, ErrorText, PrimaryButton, TierBadge, VarBadge } from "../parts";
+import { AnswerForm } from "../AnswerForm";
 import { Pitch, type Possession } from "../Pitch";
 import { CELEBRATION_MS, Celebration, type CelebrationKind } from "../Celebration";
 import { playSound, setSoundOn, soundOn, stopSound, unlockSounds } from "../sound";
@@ -196,8 +197,7 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
   const questionNumber = Math.min((result ? shownPosition - 1 : shownPosition) + 1, match.total);
 
   return (
-    // The whole screen scrolls, wherever the finger is.
-    <div className={`flex flex-1 flex-col overflow-y-auto ${stage ? `arena arena-${stage}` : ""}`}>
+    <div className={`flex flex-1 flex-col lg:overflow-y-auto ${stage ? `arena arena-${stage}` : ""}`}>
       {celebration && (
         <Celebration
           kind={celebration}
@@ -276,34 +276,7 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
               <div className="h-1 rounded-sm" style={{ width: `${(left / (q.answerSeconds * 1000)) * 100}%`, background: timerColor }} />
             </div>
             <h2 className="mt-1 mb-0 text-[25px] leading-[1.25] font-semibold">{q.prompt}</h2>
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void submit(answer);
-              }}
-            >
-              <label htmlFor="answer" className="sr-only">
-                Tvoj odgovor
-              </label>
-              <input
-                id="answer"
-                ref={inputRef}
-                value={answer}
-                onChange={(e) => setAnswer(e.target.value)}
-                placeholder="Upiši odgovor"
-                maxLength={60}
-                autoComplete="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                // Not disabled: that would close the phone keyboard between two tries.
-                readOnly={busy}
-                className="h-[54px] min-w-0 flex-1 rounded-2xl border-[1.5px] border-accent bg-surface px-4 text-[17px] text-white"
-              />
-              <button type="submit" disabled={busy} className="h-[54px] rounded-2xl bg-accent px-[18px] text-base font-bold text-bg disabled:opacity-60">
-                {busy ? "Šaljem…" : "Pošalji"}
-              </button>
-            </form>
+            <AnswerForm inputRef={inputRef} value={answer} onChange={setAnswer} onSend={(text) => void submit(text)} busy={busy} />
             <ErrorText>{error}</ErrorText>
             {retry ? (
               <span role="status" className="text-[14px] font-semibold text-gold [overflow-wrap:anywhere]">

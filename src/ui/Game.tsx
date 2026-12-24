@@ -17,6 +17,7 @@ import { Result } from "./screens/Result";
 import { Rush } from "./screens/Rush";
 import { Table } from "./screens/Table";
 import { Today } from "./screens/Today";
+import { useScrollTop } from "./useScrollTop";
 
 /** Loaded only when opened: most players never see it. */
 const Clasico = dynamic(() => import("./screens/Clasico").then((m) => m.Clasico), {
@@ -43,7 +44,7 @@ export function TabBar({ active, rush = false, duel = false, onChange }: { activ
   ];
   return (
     <nav
-      className="flex h-[68px] flex-none rounded-t-[22px] border-t border-[rgba(92,196,122,0.24)] bg-[linear-gradient(180deg,#1f3b2a,#162d1f)]"
+      className="sticky bottom-0 z-10 flex h-[68px] flex-none rounded-t-[22px] border-t border-[rgba(92,196,122,0.24)] bg-[linear-gradient(180deg,#1f3b2a,#162d1f)]"
       aria-label="Glavna navigacija"
     >
       {tabs.map(([id, label, d]) => {
@@ -97,6 +98,8 @@ export function Game({ demo }: { demo: boolean }) {
       setScreen(code && t.duel ? "duel" : "today");
     }
   }, []);
+
+  useScrollTop(screen);
 
   const fail = useCallback((e: unknown) => {
     setError(errorMessage(e));
@@ -337,27 +340,14 @@ export function RushGame({ club }: { club: Club }) {
   );
 }
 
-/** Mobile: exactly the screen height, each screen scrolls inside it, so the tab bar stays put. Desktop (≥1024 px): top bar and a centred 540 px column. */
+/**
+ * Mobile: the page itself scrolls, so a finger may start anywhere (title and tabs too), and the tab bar
+ * sticks to the bottom. Desktop (≥1024 px): top bar and a centred 540 px column
+ * whose screens scroll inside it.
+ */
 function Shell({ club, inMatch, onLogout, children }: { club: Club | null; inMatch: boolean; onLogout?: () => void; children: React.ReactNode }) {
-  // iPhones sometimes leave the page shifted after the keyboard closes.
-  useEffect(() => {
-    let t: ReturnType<typeof setTimeout>;
-    const settle = () => {
-      clearTimeout(t);
-      t = setTimeout(() => {
-        const typing = document.activeElement?.matches("input, textarea");
-        if (!typing && window.scrollY && window.matchMedia("(max-width: 1023px)").matches) window.scrollTo(0, 0);
-      }, 100);
-    };
-    window.addEventListener("focusout", settle);
-    return () => {
-      clearTimeout(t);
-      window.removeEventListener("focusout", settle);
-    };
-  }, []);
-
   return (
-    <div className="relative flex h-dvh flex-col items-center lg:h-auto lg:min-h-dvh lg:pb-8">
+    <div className="relative flex min-h-dvh flex-col items-center lg:pb-8">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden overflow-hidden lg:block">
         <div className="absolute top-[130px] left-1/2 -ml-[620px] h-[700px] w-[1240px] rounded-lg border-2 border-white/5" />
         <div className="absolute top-[130px] left-1/2 h-[700px] border-l-2 border-white/5" />
@@ -395,7 +385,7 @@ function Shell({ club, inMatch, onLogout, children }: { club: Club | null; inMat
         </div>
       </header>
 
-      <main className="relative flex screen-frame min-h-0 w-full flex-1 flex-col bg-bg lg:mt-6 lg:h-[min(920px,calc(100dvh-120px))] lg:w-[540px] lg:flex-none lg:rounded-[28px] lg:border lg:border-line lg:shadow-[0_30px_80px_rgba(0,0,0,0.5)]">
+      <main className="relative flex w-full flex-1 flex-col overflow-x-clip bg-bg lg:mt-6 lg:overflow-hidden lg:h-[min(920px,calc(100dvh-120px))] lg:w-[540px] lg:flex-none lg:rounded-[28px] lg:border lg:border-line lg:shadow-[0_30px_80px_rgba(0,0,0,0.5)]">
         {children}
       </main>
     </div>

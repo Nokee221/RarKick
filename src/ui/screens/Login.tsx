@@ -4,7 +4,7 @@ import { ErrorText, MadeBy } from "../parts";
 export function Login({ demo, busy, error, onDemo }: { demo: boolean; busy: boolean; error: string; onDemo: () => void }) {
   const line = "2px solid rgba(255,255,255,0.45)";
   return (
-    <div className="flex flex-1 flex-col overflow-y-auto pb-8">
+    <div className="flex flex-1 flex-col lg:overflow-y-auto pb-8">
       <div className="pitch relative h-[300px] flex-none" aria-hidden="true">
         <div className="absolute rounded" style={{ inset: "24px 20px", border: line }} />
         <div className="absolute left-1/2 top-6 bottom-6" style={{ borderLeft: line }} />

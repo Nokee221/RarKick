@@ -3,14 +3,14 @@ import { Clasico } from "@/ui/screens/Clasico";
 
 export const instant = false;
 
-/** "El Clasico" on this computer only. Both players side by side, or one per window with ?igrac=1 and ?igrac=2. */
-export default async function Page({ searchParams }: { searchParams: Promise<{ igrac?: string }> }) {
+/** "El Clasico" on this computer only. Both players side by side, or one per window with ?igrac=1 and ?igrac=2 (&kod=… as from a friend's link). */
+export default async function Page({ searchParams }: { searchParams: Promise<{ igrac?: string; kod?: string }> }) {
   if (process.env.NODE_ENV !== "development") notFound();
-  const { igrac } = await searchParams;
+  const { igrac, kod } = await searchParams;
   if (igrac === "1" || igrac === "2") {
     return (
       <div className="mx-auto flex h-dvh max-w-[540px] flex-col">
-        <Clasico player={igrac === "1" ? 1 : 2} />
+        <Clasico player={igrac === "1" ? 1 : 2} invite={kod ?? null} />
       </div>
     );
   }

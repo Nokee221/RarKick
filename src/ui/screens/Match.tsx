@@ -196,7 +196,8 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
   const questionNumber = Math.min((result ? shownPosition - 1 : shownPosition) + 1, match.total);
 
   return (
-    <div className={`flex flex-1 flex-col overflow-hidden ${stage ? `arena arena-${stage}` : ""}`}>
+    // The whole screen scrolls, wherever the finger is.
+    <div className={`flex flex-1 flex-col overflow-y-auto ${stage ? `arena arena-${stage}` : ""}`}>
       {celebration && (
         <Celebration
           kind={celebration}
@@ -262,7 +263,7 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
       </div>
 
       {/* Question area */}
-      <div className="flex flex-1 flex-col gap-3.5 overflow-y-auto px-5 pt-[18px] pb-[22px]">
+      <div className="flex flex-[1_0_auto] flex-col gap-3.5 px-5 pt-[18px] pb-[22px]">
         {phase === "question" && q && (
           <>
             <div className="flex items-center justify-between text-xs font-semibold tracking-[1.5px]">

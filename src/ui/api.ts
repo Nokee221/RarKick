@@ -72,16 +72,26 @@ export async function call<T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE
   return data as T;
 }
 
+/** Reading is safe to repeat: a request stuck on a weak connection is given up and sent again. */
+async function read<T>(path: string): Promise<T> {
+  try {
+    return await call<T>("GET", path, undefined, 6_000);
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.code !== "network") throw e;
+    return call<T>("GET", path, undefined, 15_000);
+  }
+}
+
 export const api = {
-  today: () => call<TodayView>("GET", "/api/day"),
+  today: () => read<TodayView>("/api/day"),
   createClub: (input: { name: string; displayName: string; crestId: number | null; crestColor: number }) =>
     call<Club>("POST", "/api/club", input),
   start: () => call<MatchView>("POST", "/api/match/start"),
   next: () => call<MatchView>("POST", "/api/match/next"),
-  current: () => call<MatchView>("GET", "/api/match/current"),
+  current: () => read<MatchView>("/api/match/current"),
   answer: (position: number, answer: string) => call<AnswerResultView>("POST", "/api/match/answer", { position, answer }),
-  leaderboard: (period: Period) => call<LeaderboardView>("GET", `/api/leaderboard?period=${period}`),
-  rush: () => call<RushHome>("GET", "/api/rush"),
+  leaderboard: (period: Period) => read<LeaderboardView>(`/api/leaderboard?period=${period}`),
+  rush: () => read<RushHome>("/api/rush"),
   rushStart: () => call<RushView>("POST", "/api/rush/start"),
   rushNext: (run: string) => call<RushView>("POST", "/api/rush/next", { run }),
   rushCurrent: (run: string) => call<RushView>("POST", "/api/rush/current", { run }),

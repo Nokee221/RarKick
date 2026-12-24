@@ -24,8 +24,8 @@ export interface DuelStore {
 }
 
 const RECENT_DUELS = 8;
-/** Duels are only needed while they are played; old ones are removed when a new one is made. */
-const KEEP_DAYS = 14;
+/** Duels are only needed while they are played; older ones are removed when a new one is made. */
+const KEEP_DAYS = 1;
 
 export class SupabaseDuelStore implements DuelStore {
   constructor(private readonly db: SupabaseClient) {}
@@ -38,9 +38,12 @@ export class SupabaseDuelStore implements DuelStore {
 
   async create(state: DuelState) {
     const at = new Date(state.since).toISOString();
-    const old = await this.db.from("duels").delete().lt("created_at", new Date(state.since - KEEP_DAYS * 86_400_000).toISOString());
-    if (old.error) throw new Error(old.error.message);
-    const { error } = await this.db.from("duels").insert({ code: state.code, host: state.players[0], state, host_seen: at, guest_seen: at });
+    const [{ error }, old] = await Promise.all([
+      this.db.from("duels").insert({ code: state.code, host: state.players[0], state, host_seen: at, guest_seen: at }),
+      this.db.from("duels").delete().lt("created_at", new Date(state.since - KEEP_DAYS * 86_400_000).toISOString()),
+    ]);
+    // Tidying up may fail: the next duel tries again.
+    if (old.error) console.error("el clasico, stari dueli:", old.error.message);
     if (error && error.code !== "23505") throw new Error(error.message);
     return !error;
   }

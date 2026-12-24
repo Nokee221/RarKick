@@ -143,9 +143,10 @@ async function view(deps: DuelDeps, d: StoredDuel, side: Side, now: number): Pro
 
 /** Time and absence first, then `change`. Tried again if the other player's request got in between. */
 async function update(deps: DuelDeps, userId: string, code: string, now: number, change: (s: DuelState, side: Side) => DuelState): Promise<DuelView> {
-  const questions = pickDuelQuestion(await pool(deps, now), deps.random);
+  const [candidates, first] = await Promise.all([pool(deps, now), deps.store.get(code)]);
+  const questions = pickDuelQuestion(candidates, deps.random);
   for (let i = 0; i < 6; i++) {
-    const d = await deps.store.get(code);
+    const d = i === 0 ? first : await deps.store.get(code);
     const side = d && sideOf(d.state, userId);
     if (!d || side === null) throw new GameError("not_found", 404);
     let s = d.state;
@@ -170,9 +171,8 @@ async function update(deps: DuelDeps, userId: string, code: string, now: number,
 }
 
 export async function newDuel(deps: DuelDeps, userId: string, now: number): Promise<DuelView> {
-  const club = await deps.repo.getClub(userId);
+  const [club, used] = await Promise.all([deps.repo.getClub(userId), deps.store.recentQuestions(userId)]);
   if (!club) throw new GameError("no_club", 403);
-  const used = await deps.store.recentQuestions(userId);
   for (let i = 0; i < 20; i++) {
     const code = Array.from({ length: 5 }, () => LETTERS[Math.floor(deps.random() * LETTERS.length)]).join("");
     if (await deps.store.create(createDuel(code, userId, publicClub(club), now, used))) return duelState(deps, userId, code, now);

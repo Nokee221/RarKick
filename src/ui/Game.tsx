@@ -19,13 +19,19 @@ import { Table } from "./screens/Table";
 import { Today } from "./screens/Today";
 
 /** Loaded only when opened: most players never see it. */
-const Clasico = dynamic(() => import("./screens/Clasico").then((m) => m.Clasico), { ssr: false });
+const Clasico = dynamic(() => import("./screens/Clasico").then((m) => m.Clasico), {
+  ssr: false,
+  loading: () => <p className="m-auto text-text-3">Učitavanje…</p>,
+});
 
 type Screen = "loading" | "login" | "club" | "today" | "match" | "result" | "table" | "rush" | "duel" | "error";
 type Tab = "today" | "rush" | "duel" | "table";
 const SEEN_HOWTO = "du:seen-howto";
 const TITLES = { today: "DANAS", result: "REZULTAT", table: "TABELA", rush: "PUT DO VRHA", duel: "1 NA 1" } as const;
 const TITLE_ICONS = { today: "⚽", result: "📋", table: "🏆", rush: "⛰️", duel: "⚔️" } as const;
+
+/** A friend's link to a duel: kept through the Google sign-in, for this tab only. */
+const INVITE = "du:poziv";
 
 /** `rush` and `duel`: tabs of the extra modes, only while they are open to this player. */
 export function TabBar({ active, rush = false, duel = false, onChange }: { active: Tab; rush?: boolean; duel?: boolean; onChange: (s: Tab) => void }) {
@@ -70,6 +76,8 @@ export function Game({ demo }: { demo: boolean }) {
   const [match, setMatch] = useState<MatchView | null>(null);
   const [howto, setHowto] = useState<"closed" | "info" | "before-play">("closed");
   const [busy, setBusy] = useState(false);
+  /** Code of the duel a friend's link leads to. */
+  const [invite, setInvite] = useState<string | null>(null);
   /** In a match of an extra mode. */
   const [modePlaying, setModePlaying] = useState(false);
   const [error, setError] = useState("");
@@ -81,7 +89,13 @@ export function Game({ demo }: { demo: boolean }) {
     if (!t.signedIn) setScreen("login");
     else if (!t.club) setScreen("club");
     else if (t.match?.status === "in_progress") setScreen("match");
-    else setScreen("today");
+    else {
+      const code = sessionStorage.getItem(INVITE);
+      sessionStorage.removeItem(INVITE);
+      // To players the mode is closed to, the link is just a link to the game.
+      if (code && t.duel) setInvite(code);
+      setScreen(code && t.duel ? "duel" : "today");
+    }
   }, []);
 
   const fail = useCallback((e: unknown) => {
@@ -93,8 +107,11 @@ export function Game({ demo }: { demo: boolean }) {
 
   useEffect(() => {
     // /auth/callback sends the player back with ?prijava=greska when Google sign-in failed.
-    const failed = new URLSearchParams(window.location.search).get("prijava") === "greska";
-    if (failed) window.history.replaceState(null, "", "/");
+    const params = new URLSearchParams(window.location.search);
+    const failed = params.get("prijava") === "greska";
+    const code = params.get("kod")?.toUpperCase();
+    if (code && /^[A-Z0-9]{5}$/.test(code)) sessionStorage.setItem(INVITE, code);
+    if (failed || code) window.history.replaceState(null, "", "/");
     api.today().then((t) => {
       apply(t);
       if (failed) setError("Google prijava nije uspjela. Pokušaj ponovo.");
@@ -245,8 +262,7 @@ export function Game({ demo }: { demo: boolean }) {
       {screen === "login" && <Login demo={demo} busy={busy} error={error} onDemo={demoLogin} />}
       {screen === "club" && today && (
         <CreateClub crestIds={today.crestIds} suggestedName={today.suggestedName} onCreated={(c: Club) => {
-          setToday({ ...today, club: c });
-          setScreen("today");
+          apply({ ...today, club: c });
         }} />
       )}
       {screen === "today" && today && club && (
@@ -277,7 +293,7 @@ export function Game({ demo }: { demo: boolean }) {
 
       {screen === "rush" && club && <Rush club={club} onPlaying={setModePlaying} />}
 
-      {screen === "duel" && club && <Clasico onPlaying={setModePlaying} />}
+      {screen === "duel" && club && <Clasico onPlaying={setModePlaying} invite={invite} />}
 
       {(screen === "today" || screen === "table" || lobby) && (
         <TabBar
@@ -286,6 +302,7 @@ export function Game({ demo }: { demo: boolean }) {
           duel={Boolean(today?.duel)}
           onChange={(s) => {
             if (s === "today" && screen !== "today") void load();
+            setInvite(null);
             setScreen(s);
           }}
         />
@@ -322,6 +339,23 @@ export function RushGame({ club }: { club: Club }) {
 
 /** Mobile: exactly the screen height, each screen scrolls inside it, so the tab bar stays put. Desktop (≥1024 px): top bar and a centred 540 px column. */
 function Shell({ club, inMatch, onLogout, children }: { club: Club | null; inMatch: boolean; onLogout?: () => void; children: React.ReactNode }) {
+  // iPhones sometimes leave the page shifted after the keyboard closes.
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout>;
+    const settle = () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        const typing = document.activeElement?.matches("input, textarea");
+        if (!typing && window.scrollY && window.matchMedia("(max-width: 1023px)").matches) window.scrollTo(0, 0);
+      }, 100);
+    };
+    window.addEventListener("focusout", settle);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("focusout", settle);
+    };
+  }, []);
+
   return (
     <div className="relative flex h-dvh flex-col items-center lg:h-auto lg:min-h-dvh lg:pb-8">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden overflow-hidden lg:block">
@@ -361,7 +395,7 @@ function Shell({ club, inMatch, onLogout, children }: { club: Club | null; inMat
         </div>
       </header>
 
-      <main className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-bg lg:mt-6 lg:h-[min(920px,calc(100dvh-120px))] lg:w-[540px] lg:flex-none lg:rounded-[28px] lg:border lg:border-line lg:shadow-[0_30px_80px_rgba(0,0,0,0.5)]">
+      <main className="relative flex screen-frame min-h-0 w-full flex-1 flex-col bg-bg lg:mt-6 lg:h-[min(920px,calc(100dvh-120px))] lg:w-[540px] lg:flex-none lg:rounded-[28px] lg:border lg:border-line lg:shadow-[0_30px_80px_rgba(0,0,0,0.5)]">
         {children}
       </main>
     </div>

@@ -17,6 +17,17 @@
   --font-display: var(--font-saira), "Arial Narrow", sans-serif;
 }
 
+/* The page itself never moves, only the screen inside it: otherwise phones sometimes scroll the wrong one. */
+html {
+  overscroll-behavior: none;
+}
+
+/* "clip" also stops the browser from shifting the frame when the keyboard opens; "hidden" is for older phones. */
+.screen-frame {
+  overflow: hidden;
+  overflow: clip;
+}
+
 body {
   background: var(--color-bg);
   color: #ffffff;

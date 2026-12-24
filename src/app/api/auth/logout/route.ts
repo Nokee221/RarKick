@@ -4,7 +4,8 @@ import { supabaseSession } from "@/lib/supabase/session";
 export async function POST() {
   return handle(async () => {
     const supabase = await supabaseSession();
-    await supabase.auth.signOut();
+    // Only this phone: the default would sign the player out everywhere.
+    await supabase.auth.signOut({ scope: "local" });
     return { ok: true };
   });
 }

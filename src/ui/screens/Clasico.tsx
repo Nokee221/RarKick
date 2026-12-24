@@ -17,26 +17,31 @@ interface Props {
   sound?: boolean;
   /** In a duel (waiting for the friend included), or back at the entrance. */
   onPlaying?: (playing: boolean) => void;
+  /** Code from a friend's link: straight into that duel. */
+  invite?: string | null;
 }
 
 /** Live: a reply that takes longer than this is asked for again. */
 const TIMEOUT_MS = 6_000;
+/** The state is asked for all the time, so a stuck question about it is given up sooner. */
+const STATE_TIMEOUT_MS = 3_000;
 /** The ball needs this long to reach the net before the goal scene. */
 const TO_NET = 750;
 
 /** "El Clasico": two friends, live. The page only shows what the server says, asked every one to four seconds. */
-export function Clasico({ player, sound = true, onPlaying }: Props) {
+export function Clasico({ player, sound = true, onPlaying, invite = null }: Props) {
   const key = `el-clasico-${player ?? "ja"}`;
   const [view, setView] = useState<DuelView | null>(null);
   const [code, setCode] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [joining, setJoining] = useState(invite !== null);
   /** Server clock minus this one (ms). */
   const [offset, setOffset] = useState(0);
   const offsetRef = useRef(0);
 
   const send = useCallback(
     async <T extends DuelView>(action: string, body: object = {}): Promise<T> => {
-      const v = await call<T>("POST", `/api/duel/${action}`, { player, ...body }, TIMEOUT_MS);
+      const v = await call<T>("POST", `/api/duel/${action}`, { player, ...body }, action === "state" ? STATE_TIMEOUT_MS : TIMEOUT_MS);
       offsetRef.current = v.now - Date.now();
       setOffset(offsetRef.current);
       // Replies may overtake each other: an older one never replaces a newer one.
@@ -59,25 +64,43 @@ export function Clasico({ player, sound = true, onPlaying }: Props) {
     [key],
   );
 
-  // After a refresh: back into the same duel.
+  // From a friend's link into that duel; after a refresh back into the same one.
   useEffect(() => {
-    const t = setTimeout(() => setCode((c) => c ?? localStorage.getItem(key)), 0);
-    return () => clearTimeout(t);
-  }, [key]);
+    let live = true;
+    const t = setTimeout(() => {
+      if (!invite) return setCode((c) => c ?? localStorage.getItem(key));
+      send("join", { code: invite })
+        .then(
+          (v) => live && enter(v.code),
+          (e) => live && setError(joinError(e)),
+        )
+        .finally(() => live && setJoining(false));
+    }, 0);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [key, invite, send, enter]);
 
   useEffect(() => {
     if (!code) return;
     let stop = false;
     let first = true;
     let idle = 0;
+    let failures = 0;
+    let asking = false;
     let timer: ReturnType<typeof setTimeout>;
     const ask = async () => {
+      if (asking) return;
+      asking = true;
+      clearTimeout(timer);
       let wait = 1000;
       try {
         const v = await send("state", { code });
         // Reopened after the end: start fresh.
         if (first && v.phase === "over") return enter(null);
         first = false;
+        failures = 0;
         // Often only while waiting for the other's answer; otherwise nothing changes by itself.
         if (v.phase === "lobby") wait = 2000;
         else if (v.phase === "question") wait = v.mine ? 1000 : 2500;
@@ -91,13 +114,25 @@ export function Clasico({ player, sound = true, onPlaying }: Props) {
         if (stop) return;
         if (e instanceof ApiError && e.code === "not_found") return enter(null);
         setError(errorMessage(e));
+        // At once after a hiccup, slower and slower when the server is down.
+        wait = Math.min(5_000, 400 * 2 ** failures++);
+      } finally {
+        asking = false;
       }
       if (!stop) timer = setTimeout(ask, wait);
     };
     void ask();
+    // Back from another app (often from sending the code): do not wait for the next turn.
+    const back = () => {
+      if (document.visibilityState === "visible" && !stop) void ask();
+    };
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("online", back);
     return () => {
       stop = true;
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("online", back);
     };
   }, [code, send, enter]);
 
@@ -115,7 +150,7 @@ export function Clasico({ player, sound = true, onPlaying }: Props) {
     return () => onPlaying?.(false);
   }, [playing, onPlaying]);
 
-  if (!code || !view) return <Entrance waiting={code !== null} send={send} onEnter={enter} />;
+  if (!code || !view) return <Entrance waiting={code !== null || joining} problem={error} send={send} onEnter={enter} />;
   if (view.phase === "lobby") return <Lobby view={view} error={error} onLeave={() => (void send("leave", { code }).catch(() => undefined), enter(null))} />;
   if (view.phase === "kickoff") return <Kickoff view={view} offset={offset} error={error} />;
   if (view.phase === "over") return <Over view={view} error={error} onRematch={() => void send("rematch", { code }).catch((e) => setError(errorMessage(e)))} onHome={() => enter(null)} />;
@@ -124,7 +159,9 @@ export function Clasico({ player, sound = true, onPlaying }: Props) {
 
 type Send = (action: string, body?: object) => Promise<DuelView>;
 
-function Entrance({ waiting, send, onEnter }: { waiting: boolean; send: Send; onEnter: (code: string) => void }) {
+const joinError = (e: unknown) => (e instanceof ApiError && e.code === "not_found" ? "Nema utakmice s tim kodom. Provjeri kod." : errorMessage(e));
+
+function Entrance({ waiting, problem, send, onEnter }: { waiting: boolean; problem: string; send: Send; onEnter: (code: string) => void }) {
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -135,13 +172,19 @@ function Entrance({ waiting, send, onEnter }: { waiting: boolean; send: Send; on
     try {
       onEnter((await send(action, { code: typed })).code);
     } catch (e) {
-      setError(e instanceof ApiError && e.code === "not_found" ? "Nema utakmice s tim kodom. Provjeri kod." : errorMessage(e));
+      setError(joinError(e));
     } finally {
       setBusy(false);
     }
   }
 
-  if (waiting) return <p className="m-auto text-text-3">Povezivanje…</p>;
+  if (waiting)
+    return (
+      <div className="m-auto flex flex-col gap-2 px-6 text-center">
+        <p className="m-0 text-text-3">Povezivanje…</p>
+        <ErrorText>{problem}</ErrorText>
+      </div>
+    );
   return (
     <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 pt-7 pb-6">
       <div className="stadium relative flex flex-col items-center gap-2 rounded-[20px] px-5 py-10 text-center">
@@ -179,7 +222,7 @@ function Entrance({ waiting, send, onEnter }: { waiting: boolean; send: Send; on
           Uđi
         </button>
       </form>
-      <ErrorText>{error}</ErrorText>
+      <ErrorText>{error || problem}</ErrorText>
     </div>
   );
 }
@@ -187,7 +230,8 @@ function Entrance({ waiting, send, onEnter }: { waiting: boolean; send: Send; on
 function Lobby({ view, error, onLeave }: { view: DuelView; error: string; onLeave: () => void }) {
   const [copied, setCopied] = useState(false);
   async function share() {
-    const text = `${view.me.name} te izaziva na El Clasico! Kod utakmice: ${view.code}\nhttps://dnevniderbi.com`;
+    // Always the main address: a sign-in on the old one does not count there.
+    const text = `${view.me.name} te izaziva na El Clasico!\nUđi ovdje: https://dnevniderbi.com/?kod=${view.code}\nAko imaš aplikaciju, otvori nju i ukucaj kod ${view.code}.`;
     try {
       if (navigator.share) await navigator.share({ text });
       else {
@@ -199,12 +243,12 @@ function Lobby({ view, error, onLeave }: { view: DuelView; error: string; onLeav
     }
   }
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-5 px-6 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center-safe gap-5 overflow-y-auto px-6 py-6 text-center">
       <span className="text-[11px] font-semibold tracking-[3px] text-gold">KOD UTAKMICE</span>
       <span className="font-display text-[64px] leading-none font-bold tracking-[10px] [text-indent:10px]">{view.code}</span>
-      <p className="m-0 text-[15px] leading-normal text-text-2">Pošalji kod prijatelju. Utakmica počinje čim ga ukuca.</p>
+      <p className="m-0 text-[15px] leading-normal text-text-2">Pošalji link prijatelju. Utakmica počinje čim uđe.</p>
       <PrimaryButton onClick={share} className="w-full">
-        {copied ? "Kopirano!" : "Pošalji kod"}
+        {copied ? "Kopirano!" : "Pozovi prijatelja"}
       </PrimaryButton>
       <span role="status" className="text-sm text-text-3">
         Čekamo protivnika…
@@ -265,7 +309,7 @@ function Kickoff({ view, offset, error }: { view: DuelView; offset: number; erro
   const now = useClock(offset);
   const last = view.results.at(-1);
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-7 px-6 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center-safe gap-7 overflow-y-auto px-6 py-6 text-center">
       {last && (
         <div className="flex flex-col items-center gap-1">
           <span className="text-[11px] font-semibold tracking-[2px] text-text-3">{view.no - 1}. UTAKMICA</span>
@@ -332,7 +376,8 @@ function Play({ view, offset, error, sound, onAnswer, onLeave }: PlayProps) {
   const opponent = view.opponent!;
 
   return (
-    <div className="flex flex-1 flex-col overflow-hidden">
+    // The whole screen scrolls, wherever the finger is.
+    <div className="flex flex-1 flex-col overflow-y-auto">
       {goal && scene?.step === step && scene.on && (
         <Celebration kind={goal === "me" ? "goal-for" : "goal-against"} score={`${view.score[0]} : ${view.score[1]}`} club={view.me} opponent={{ crestId: opponent.crestId, color: opponent.crestColor }} />
       )}
@@ -367,7 +412,7 @@ function Play({ view, offset, error, sound, onAnswer, onLeave }: PlayProps) {
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-5 pt-4 pb-[18px]">
+      <div className="flex flex-[1_0_auto] flex-col gap-3 px-5 pt-4 pb-[18px]">
         <Away view={view} />
         {reveal ? <Reveal view={view} /> : <Question key={step} view={view} offset={offset} onAnswer={onAnswer} />}
         <ErrorText>{error}</ErrorText>
@@ -560,7 +605,7 @@ function Over({ view, error, onRematch, onHome }: { view: DuelView; error: strin
   const again = o.reason === "wins";
   const sub = o.reason === "wins" ? "" : o.winner === null ? "Duel je prekinut." : o.reason === "left" ? (won ? "Protivnik je napustio duel." : "Duel je predan.") : won ? "Protivnik se nije vratio." : "Predugo bez veze.";
   return (
-    <div className={`flex flex-1 flex-col items-center justify-center gap-6 overflow-y-auto px-6 py-6 text-center ${won ? "arena arena-10" : ""}`}>
+    <div className={`flex flex-1 flex-col items-center justify-center-safe gap-6 overflow-y-auto px-6 py-6 text-center ${won ? "arena arena-10" : ""}`}>
       <span className="text-[11px] font-semibold tracking-[3px] text-gold">EL CLASICO</span>
       <h1 className="m-0 font-display text-[52px] leading-none font-bold tracking-[2px]" style={{ color: won ? "#E7C873" : o.winner ? "#FF8A80" : "#fff" }}>
         {won ? "POBJEDA!" : o.winner ? "PORAZ" : "PREKID"}

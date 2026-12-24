@@ -17,10 +17,16 @@ export interface DuelDeps {
   repo: GameRepo;
   store: DuelStore;
   random: () => number;
+  /** The time when the reply leaves, if it differs from when the request came. */
+  clock?: () => number;
+  /** Work the player need not wait for. Without it, it is done at once. */
+  later?: (work: () => Promise<unknown>) => void;
 }
 
 export interface DuelView {
   code: string;
+  /** Grows with every change of the duel: replies may overtake each other, and an older one must not replace a newer one. */
+  rev: number;
   phase: DuelState["phase"];
   /** Changes with every new question, reveal or match: tells the page something new began. */
   step: string;
@@ -84,6 +90,14 @@ async function pool(deps: DuelDeps, now: number) {
   return rushPool(await deps.repo.listCandidates(LOCALE, 10 * 60_000), localDate(new Date(now), config.timezone));
 }
 
+const stepOf = (s: DuelState) => `${s.phase}:${s.no}:${s.round}:${s.used.length}`;
+
+async function afterReply(deps: DuelDeps, work: () => Promise<unknown>) {
+  const safe = () => work().catch((e) => console.error("el clasico:", e));
+  if (deps.later) deps.later(safe);
+  else await safe();
+}
+
 function flip<T>(pair: readonly [T, T], side: Side): [T, T] {
   return side === 0 ? [pair[0], pair[1]] : [pair[1], pair[0]];
 }
@@ -98,9 +112,10 @@ async function view(deps: DuelDeps, d: StoredDuel, side: Side, now: number): Pro
   const quiet = now - d.seen[them];
   return {
     code: s.code,
+    rev: d.rev,
     phase: s.phase,
-    step: `${s.phase}:${s.no}:${s.round}:${s.used.length}`,
-    now,
+    step: stepOf(s),
+    now: deps.clock?.() ?? now,
     ends: s.ends,
     answerEnds: s.phase === "question" ? answerEnds(s) : null,
     me: s.clubs[side]!,
@@ -140,15 +155,15 @@ async function update(deps: DuelDeps, userId: string, code: string, now: number,
       else if (gone[side]) s = endDuel(s, other(side), "away", now);
     }
     s = change(advance(s, now, questions), side);
-    if (now - d.seen[side] >= TOUCH_MS) {
-      await deps.store.touch(code, side, now);
-      d.seen[side] = now;
-    }
-    if (s === d.state) return view(deps, d, side, now);
-    if (await deps.store.save(s, d.rev)) {
+    const same = s === d.state;
+    const quiet = now - d.seen[side] >= TOUCH_MS;
+    const [saved] = await Promise.all([same || deps.store.save(s, d.rev), quiet && deps.store.touch(code, side, now)]);
+    if (quiet) d.seen[side] = now;
+    if (same) return view(deps, d, side, now);
+    if (saved) {
       // Reads the list before the first answer needs it.
-      if (s.phase === "question" && s.questionId !== d.state.questionId) await deps.repo.getLiveAnswers(s.questionId!);
-      return view(deps, { ...d, state: s }, side, now);
+      if (s.phase === "question" && s.questionId !== d.state.questionId) await afterReply(deps, () => deps.repo.getLiveAnswers(s.questionId!));
+      return view(deps, { ...d, rev: d.rev + 1, state: s }, side, now);
     }
   }
   throw new GameError("conflict", 409);
@@ -189,14 +204,16 @@ export async function answerDuel(deps: DuelDeps, userId: string, input: { code: 
   if (typeof input.answer !== "string") throw new GameError("invalid_input", 400);
   const raw = input.answer.slice(0, 60);
   const code = cleanCode(input.code);
-  const before = await duelState(deps, userId, code, now);
-  const same = before.phase === "question" && before.step === input.step && !before.mine;
-  if (!same) return { ...before, unknown: false };
+  const text = normalizeAnswer(raw);
+  const asked = (await deps.store.get(code))?.state;
+  const asking = asked && sideOf(asked, userId);
+  // Too late, or already answered: just show where the duel is.
+  if (!asked || typeof asking !== "number" || asked.phase !== "question" || stepOf(asked) !== input.step || asked.answers[asking]) return { ...(await duelState(deps, userId, code, now)), unknown: false };
 
-  const questionId = (await deps.store.get(code))!.state.questionId!;
-  const [answers, judged] = await Promise.all([deps.repo.getLiveAnswers(questionId), deps.repo.isJudgedWrong(questionId, normalizeAnswer(raw))]);
+  const questionId = asked.questionId!;
+  const [answers, judged] = await Promise.all([deps.repo.getLiveAnswers(questionId), text ? deps.repo.isJudgedWrong(questionId, text) : false]);
   const index = buildAnswerIndex(answers.map((a) => ({ id: a.answerId, canonical: a.canonical, aliases: a.aliases, editorialTier: a.tier })));
-  const found = matchAnswer(index, raw, judged ? new Set([normalizeAnswer(raw)]) : undefined);
+  const found = matchAnswer(index, raw, judged ? new Set([text]) : undefined);
   const hit = found.matched ? answers.find((a) => a.answerId === found.answerId)! : null;
 
   let unknown = false;
@@ -205,18 +222,20 @@ export async function answerDuel(deps: DuelDeps, userId: string, input: { code: 
     if (s.questionId !== questionId || s.phase !== "question" || s.answers[side]) return s;
     const inTime = now < answerEnds(s);
     if (!hit && inTime) {
-      // An empty box costs nothing but time.
-      const used = s.tries[side] + (normalizeAnswer(raw) ? 1 : 0);
+      // An empty box costs nothing but time, and neither does the same answer again (sent twice on a bad connection).
+      const used = s.tries[side] + (text && text !== s.missed?.[side] ? 1 : 0);
       if (used < DUEL.tries) {
         unknown = true;
-        return used === s.tries[side] ? s : { ...s, tries: side === 0 ? [used, s.tries[1]] : [s.tries[0], used] };
+        if (used === s.tries[side]) return s;
+        const missed = s.missed ?? [null, null];
+        return { ...s, tries: side === 0 ? [used, s.tries[1]] : [s.tries[0], used], missed: side === 0 ? [text, missed[1]] : [missed[0], text] };
       }
     }
     const ms = Math.min(DUEL.answerSeconds * 1000, Math.max(0, now - s.since));
     return giveAnswer(s, side, { input: raw, answer: hit?.canonical ?? null, tier: hit?.tier ?? 0, ms }, now);
   });
   // The lists grow from these; losing one is not worth an error in a live duel.
-  if (!found.matched && found.reason === "no_match" && !judged && normalizeAnswer(raw)) await deps.store.addMiss(questionId, normalizeAnswer(raw), raw).catch((e) => console.error("el clasico:", e));
+  if (!found.matched && found.reason === "no_match" && !judged && text) await afterReply(deps, () => deps.store.addMiss(questionId, text, raw));
   return { ...after, unknown };
 }
 

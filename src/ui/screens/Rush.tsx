@@ -275,6 +275,12 @@ function Ladder({ best }: { best: number }) {
 /** After each match: on to the next one, up a league, or the end of the road. */
 function Between({ club, view, home, busy, error, onNext, onHome }: { club: Club; view: RushView; home: RushHome | null; busy: boolean; error: string; onNext: () => void; onHome: () => void }) {
   const [copied, setCopied] = useState(false);
+  /** A double tap on "Pogledaj rezultat" would land on the button of this screen and skip it. */
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setReady(true), 900);
+    return () => clearTimeout(t);
+  }, []);
   const { match, run } = view;
   const outcome = OUTCOME[match.result!.outcome];
   const over = run.status === "finished";
@@ -334,7 +340,7 @@ function Between({ club, view, home, busy, error, onNext, onHome }: { club: Club
           ))}
         </div>
         <ErrorText>{error}</ErrorText>
-        <PrimaryButton onClick={onNext} disabled={busy}>
+        <PrimaryButton onClick={onNext} disabled={busy || !ready}>
           {busy ? "Učitavam…" : "Izađi na teren"}
         </PrimaryButton>
       </div>
@@ -371,10 +377,10 @@ function Between({ club, view, home, busy, error, onNext, onHome }: { club: Club
         <>
           {/* Nothing to brag about after a first-match exit: then trying again comes first. */}
           {run.wins > 0 && <PrimaryButton onClick={share}>{copied ? "Kopirano!" : "Izazovi raju"}</PrimaryButton>}
-          {run.wins > 0 ? <OutlineButton onClick={onHome}>{again}</OutlineButton> : <PrimaryButton onClick={onHome}>{again}</PrimaryButton>}
+          {run.wins > 0 ? <OutlineButton onClick={() => ready && onHome()}>{again}</OutlineButton> : <PrimaryButton onClick={onHome} disabled={!ready}>{again}</PrimaryButton>}
         </>
       ) : (
-        <PrimaryButton onClick={onNext} disabled={busy}>
+        <PrimaryButton onClick={onNext} disabled={busy || !ready}>
           {busy ? "Učitavam…" : "Sljedeća utakmica"}
         </PrimaryButton>
       )}

@@ -300,7 +300,7 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
                 className="h-[54px] min-w-0 flex-1 rounded-2xl border-[1.5px] border-accent bg-surface px-4 text-[17px] text-white"
               />
               <button type="submit" disabled={busy} className="h-[54px] rounded-2xl bg-accent px-[18px] text-base font-bold text-bg disabled:opacity-60">
-                Pošalji
+                {busy ? "Šaljem…" : "Pošalji"}
               </button>
             </form>
             <ErrorText>{error}</ErrorText>

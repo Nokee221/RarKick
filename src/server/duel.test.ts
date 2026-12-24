@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { DUEL, PAUSE, compare, duelOpenFor, parseDuel } from "@/domain/duel";
+import { DUEL, LEAD_MS, PAUSE, compare, duelOpenFor, parseDuel } from "@/domain/duel";
 import { answerDuel, duelState, enterDuel, leaveDuel, newDuel, rematchDuel, type DuelDeps } from "./duel";
 import { MemoryDuelStore } from "./duelStore";
 import { createClub, GameError } from "./game";
@@ -91,9 +91,23 @@ describe("a question", () => {
   it("allows one more try after an unknown answer", async () => {
     expect(await send("a", "glupost")).toMatchObject({ unknown: true, mine: null, triesLeft: 1 });
     expect(await send("a", "")).toMatchObject({ unknown: true, triesLeft: 1 });
-    expect(await send("a", "glupost")).toMatchObject({ unknown: false, mine: { tier: 0 } });
-    expect((deps.store as MemoryDuelStore).misses).toHaveLength(2);
+    // The same answer once more (sent twice on a bad connection) is not a second try.
+    expect(await send("a", "Glupost!")).toMatchObject({ unknown: true, triesLeft: 1 });
+    expect(await send("a", "besmislica")).toMatchObject({ unknown: false, mine: { tier: 0 } });
+    expect((deps.store as MemoryDuelStore).misses).toHaveLength(3);
     expect(await send("a", "joga")).toMatchObject({ mine: { tier: 0 } });
+  });
+
+  it("is sent before its clock starts, and later replies have a higher number", async () => {
+    await round("joga", "cest");
+    now = (await state("a")).ends!;
+    const [q, b] = [await state("a"), await state("b")];
+    expect(q.phase).toBe("question");
+    expect(q.answerEnds! - now).toBe(DUEL.answerSeconds * SEC + LEAD_MS);
+    const after = await send("a", "joga");
+    expect(after.rev).toBeGreaterThan(b.rev);
+    expect(after.mine!.ms).toBe(0);
+    expect((await state("b")).rev).toBe(after.rev);
   });
 
   it("ends by itself when the time is up", async () => {

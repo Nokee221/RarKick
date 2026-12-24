@@ -40,6 +40,9 @@ export const DUEL = {
 /** Pauses in ms: before a match, after a question, after a goal, after a match. */
 export const PAUSE = { kickoff: 6_000, reveal: 5_000, goal: 7_000, matchEnd: 9_000 };
 
+/** A new question is sent this long before its clock starts, so a slow connection does not eat into the time. */
+export const LEAD_MS = 1_500;
+
 /** A club as both players see it, copied when its player enters. */
 export interface DuelClub {
   name: string;
@@ -96,6 +99,8 @@ export interface DuelState {
   categories: number[];
   answers: [DuelAnswer | null, DuelAnswer | null];
   tries: [number, number];
+  /** Last unknown answer of each player: sending the same one again costs no second try. */
+  missed?: [string | null, string | null];
   reveal: DuelReveal | null;
   over: { winner: Side | null; reason: "wins" | "left" | "away" } | null;
   rematch: [boolean, boolean];
@@ -157,8 +162,8 @@ function open(s: DuelState, round: number, golden: boolean, now: number, pick: P
   const q = pick(s);
   if (!q) return { ...s, phase: "over", since: now, ends: null, over: { winner: null, reason: "away" } };
   return {
-    ...s, phase: "question", since: now, ends: now + (DUEL.answerSeconds + DUEL.graceSeconds) * 1000, round, golden, ball: golden ? 0 : s.ball,
-    questionId: q.id, used: [...s.used, q.id], categories: [...s.categories, q.categoryId], answers: [null, null], tries: [0, 0], reveal: null,
+    ...s, phase: "question", since: now + LEAD_MS, ends: now + LEAD_MS + (DUEL.answerSeconds + DUEL.graceSeconds) * 1000, round, golden, ball: golden ? 0 : s.ball,
+    questionId: q.id, used: [...s.used, q.id], categories: [...s.categories, q.categoryId], answers: [null, null], tries: [0, 0], missed: [null, null], reveal: null,
   };
 }
 

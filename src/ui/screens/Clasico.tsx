@@ -19,6 +19,8 @@ interface Props {
   onPlaying?: (playing: boolean) => void;
 }
 
+/** Live: a reply that takes longer than this is asked for again. */
+const TIMEOUT_MS = 6_000;
 /** The ball needs this long to reach the net before the goal scene. */
 const TO_NET = 750;
 
@@ -34,11 +36,11 @@ export function Clasico({ player, sound = true, onPlaying }: Props) {
 
   const send = useCallback(
     async <T extends DuelView>(action: string, body: object = {}): Promise<T> => {
-      const v = await call<T>("POST", `/api/duel/${action}`, { player, ...body });
+      const v = await call<T>("POST", `/api/duel/${action}`, { player, ...body }, TIMEOUT_MS);
       offsetRef.current = v.now - Date.now();
       setOffset(offsetRef.current);
       // Replies may overtake each other: an older one never replaces a newer one.
-      setView((old) => (old && old.code === v.code && old.now > v.now ? old : v));
+      setView((old) => (old && old.code === v.code && (old.rev > v.rev || (old.rev === v.rev && old.now > v.now)) ? old : v));
       setError("");
       return v;
     },
@@ -408,7 +410,8 @@ function Question({ view, offset, onAnswer }: { view: DuelView; offset: number; 
   const sending = useRef(false);
   const { step, mine } = view;
   const left = Math.max(0, view.answerEnds! - now);
-  const seconds = Math.ceil(left / 1000);
+  // The question is here a moment before its clock starts.
+  const seconds = Math.min(25, Math.ceil(left / 1000));
   const color = seconds <= 5 ? "#FF8A80" : "#3FBF6E";
   const timeUp = left === 0;
 
@@ -418,7 +421,18 @@ function Question({ view, offset, onAnswer }: { view: DuelView; offset: number; 
       sending.current = true;
       setBusy(true);
       try {
-        const v = await onAnswer(step, answer);
+        // A lost connection must not swallow the answer: sent again, which the server recognises.
+        let v = null;
+        for (let i = 0; !v; i++) {
+          try {
+            v = await onAnswer(step, answer);
+          } catch (e) {
+            if (i >= 3 || !(e instanceof ApiError) || !["network", "conflict"].includes(e.code)) throw e;
+            setNote("Veza je slaba, šaljem ponovo…");
+            await new Promise((r) => setTimeout(r, 500));
+          }
+        }
+        setNote("");
         if (v.unknown) {
           setNote(answer.trim() ? `„${answer.trim()}“ nije na listi. Imaš još jedan pokušaj.` : "Upiši odgovor.");
           setText("");
@@ -487,7 +501,7 @@ function Question({ view, offset, onAnswer }: { view: DuelView; offset: number; 
             className="h-[54px] min-w-0 flex-1 rounded-2xl border-[1.5px] border-accent bg-surface px-4 text-[17px] text-white"
           />
           <button type="submit" disabled={busy} className="h-[54px] rounded-2xl bg-accent px-[18px] text-base font-bold text-bg disabled:opacity-60">
-            Pošalji
+            {busy ? "Šaljem…" : "Pošalji"}
           </button>
         </form>
       )}

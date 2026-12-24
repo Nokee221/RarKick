@@ -3,8 +3,9 @@
 import { useState } from "react";
 import type { MatchView } from "@/server/game";
 import type { Club } from "@/server/repo";
-import { Crest, PitchLines, PrimaryButton, TierBadge, VarBadge, VarNote } from "../parts";
-import { OUTCOME, VAR_STYLES, answerSquare, signed } from "../theme";
+import { Answers } from "../Answers";
+import { Crest, PitchLines, PrimaryButton, VarNote } from "../parts";
+import { OUTCOME, answerSquare } from "../theme";
 import { ReminderOffer } from "../Reminder";
 import { Countdown } from "./Today";
 
@@ -56,24 +57,7 @@ export function Result({ club, match, onBack }: { club: Club; match: MatchView; 
 
       <ReminderOffer />
 
-      <ol className="m-0 flex list-none flex-col rounded-[20px] border border-line bg-surface p-0">
-        {(match.review ?? []).map((r, i) => (
-          <li key={r.position} className="flex items-center gap-2.5 px-3.5 py-[11px]" style={{ borderTop: i ? "1px solid #22372A" : "none" }}>
-            <span className="w-[18px] flex-none font-display text-[15px] font-semibold text-text-4">{r.position + 1}</span>
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="text-[11px] text-text-3">{r.shortLabel}</span>
-              <span className="text-[15px] font-semibold [overflow-wrap:anywhere]">
-                {r.answer ?? (r.timedOut ? "Isteklo vrijeme" : r.input.trim() || "Bez odgovora")}
-              </span>
-              {r.var && <span className="text-[11px]" style={{ color: VAR_STYLES[r.var].fg }}>{VAR_STYLES[r.var].note}</span>}
-            </div>
-            {r.var === "pending" ? <VarBadge status="pending" small /> : <TierBadge tier={r.tier} small />}
-            <span className="w-[26px] flex-none text-right font-display text-xl font-bold" style={{ color: r.delta > 0 ? "#3FBF6E" : "#FF8A80" }}>
-              {signed(r.delta)}
-            </span>
-          </li>
-        ))}
-      </ol>
+      <Answers review={match.review ?? []} />
 
       <div className="flex flex-col gap-3 rounded-[20px] border border-line bg-surface px-[18px] py-4">
         <span className="text-xs font-semibold tracking-[2px] text-text-2">PODIJELI BEZ SPOJLERA</span>

@@ -36,6 +36,38 @@ const LIVE_ANSWERS_MS = 10 * 60_000;
 
 const candidates = new Map<string, { at: number; list: QuestionCandidate[] }>();
 
+/**
+ * Things that are the same for every player and rarely change, kept for a while
+ * by the server process. The day's answer lists above all: without this every
+ * single answer reads up to a thousand spellings from the database.
+ */
+export class Shared {
+  private readonly kept = new Map<string, { until: number; value: Promise<unknown> }>();
+
+  constructor(private readonly max = 200) {}
+
+  /** `keep` false: the value is returned but asked for again next time. */
+  get<T>(key: string, ms: number, read: () => Promise<T>, keep: (v: T) => boolean = () => true, now = Date.now()): Promise<T> {
+    const hit = this.kept.get(key);
+    if (hit && hit.until > now) return hit.value as Promise<T>;
+    if (this.kept.size >= this.max) {
+      for (const [k, v] of this.kept) if (v.until <= now) this.kept.delete(k);
+      if (this.kept.size >= this.max) this.kept.clear();
+    }
+    const value = read();
+    const entry = { until: now + ms, value };
+    this.kept.set(key, entry);
+    const drop = () => {
+      if (this.kept.get(key) === entry) this.kept.delete(key);
+    };
+    value.then((v) => keep(v) || drop(), drop);
+    return value;
+  }
+}
+
+const sharedOf = new WeakMap<SupabaseClient, Shared>();
+const MINUTE = 60_000;
+
 interface MatchDb {
   id: string;
   user_id: string;
@@ -69,15 +101,21 @@ function toMatch(r: MatchDb): MatchRow {
 }
 
 export class SupabaseRepo implements GameRepo {
-  private config: { value: GameConfig; at: number } | null = null;
+  private readonly shared: Shared;
 
-  constructor(private readonly db: SupabaseClient) {}
+  constructor(private readonly db: SupabaseClient) {
+    this.shared = sharedOf.get(db) ?? new Shared();
+    sharedOf.set(db, this.shared);
+  }
 
   async getConfig(): Promise<GameConfig> {
-    if (this.config && Date.now() - this.config.at < 60_000) return this.config.value;
+    return this.shared.get("config", MINUTE / 2, () => this.readConfig());
+  }
+
+  private async readConfig(): Promise<GameConfig> {
     const rows = list(await this.db.from("app_config").select("key, value")) as Array<{ key: string; value: unknown }>;
     const v = Object.fromEntries(rows.map((r) => [r.key, r.value])) as Record<string, never>;
-    const value: GameConfig = {
+    return {
       tierThresholds: v.tier_thresholds ?? DEFAULT_CONFIG.tierThresholds,
       tierDeltas: v.tier_deltas ?? DEFAULT_CONFIG.tierDeltas,
       goalDistance: v.goal_distance ?? DEFAULT_CONFIG.goalDistance,
@@ -92,11 +130,14 @@ export class SupabaseRepo implements GameRepo {
       rush: parseRush(v.rush),
       duel: parseDuel(v.duel),
     };
-    this.config = { value, at: Date.now() };
-    return value;
   }
 
   async getDay(date: string, locale: string): Promise<DayInfo | null> {
+    // A prepared day is locked, so it can be kept.
+    return this.shared.get(`day:${date}:${locale}`, 10 * MINUTE, () => this.readDay(date, locale), (d) => d?.prepared === true);
+  }
+
+  private async readDay(date: string, locale: string): Promise<DayInfo | null> {
     const set = check(
       await this.db
         .from("daily_sets")
@@ -131,8 +172,10 @@ export class SupabaseRepo implements GameRepo {
   }
 
   async listActiveCrestIds() {
-    const rows = list(await this.db.from("crests").select("id").eq("active", true));
-    return rows.map((r) => r.id as number);
+    return this.shared.get("crests", 10 * MINUTE, async () => {
+      const rows = list(await this.db.from("crests").select("id").eq("active", true));
+      return rows.map((r) => r.id as number);
+    });
   }
 
   async getTierInputs(questionIds: string[]): Promise<TierInputRow[]> {
@@ -172,6 +215,10 @@ export class SupabaseRepo implements GameRepo {
   }
 
   async getDayQuestion(date: string, locale: string, position: number) {
+    return this.shared.get(`question:${date}:${locale}:${position}`, 5 * MINUTE, () => this.readDayQuestion(date, locale, position));
+  }
+
+  private async readDayQuestion(date: string, locale: string, position: number) {
     const row = check(
       await this.db
         .from("daily_set_questions")
@@ -193,6 +240,11 @@ export class SupabaseRepo implements GameRepo {
   }
 
   async getSnapshotAnswers(date: string, locale: string, questionId: string) {
+    // Short: a spelling VAR has just accepted should count soon for the next player.
+    return this.shared.get(`answers:${date}:${locale}:${questionId}`, 2 * MINUTE, () => this.readSnapshotAnswers(date, locale, questionId));
+  }
+
+  private async readSnapshotAnswers(date: string, locale: string, questionId: string): Promise<SnapshotAnswer[]> {
     // In pages: the longest lists come close to 1000 spellings, and VAR makes them longer.
     // By question: hundreds of ids in the address would make the request fail.
     const [snap, answers, aliases] = await Promise.all([

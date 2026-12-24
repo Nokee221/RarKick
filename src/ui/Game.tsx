@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { MatchView } from "@/server/game";
@@ -203,16 +204,24 @@ export function Game({ demo }: { demo: boolean }) {
             </span>
             {TITLES[screen]}
           </span>
-          {/* El Clasico explains itself on its first screen. */}
-          <button
-            type="button"
-            hidden={screen === "duel"}
-            onClick={() => setHowto("info")}
-            aria-label="Kako se igra"
-            className="h-10 w-10 rounded-full border border-line bg-surface text-[17px] font-semibold text-white"
-          >
-            ?
-          </button>
+          <span className="flex items-center gap-2">
+            {/* The installed game has no address bar, so this is the only way in. */}
+            {today?.admin && (
+              <Link href="/admin" prefetch={false} className="flex h-10 items-center rounded-full border border-gold/50 bg-surface px-3.5 text-[13px] font-semibold text-gold">
+                Admin
+              </Link>
+            )}
+            {/* El Clasico explains itself on its first screen. */}
+            <button
+              type="button"
+              hidden={screen === "duel"}
+              onClick={() => setHowto("info")}
+              aria-label="Kako se igra"
+              className="h-10 w-10 rounded-full border border-line bg-surface text-[17px] font-semibold text-white"
+            >
+              ?
+            </button>
+          </span>
         </div>
       )}
 
@@ -259,6 +268,7 @@ export function Game({ demo }: { demo: boolean }) {
           onShowResult={() => setScreen("result")}
           onShowTable={() => setScreen("table")}
           onDemoReset={demoReset}
+          onLogout={logout}
         />
       )}
       {screen === "match" && club && match && <Match club={club} match={match} onMatch={onMatch} onFinished={onFinished} />}

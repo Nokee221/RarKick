@@ -19,6 +19,6 @@ export async function GET() {
     const config = await db.getConfig();
     // Not even mentioned to players it is closed to.
     const duel = duelOpenFor(config.duel, config.rush.testers, user?.id ?? null) ? { duel: true } : {};
-    return { ...today, rush, ...duel, signedIn: user !== null, suggestedName: user?.name ?? null };
+    return { ...today, rush, ...duel, ...(user?.admin ? { admin: true } : {}), signedIn: user !== null, suggestedName: user?.name ?? null };
   });
 }

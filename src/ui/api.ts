@@ -23,6 +23,8 @@ export interface TodayView {
   rush?: { record: RushRow | null } | null;
   /** "El Clasico", only sent to players it is open to. */
   duel?: true;
+  /** Only sent to admins: shows the way to /admin (which checks again by itself). */
+  admin?: true;
   signedIn: boolean;
   suggestedName: string | null;
 }

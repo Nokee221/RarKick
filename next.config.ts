@@ -10,9 +10,15 @@ const nextConfig: NextConfig = {
         { key: "X-Frame-Options", value: "DENY" },
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'" },
         { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
       ],
     },
+    // Pictures and sounds never change under the same name: phones keep them for a month.
+    ...["assets", "brand", "icons", "sounds"].map((dir) => ({
+      source: `/${dir}/:path*`,
+      headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
+    })),
   ],
   cacheComponents: true,
   partialPrefetching: true,

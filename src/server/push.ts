@@ -34,7 +34,7 @@ async function all<T>(select: (from: number, to: number) => PromiseLike<{ data: 
 
 /** Sends one message. "gone": the player revoked permission or reinstalled; that phone can be forgotten. */
 async function send(s: Omit<PushSubscriptionRow, "user_id">, message: ReturnType<typeof reminderMessage>, ttl: number): Promise<"sent" | "gone" | "failed"> {
-  webpush.setVapidDetails("https://dnevni-derbi.vercel.app", requireEnv("NEXT_PUBLIC_VAPID_PUBLIC_KEY"), requireEnv("VAPID_PRIVATE_KEY"));
+  webpush.setVapidDetails("https://dnevniderbi.com", requireEnv("NEXT_PUBLIC_VAPID_PUBLIC_KEY"), requireEnv("VAPID_PRIVATE_KEY"));
   try {
     // High urgency: otherwise a sleeping Android phone may hold the message back.
     await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(message), { TTL: ttl, urgency: "high", timeout: 10_000 });
@@ -70,9 +70,12 @@ export async function sendReminders(now = new Date()) {
   const targets = reminderTargets(subs, played.map((m) => m.user_id));
   const message = reminderMessage(set?.opponent_name ?? null);
 
-  const results = await Promise.all(targets.map((s) => send(s, message, 6 * 3600)));
+  // In groups: a thousand connections at once would choke the server.
+  const results: Array<Awaited<ReturnType<typeof send>>> = [];
+  for (let i = 0; i < targets.length; i += 100) results.push(...(await Promise.all(targets.slice(i, i + 100).map((s) => send(s, message, 6 * 3600)))));
   const gone = targets.filter((_, i) => results[i] === "gone").map((s) => s.endpoint);
-  if (gone.length) await db.from("push_subscriptions").delete().in("endpoint", gone);
+  // The addresses are long and travel in the URL: a few at a time.
+  for (let i = 0; i < gone.length; i += 10) await db.from("push_subscriptions").delete().in("endpoint", gone.slice(i, i + 10));
   const count = (r: string) => results.filter((x) => x === r).length;
   return { date: today, sent: count("sent"), skipped: subs.length - targets.length, removed: gone.length, failed: count("failed") };
 }

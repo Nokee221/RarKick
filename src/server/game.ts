@@ -93,6 +93,8 @@ export interface MatchView {
 
 export interface ReviewItem {
   position: number;
+  /** The whole question; not sent by "Put do vrha". */
+  prompt?: string;
   shortLabel: string;
   input: string;
   /** Canonical name of the recognised answer, null if wrong or timed out. */
@@ -317,7 +319,7 @@ async function review(repo: GameRepo, m: Loaded, vars: Array<VarStatus | null>):
     m.answers.map(async (a, i) => {
       const q = await repo.getDayQuestion(date, locale, a.position);
       const answer = a.answerId ? (names.get(a.answerId) ?? null) : null;
-      return { position: a.position, shortLabel: q.shortLabel, input: a.rawInput, answer, tier: a.tier, delta: a.delta, timedOut: a.timedOut, var: vars[i] ?? null };
+      return { position: a.position, prompt: q.prompt, shortLabel: q.shortLabel, input: a.rawInput, answer, tier: a.tier, delta: a.delta, timedOut: a.timedOut, var: vars[i] ?? null };
     }),
   );
 }
@@ -372,22 +374,19 @@ export async function getToday(repo: GameRepo, userId: string | null, now: numbe
   const config = await repo.getConfig();
   const date = localDate(new Date(now), config.timezone);
   const day = await ensureDay(repo, date);
-  const club = userId ? await repo.getClub(userId) : null;
-  let match: MatchView | null = null;
-  if (userId) {
-    const open = await repo.getOpenMatch(userId);
-    if (open && open.date < date) await closeAbandoned(repo, [open], now, date);
-    const row = (await repo.getOpenMatch(userId)) ?? (await repo.getMatch(userId, date));
-    if (row) match = await view(repo, await settleExpired(repo, await load(repo, row), now));
-  }
+  const [club, crestIds, match] = await Promise.all([userId ? repo.getClub(userId) : null, repo.listActiveCrestIds(), userId ? todaysMatch(repo, userId, now, date) : null]);
+  // After the match: settling it may have just finished it.
+  const [season, form] = userId
+    ? await Promise.all([seasonSummary(repo, userId, date, config.competition), recentForm(repo, userId, date, match?.status === "finished")])
+    : [null, []];
   return {
     date,
     opponent: day.opponent,
     club,
     match,
-    crestIds: await repo.listActiveCrestIds(),
+    crestIds,
     rules: { questions: config.questionsPerMatch, answerSeconds: config.answerSeconds },
-    season: userId ? await seasonSummary(repo, userId, date, config.competition) : null,
+    season,
     // The list of excluded players stays on the server.
     competition: config.competition && {
       name: config.competition.name,
@@ -395,8 +394,15 @@ export async function getToday(repo: GameRepo, userId: string | null, now: numbe
       to: config.competition.to,
       excluded: userId !== null && config.competition.excluded.includes(userId),
     },
-    form: userId ? await recentForm(repo, userId, date, match?.status === "finished") : [],
+    form,
   };
+}
+
+async function todaysMatch(repo: GameRepo, userId: string, now: number, date: string): Promise<MatchView | null> {
+  let [open, row] = await Promise.all([repo.getOpenMatch(userId), repo.getMatch(userId, date)]);
+  if (open && open.date < date && (await closeAbandoned(repo, [open], now, date)) > 0) open = null;
+  row = open ?? row;
+  return row && view(repo, await settleExpired(repo, await load(repo, row), now));
 }
 
 /** Days of "Forma" on Danas. */

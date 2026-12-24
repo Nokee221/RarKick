@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { MatchView } from "@/server/game";
 import type { Club } from "@/server/repo";
 import type { Opponent } from "@/domain/opponent";
+import { Answers } from "../Answers";
 import { Crest, ErrorText, MadeBy, VarNote } from "../parts";
 import { OUTCOME, TIER_STYLES } from "../theme";
 import type { Tier } from "@/domain/config";
@@ -44,9 +45,10 @@ interface Props {
   onShowTable: () => void;
   onShowRush: () => void;
   onDemoReset: () => void;
+  onLogout: () => void;
 }
 
-export function Today({ date, club, opponent, match, rules, season, form, rush, busy, error, demo, onPlay, onShowResult, onShowTable, onShowRush, onShowDuel, onDemoReset }: Props) {
+export function Today({ date, club, opponent, match, rules, season, form, rush, busy, error, demo, onPlay, onShowResult, onShowTable, onShowRush, onShowDuel, onDemoReset, onLogout }: Props) {
   const finished = match?.status === "finished";
   const inProgress = match?.status === "in_progress";
   const outcome = finished && match.result ? OUTCOME[match.result.outcome] : null;
@@ -114,9 +116,17 @@ export function Today({ date, club, opponent, match, rules, season, form, rush, 
           </div>
           {match.history.some((h) => h.var === "pending") && <VarNote count={match.history.filter((h) => h.var === "pending").length} />}
           {match.corrected && <p className="m-0 px-1 text-[13px] text-text-2">Rezultat je naknadno ispravljen nakon provjere tvojih odgovora.</p>}
-          <button type="button" onClick={onShowResult} className="card h-[52px] text-base font-semibold text-accent">
-            Pogledaj svoje odgovore
-          </button>
+          <section className="flex flex-col gap-2.5" aria-labelledby="odgovori">
+            <span className="flex items-center justify-between px-1">
+              <h2 id="odgovori" className="m-0 text-[13px] font-bold tracking-[1.5px]">
+                TVOJI ODGOVORI DANAS
+              </h2>
+              <button type="button" onClick={onShowResult} className="-my-2 py-2 text-[13px] font-semibold text-accent">
+                Podijeli →
+              </button>
+            </span>
+            <Answers review={match.review ?? []} />
+          </section>
           <ReminderOffer />
         </>
       )}
@@ -194,7 +204,11 @@ export function Today({ date, club, opponent, match, rules, season, form, rush, 
         <Reminder withOffer={finished} />
       </div>
 
-      <MadeBy className="mt-auto pt-2 opacity-80" />
+      {/* On a computer it is in the top bar. */}
+      <button type="button" onClick={onLogout} disabled={busy} className="mt-auto self-center px-4 py-2 text-[13px] font-semibold text-text-3 lg:hidden">
+        Odjava
+      </button>
+      <MadeBy className="opacity-80 lg:mt-auto lg:pt-2" />
 
       {demo && finished && (
         <div className="flex flex-col gap-2 rounded-[18px] border border-dashed border-line p-4">

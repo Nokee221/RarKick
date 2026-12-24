@@ -30,6 +30,8 @@ Datumi su po našem vremenu. Upisi do 22.12.2026. su složeni naknadno, iz istor
 | `20261216001100_push_subscriptions` | pretplate za podsjetnik | 15.12.2026. (fajl je kasnije dobio datum 16.12.) |
 | `20261220000100_leaderboard_page` | tabela šalje samo vrh i igrača s komšijama | 20.12.2026. |
 | `20261222000100_competition` | tabela može izostaviti igrače (admin, diskvalifikacija) | 22.12.2026. |
+| `20261223000100_rush` | mod „Put do vrha“, zatvoren (samo testeri) | 24.12.2026. (zajedno sa sljedećom, kao jedna skripta) |
+| `20261224000100_duel` | mod 1 na 1, zatvoren (samo testeri) | 24.12.2026. |
 
 ## Ostale skripte (`supabase/`)
 
@@ -76,6 +78,6 @@ VAR presude i izmjene u admin panelu nastaju redovno i ne upisuju se ovdje.
 | Kada | Šta |
 |---|---|
 | prije 1.1.2027. | adresa za poslove u pozadini na `https://dnevniderbi.com`, prije nego stara adresa počne preusmjeravati (naredba je na dnu `schedule.sql`) |
-| noć 31.12.2026. | kopija baze, brisanje testnih rezultata (uz potvrdu). Prijedlog: iskorištena pitanja se **ne vraćaju**, da se u takmičenju ne ponove |
+| noć 31.12.2026. | kopija baze, brisanje testnih rezultata, i iz oba nova moda (uz potvrdu). Prijedlog: iskorištena pitanja se **ne vraćaju**, da se u takmičenju ne ponove |
 | oko 1.1.2027. | `takmicenje.sql` |
-| prije nego tester dobije mod „Put do vrha“ | `migrations/20261223000100_rush.sql`; otvaranje za sve po `PUT-DO-VRHA.md` (sredina ili kraj januara) |
+| sredina ili kraj januara | otvaranje Puta do vrha za sve po `PUT-DO-VRHA.md`; 1 na 1 se otvara odvojeno |

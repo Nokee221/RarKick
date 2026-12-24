@@ -98,7 +98,10 @@ describe("a run", () => {
     await playMatch("a", "joga");
     const end = await lose("a");
     expect(end.run).toMatchObject({ status: "finished", wins: 1 });
-    await fails(currentRush(deps, "a", end.run.id, now), "no_open_match");
+    // The reply to the last answer may get lost: the page can still ask how it ended.
+    expect(await currentRush(deps, "a", end.run.id, now)).toMatchObject({ run: { status: "finished", wins: 1 }, match: { status: "finished" } });
+    await fails(currentRush(deps, "b", end.run.id, now), "no_open_match");
+    await fails(nextRush(deps, "a", end.run.id, now), "no_open_match");
   });
 
   it("never runs out of leagues; legends start behind", async () => {

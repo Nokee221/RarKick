@@ -126,7 +126,7 @@ Kad se snapshot kreira za dan, više se ne mijenja.
 
 pg_cron svakih 10 min šalje `POST /api/cron/daily` s tajnim ključem. Job je **idempotentan**: kad je dan već pripremljen, ne radi ništa.
 
-1. **Zatvori napuštene utakmice.** Za `in_progress` utakmice kojima je isteklo vrijeme (20 s + 2 s) preostala pitanja postaju timeout i utakmica se završava.
+1. **Zatvori napuštene utakmice.** Za `in_progress` utakmice ranijih dana preostala pitanja postaju timeout i utakmica se završava. Jučerašnja se zatvara tek u 00:15, da je dovrši ko je počeo pred ponoć. Današnje ostaju otvorene do kraja dana.
 2. **Agregiraj jučer**, tek kad nema otvorenih jučerašnjih utakmica i kad dan nije u `stats_aggregated_days`.
 3. **Pripremi danas** (datum po Europe/Sarajevo):
    - Ako nema objavljenog seta, automatska rezerva bira 8 `approved` pitanja iz 8 različitih kategorija s `last_used_on` starijim od 60 dana (`source = 'auto'`). Ako takvih nema u 8 kategorija, ostatak popunjavaju pitanja koja najduže nisu korištena.

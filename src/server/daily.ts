@@ -25,7 +25,7 @@ export const PREPARE_AHEAD_FROM = 11 * 60 + 30;
 /**
  * The daily job, run every ~10 minutes (docs/ARCHITECTURE.md § 6). Every step
  * is safe to repeat, and a failing step does not stop the ones after it.
- *   1. close abandoned matches
+ *   1. close matches of earlier days that were never finished
  *   2. about once an hour, AI verdicts and corrections (needs ANTHROPIC_API_KEY);
  *      always before step 3 closes a day, because a closed day is not corrected
  *   3. aggregate finished days: statistics, and the day becomes final
@@ -39,7 +39,7 @@ export async function runDaily(now = Date.now()): Promise<DailyRunResult> {
   const result: DailyRunResult = { today, closedMatches: 0, verdicts: "skipped", aggregatedDays: [], todayPrepared: false, tomorrowPrepared: false };
 
   try {
-    result.closedMatches = await closeAbandoned(r, await r.listOpenMatches(), now, today);
+    result.closedMatches = await closeAbandoned(r, await r.listOpenMatches(today), now, today);
   } catch (e) {
     report("close abandoned", e);
   }

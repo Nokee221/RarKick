@@ -191,22 +191,18 @@ export class SupabaseRepo implements GameRepo {
   }
 
   async getSnapshotAnswers(date: string, locale: string, questionId: string) {
-    const snap = list(
-      await this.db
-        .from("daily_tier_snapshot")
-        .select("answer_id, tier")
-        .eq("date", date)
-        .eq("locale", locale)
-        .eq("question_id", questionId),
-    );
-    const [answers, aliases] = await Promise.all([
-      // By question: hundreds of ids in the address would make the request fail.
-      this.db.from("answers").select("id, canonical").eq("question_id", questionId),
-      this.db.from("answer_aliases").select("answer_id, normalized").eq("question_id", questionId),
+    // In pages: the longest lists come close to 1000 spellings, and VAR makes them longer.
+    // By question: hundreds of ids in the address would make the request fail.
+    const [snap, answers, aliases] = await Promise.all([
+      pages((a, b) =>
+        this.db.from("daily_tier_snapshot").select("answer_id, tier").eq("date", date).eq("locale", locale).eq("question_id", questionId).order("answer_id").range(a, b),
+      ),
+      pages((a, b) => this.db.from("answers").select("id, canonical").eq("question_id", questionId).order("id").range(a, b)),
+      pages((a, b) => this.db.from("answer_aliases").select("answer_id, normalized").eq("question_id", questionId).order("id").range(a, b)),
     ]);
-    const names = new Map(list(answers).map((a) => [a.id as string, a.canonical as string]));
+    const names = new Map(answers.map((a) => [a.id as string, a.canonical as string]));
     const byAnswer = new Map<string, string[]>();
-    for (const a of list(aliases)) {
+    for (const a of aliases) {
       byAnswer.set(a.answer_id as string, [...(byAnswer.get(a.answer_id as string) ?? []), a.normalized as string]);
     }
     return snap.map((s) => ({
@@ -328,8 +324,8 @@ export class SupabaseRepo implements GameRepo {
     return r ? toMatch(r as MatchDb) : null;
   }
 
-  async listOpenMatches() {
-    const r = check(await this.db.from("matches").select(MATCH_COLUMNS).eq("status", "in_progress"));
+  async listOpenMatches(before: string) {
+    const r = await pages((a, b) => this.db.from("matches").select(MATCH_COLUMNS).eq("status", "in_progress").lt("date", before).order("id").range(a, b));
     return (r as MatchDb[]).map(toMatch);
   }
 

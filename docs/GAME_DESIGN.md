@@ -105,7 +105,7 @@ Ove brojeve treba ponovo provjeriti kad budemo imali stvarne podatke.
 
 Rubni slučajevi:
 - Refresh ili zatvaranje aplikacije: utakmica se nastavlja tamo gdje je stala, a tajmer na serveru teče dalje. Propuštena pitanja računaju se kao isteklo vrijeme.
-- Ponoć usred utakmice: važe pravila dana u kojem je utakmica započeta.
+- Ponoć usred utakmice: važe pravila dana u kojem je utakmica započeta, a može se dovršiti do 00:15. Poslije toga preostala pitanja su isteklo vrijeme.
 - Pitanje se ne šalje klijentu prije nego što dođe na red.
 
 ## 7. Bodovanje i leaderboard

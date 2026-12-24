@@ -60,6 +60,8 @@ export interface RushRecords {
 
 export interface RushStore {
   getOpenRun(userId: string): Promise<RushRun | null>;
+  /** A run of this player, finished or not. */
+  getRun(userId: string, id: string): Promise<RushRun | null>;
   /** Ends the open run, if any: leaving the game gives the run up. */
   closeRun(userId: string): Promise<void>;
   countRuns(userId: string, date: string): Promise<number>;
@@ -82,7 +84,15 @@ export class SupabaseRushStore implements RushStore {
   constructor(private readonly db: SupabaseClient) {}
 
   async getOpenRun(userId: string) {
-    const { data: r, error } = await this.db.from("rush_runs").select(COLUMNS).eq("user_id", userId).eq("status", "in_progress").maybeSingle();
+    return this.toRun(await this.db.from("rush_runs").select(COLUMNS).eq("user_id", userId).eq("status", "in_progress").maybeSingle());
+  }
+
+  async getRun(userId: string, id: string) {
+    return this.toRun(await this.db.from("rush_runs").select(COLUMNS).eq("user_id", userId).eq("id", id).maybeSingle());
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped row
+  private toRun({ data: r, error }: { data: any; error: { message: string } | null }): RushRun | null {
     if (error) throw new Error(error.message);
     if (!r) return null;
     return {
@@ -167,6 +177,11 @@ export class MemoryRushStore implements RushStore {
 
   async getOpenRun(userId: string) {
     const run = this.runs.find((r) => r.userId === userId && r.status === "in_progress");
+    return run ? structuredClone(run) : null;
+  }
+
+  async getRun(userId: string, id: string) {
+    const run = this.runs.find((r) => r.userId === userId && r.id === id);
     return run ? structuredClone(run) : null;
   }
 

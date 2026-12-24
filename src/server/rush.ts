@@ -147,12 +147,6 @@ async function settle(deps: RushDeps, run: RushRun, base: GameConfig, now: numbe
   return save(deps.store, advance(run, result.state, { shortLabel, input: "", answer: null }, config.answerSeconds * 1000));
 }
 
-async function requireRun(deps: RushDeps, userId: string, runId: unknown, base: GameConfig, now: number): Promise<RushRun> {
-  const run = await deps.store.getOpenRun(userId);
-  if (!run || run.id !== runId) throw new GameError("no_open_match", 404);
-  return settle(deps, run, base, now);
-}
-
 export async function rushHome(deps: RushDeps, userId: string, now: number): Promise<RushHome> {
   const config = await openConfig(deps.repo, userId);
   const date = localDate(new Date(now), config.timezone);
@@ -226,11 +220,18 @@ export async function nextRush(deps: RushDeps, userId: string, runId: unknown, n
   return toView(deps.repo, await save(deps.store, { ...run, match: { ...run.match, state: started } }), config);
 }
 
-/** The state when a page got out of step (a lost answer). Never starts a timer. */
+/** The state when a page got out of step (a lost answer), also when that answer ended the run. Never starts a timer. */
 export async function currentRush(deps: RushDeps, userId: string, runId: unknown, now: number): Promise<RushView> {
   const config = await openConfig(deps.repo, userId);
-  return toView(deps.repo, await requireRun(deps, userId, runId, config, now), config);
+  const open = await deps.store.getOpenRun(userId);
+  if (open && open.id === runId) return toView(deps.repo, await settle(deps, open, config, now), config);
+  // A run given up in the middle of a match has no end to show.
+  const over = typeof runId === "string" && UUID.test(runId) ? await deps.store.getRun(userId, runId) : null;
+  if (!over || over.match.state.status !== "finished") throw new GameError("no_open_match", 404);
+  return toView(deps.repo, over, config);
 }
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export async function answerRush(deps: RushDeps, userId: string, input: { run: unknown; position: unknown; answer: unknown }, now: number): Promise<RushAnswerView> {
   const { repo, store } = deps;

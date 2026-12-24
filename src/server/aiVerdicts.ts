@@ -17,6 +17,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { askJson, HAIKU, SONNET, worstCost, type AskArgs, type AskResult } from "./claude";
 import { repo } from "./http";
 import { rescoreMatches } from "./rescore";
+import { pages } from "./supabaseRepo";
 
 /**
  * Haiku judges everything; Sonnet only what Haiku was unsure about. In a trial
@@ -149,8 +150,8 @@ export function verdictBatches<T extends { question_id: string }>(pending: T[], 
 async function loadGroup(db: ReturnType<typeof supabaseAdmin>, batch: PendingRow[]): Promise<VerdictGroup> {
   const { question_id: questionId, prompt } = batch[0];
   const [answers, aliases] = await Promise.all([
-    rows(db.from("answers").select("id, canonical").eq("question_id", questionId).eq("active", true).order("canonical")),
-    rows(db.from("answer_aliases").select("answer_id, normalized").eq("question_id", questionId)),
+    pages((a, b) => db.from("answers").select("id, canonical").eq("question_id", questionId).eq("active", true).order("canonical").order("id").range(a, b)),
+    pages((a, b) => db.from("answer_aliases").select("answer_id, normalized").eq("question_id", questionId).order("id").range(a, b)),
   ]);
   const spellings = new Map<string, string[]>();
   for (const a of aliases) spellings.set(a.answer_id, [...(spellings.get(a.answer_id) ?? []), a.normalized]);

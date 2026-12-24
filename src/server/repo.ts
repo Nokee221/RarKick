@@ -174,7 +174,7 @@ export interface GameRepo {
   /** The player's newest match that is still in progress, from any date. */
   getOpenMatch(userId: string): Promise<MatchRow | null>;
   /** Every match still in progress, for the daily job. */
-  listOpenMatches(): Promise<MatchRow[]>;
+  listOpenMatches(before: string): Promise<MatchRow[]>;
   /** Creates the match, or returns the existing one for that day. */
   createMatch(userId: string, date: string, locale: string): Promise<MatchRow>;
   getMatchAnswers(matchId: string): Promise<AnswerRow[]>;

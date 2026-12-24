@@ -259,7 +259,7 @@ describe("rules and guard rails", () => {
 
   it("allows one match per day", async () => {
     await startMatch(repo, USER, NOW);
-    await closeAbandoned(repo, [(await repo.getOpenMatch(USER))!], NOW + 60_000, TODAY);
+    await closeAbandoned(repo, [(await repo.getOpenMatch(USER))!], NOW + 24 * 3600_000, "2026-12-12");
     await expectGameError(startMatch(repo, USER, NOW + 120_000), "already_played");
   });
 
@@ -319,9 +319,33 @@ describe("abandoned matches", () => {
     expect(repo.answers.get(yesterday.id)).toHaveLength(8);
   });
 
-  it("leaves a match alone while its question is still running", async () => {
+  it("leaves today's match open, however long the player is away", async () => {
     await startMatch(repo, USER, NOW);
     expect(await closeAbandoned(repo, [(await repo.getOpenMatch(USER))!], NOW + 10_000, TODAY)).toBe(0);
+    expect(await closeAbandoned(repo, [(await repo.getOpenMatch(USER))!], NOW + 3600_000, TODAY)).toBe(0);
+    const back = await startMatch(repo, USER, NOW + 3600_000);
+    expect(back).toMatchObject({ status: "in_progress", position: 1 });
+  });
+
+  it("lets a match begun before midnight be finished until 00:15", async () => {
+    const midnight = Date.parse(`${TODAY}T23:00:00Z`); // 00:00 in Sarajevo, winter time
+    await startMatch(repo, USER, midnight - 60_000);
+    await answerQuestion(repo, USER, { position: 0, answer: "x" }, midnight - 50_000);
+    const rows = await repo.listOpenMatches("2026-12-12");
+    expect(await closeAbandoned(repo, rows, midnight + 5 * 60_000, "2026-12-12")).toBe(0);
+    expect(await startMatch(repo, USER, midnight + 5 * 60_000)).toMatchObject({ date: TODAY, position: 1 });
+    expect(await closeAbandoned(repo, rows, midnight + 16 * 60_000, "2026-12-12")).toBe(1);
+  });
+
+  it("shows how the match ended when the last answer's reply was lost", async () => {
+    await startMatch(repo, USER, NOW);
+    for (let i = 0; i < 8; i++) {
+      await answerQuestion(repo, USER, { position: i, answer: "x" }, NOW + i * 1000 + 500);
+      if (i < 7) await nextQuestion(repo, USER, NOW + i * 1000 + 900);
+    }
+    const end = await currentMatch(repo, USER, NOW + 20_000);
+    expect(end.status).toBe("finished");
+    expect(end.review).toHaveLength(8);
   });
 });
 

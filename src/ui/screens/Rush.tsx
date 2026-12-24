@@ -340,6 +340,7 @@ function Between({ club, view, home, busy, error, onNext, onHome }: { club: Club
       </div>
     );
 
+  const again = home && home.runsLeft > 0 ? "Kreni ispočetka" : "Nazad";
   const toRecord = (record?.wins ?? 0) - run.wins;
   return (
     <div className={`arena arena-${run.current.stage} flex flex-1 flex-col gap-4 overflow-y-auto px-5 pt-6 pb-6 [&>*]:shrink-0`}>
@@ -368,8 +369,9 @@ function Between({ club, view, home, busy, error, onNext, onHome }: { club: Club
       <ErrorText>{error}</ErrorText>
       {over ? (
         <>
-          <PrimaryButton onClick={share}>{copied ? "Kopirano!" : "Izazovi raju"}</PrimaryButton>
-          <OutlineButton onClick={onHome}>{home && home.runsLeft > 0 ? "Kreni ispočetka" : "Nazad"}</OutlineButton>
+          {/* Nothing to brag about after a first-match exit: then trying again comes first. */}
+          {run.wins > 0 && <PrimaryButton onClick={share}>{copied ? "Kopirano!" : "Izazovi raju"}</PrimaryButton>}
+          {run.wins > 0 ? <OutlineButton onClick={onHome}>{again}</OutlineButton> : <PrimaryButton onClick={onHome}>{again}</PrimaryButton>}
         </>
       ) : (
         <PrimaryButton onClick={onNext} disabled={busy}>

@@ -50,6 +50,8 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
   const [now, setNow] = useState(() => serverNow());
   const sending = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  /** After a failed send the clock tries again later and later, not five times a second. */
+  const failed = useRef({ count: 0, until: 0 });
 
   const q = match.question;
   const phase: "question" | "reveal" | "ready" = result ? "reveal" : q ? "question" : "ready";
@@ -75,6 +77,7 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
       setError("");
       try {
         const r = await actions.answer(q.position, text);
+        failed.current = { count: 0, until: 0 };
         if (r.retriesLeft !== undefined) {
           setRetry(text.trim() ? `„${text.trim()}“ nije na listi. Probaj drugi, još ${r.retriesLeft === 1 ? "jedan pokušaj" : `${r.retriesLeft} pokušaja`}.` : "Upiši odgovor.");
           setAnswer("");
@@ -122,6 +125,8 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
           setTimeout(() => setCelebration(null), after);
         }
       } catch (e) {
+        // The first retry still fits into the server's two seconds of grace.
+        failed.current = { count: failed.current.count + 1, until: serverNow() + Math.min(10_000, 1000 * 2 ** failed.current.count) };
         if (e instanceof ApiError && ["conflict", "wrong_position", "question_not_started", "no_open_match"].includes(e.code)) await resync();
         else setError(errorMessage(e));
       } finally {
@@ -138,7 +143,7 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
     const t = setInterval(() => {
       const n = serverNow();
       setNow(n);
-      if (n >= q.endsAt) void submit(inputRef.current?.value ?? "");
+      if (n >= q.endsAt && n >= failed.current.until) void submit(inputRef.current?.value ?? "");
     }, 200);
     return () => clearInterval(t);
   }, [phase, q, submit]);

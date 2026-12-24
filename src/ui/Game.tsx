@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { MatchView } from "@/server/game";
 import type { Club } from "@/server/repo";
-import { ApiError, api, errorMessage, type TodayView } from "./api";
+import { localDate } from "@/domain/time";
+import { ApiError, api, errorMessage, serverNow, type TodayView } from "./api";
 import { Crest, Splash } from "./parts";
 import { CreateClub } from "./screens/CreateClub";
 import { HowTo } from "./screens/HowTo";
@@ -93,6 +94,34 @@ export function Game({ demo }: { demo: boolean }) {
     }, fail);
   }, [apply, fail]);
 
+  /** New points and place after a match, without changing the screen. */
+  const refresh = useCallback(() => {
+    api.today().then(
+      (t) => {
+        if (!t.signedIn) return;
+        setToday(t);
+        setMatch((m) => (m?.status === "in_progress" ? m : t.match));
+      },
+      () => undefined,
+    );
+  }, []);
+
+  // An installed game stays open for days: when a new day has begun, show its match.
+  const shownDate = today?.date;
+  const idle = screen === "today" || screen === "result" || screen === "table";
+  useEffect(() => {
+    if (!shownDate || !idle) return;
+    const check = () => {
+      if (document.visibilityState === "visible" && localDate(new Date(serverNow()), "Europe/Sarajevo") > shownDate) void load();
+    };
+    const t = setInterval(check, 30_000);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [shownDate, idle, load]);
+
   async function run(fn: () => Promise<void>) {
     setBusy(true);
     setError("");
@@ -137,7 +166,8 @@ export function Game({ demo }: { demo: boolean }) {
   const onFinished = useCallback((m: MatchView) => {
     setMatch(m);
     setScreen("result");
-  }, []);
+    refresh();
+  }, [refresh]);
 
   const demoReset = () =>
     run(async () => {
@@ -236,7 +266,7 @@ export function Game({ demo }: { demo: boolean }) {
         />
       )}
 
-      {howto !== "closed" && <HowTo cta={howto === "before-play" ? "Kreni na utakmicu" : "Razumijem"} answerSeconds={today?.rules.answerSeconds ?? 25} onClose={closeHowto} />}
+      {howto !== "closed" && <HowTo cta={howto === "before-play" ? "Kreni na utakmicu" : "Razumijem"} answerSeconds={today?.rules.answerSeconds ?? 25} rush={screen === "rush"} onClose={closeHowto} />}
     </Shell>
   );
 }
@@ -244,6 +274,7 @@ export function Game({ demo }: { demo: boolean }) {
 /** "Put do vrha" alone, for the local page /dev-put. */
 export function RushGame({ club }: { club: Club }) {
   const [playing, setPlaying] = useState(false);
+  const [howto, setHowto] = useState(false);
   return (
     <Shell club={club} inMatch={playing}>
       {!playing && (
@@ -252,10 +283,14 @@ export function RushGame({ club }: { club: Club }) {
             {TITLE_ICONS.rush}
           </span>
           {TITLES.rush}
+          <button type="button" onClick={() => setHowto(true)} aria-label="Kako se igra" className="ml-auto h-10 w-10 rounded-full border border-line bg-surface text-[17px] font-semibold text-white">
+            ?
+          </button>
         </span>
       )}
       <Rush club={club} onPlaying={setPlaying} />
       {!playing && <TabBar active="rush" rush onChange={() => undefined} />}
+      {howto && <HowTo rush cta="Razumijem" answerSeconds={25} onClose={() => setHowto(false)} />}
     </Shell>
   );
 }

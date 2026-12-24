@@ -13,7 +13,7 @@ vi.mock("@/lib/supabase/admin", () => ({
     from: (table: string) => {
       const eq: Record<string, any> = {};
       const q: any = {
-        select: () => q, in: () => q, order: () => q,
+        select: () => q, in: () => q, order: () => q, range: () => q,
         eq: (k: string, v: any) => ((eq[k] = v), q),
         upsert: (row: any) => {
           if (!state.saveFails) state.spend = row.value;

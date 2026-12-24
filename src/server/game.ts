@@ -23,7 +23,7 @@ import { normalizeAnswer } from "@/domain/normalize";
 import { CREST_COLORS, pickOpponent, type Opponent } from "@/domain/opponent";
 import { seedFrom, seededRandom } from "@/domain/random";
 import { TIER_LABELS, resolveTier } from "@/domain/tiers";
-import { addDays, localDate, monthRange } from "@/domain/time";
+import { addDays, localDate, localMinutes, monthRange } from "@/domain/time";
 import { varStatus, type VarStatus } from "@/domain/var";
 import { LOCALE, type AnswerRow, type Club, type DayInfo, type GameRepo, type MatchRow } from "./repo";
 
@@ -448,8 +448,8 @@ export async function startMatch(repo: GameRepo, userId: string, now: number, cl
   const date = localDate(new Date(now), config.timezone);
 
   const open = await repo.getOpenMatch(userId);
-  if (open && open.date < date) await closeAbandoned(repo, [open], now, date);
-  else if (open) return nextQuestion(repo, userId, now, clock);
+  // A match begun just before midnight may still be finished (closeAbandoned leaves it alone).
+  if (open && (open.date === date || (await closeAbandoned(repo, [open], now, date)) === 0)) return nextQuestion(repo, userId, now, clock);
   const existing = await repo.getMatch(userId, date);
   if (existing?.status === "finished") throw new GameError("already_played", 409);
 
@@ -479,9 +479,16 @@ export async function nextQuestion(repo: GameRepo, userId: string, now: number, 
   return view(repo, started, { vars, question });
 }
 
-/** State after a page refresh. Never starts a timer. */
+/**
+ * State when a page got out of step (a lost answer). Never starts a timer. If the
+ * lost answer was the last one, the match is no longer open: send how it ended.
+ */
 export async function currentMatch(repo: GameRepo, userId: string, now: number): Promise<MatchView> {
-  return view(repo, await requireOpenMatch(repo, userId, now));
+  if (await repo.getOpenMatch(userId)) return view(repo, await requireOpenMatch(repo, userId, now));
+  const today = localDate(new Date(now), (await repo.getConfig()).timezone);
+  const last = (await repo.getMatch(userId, today)) ?? (await repo.getMatch(userId, addDays(today, -1)));
+  if (!last) throw new GameError("no_open_match", 404);
+  return view(repo, await load(repo, last));
 }
 
 export async function answerQuestion(
@@ -556,16 +563,21 @@ export async function answerQuestion(
   };
 }
 
+/** Minutes after midnight in which yesterday's match may still be finished. */
+export const MIDNIGHT_GRACE = 15;
+
 /**
- * Closes matches the player walked away from: the running question has expired,
- * or the match belongs to an earlier day. Remaining questions count as timeouts.
+ * Closes matches of earlier days; the remaining questions count as timeouts.
+ * Today's matches stay open: whoever comes back goes on where they stopped
+ * (GAME_DESIGN § 6), and so does a match that midnight caught in the middle.
  */
 export async function closeAbandoned(repo: GameRepo, rows: MatchRow[], now: number, today: string): Promise<number> {
   let closed = 0;
   for (const row of rows) {
+    if (row.date >= today) continue;
     const m = await load(repo, row);
     if (m.state.status !== "in_progress") continue;
-    if (!isQuestionExpired(m.state, now, m.config) && row.date >= today) continue;
+    if (row.date === addDays(today, -1) && localMinutes(new Date(now), m.config.timezone) < MIDNIGHT_GRACE) continue;
     const next = finishAbandoned(m.state, m.config);
     const fresh: AnswerRow[] = next.answers.slice(m.state.answers.length).map((a) => ({
       position: a.position,

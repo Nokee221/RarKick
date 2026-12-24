@@ -201,8 +201,8 @@ export class MemoryRepo implements GameRepo {
     return open[0] ? { ...open[0] } : null;
   }
 
-  async listOpenMatches() {
-    return [...this.matches.values()].filter((x) => x.status === "in_progress").map((x) => ({ ...x }));
+  async listOpenMatches(before: string) {
+    return [...this.matches.values()].filter((x) => x.status === "in_progress" && x.date < before).map((x) => ({ ...x }));
   }
 
   async createMatch(userId: string, date: string, locale: string) {

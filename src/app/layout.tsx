@@ -10,9 +10,23 @@ const saira = Saira_Condensed({
   weight: ["500", "600", "700"],
 });
 
+const DESCRIPTION = "Kviz općeg znanja. Jedna utakmica dnevno, osam pitanja. Što je tvoj odgovor rjeđi, to lopta ide dalje.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL("https://dnevniderbi.com"),
   title: "Dnevni derbi",
-  description: "Jedna utakmica dnevno. Osam pitanja. Što je tvoj odgovor rjeđi, to lopta ide dalje.",
+  description: DESCRIPTION,
+  // The card WhatsApp, Viber and Facebook show next to a shared link.
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: "Dnevni derbi",
+    locale: "bs_BA",
+    title: "Dnevni derbi · kviz općeg znanja",
+    description: DESCRIPTION,
+    images: [{ url: "/brand/dijeljenje.jpg", width: 1200, height: 630, alt: "Dnevni derbi, kviz općeg znanja" }],
+  },
+  twitter: { card: "summary_large_image" },
   appleWebApp: { capable: true, title: "Derbi", statusBarStyle: "black" },
   icons: { apple: "/icons/apple-touch-icon.png" },
 };

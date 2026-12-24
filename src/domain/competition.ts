@@ -26,6 +26,16 @@ export function competitionPhase(c: Pick<Competition, "from" | "to">, today: str
   return today < c.from ? "before" : today > c.to ? "over" : "running";
 }
 
+/**
+ * Tables the player can open, the first one opens by itself. The competition is
+ * the month, so while it runs there is only that one table; before the start it
+ * is not shown, and afterwards it stays as the final standings.
+ */
+export function tablePeriods(phase: CompetitionPhase | null): Array<"month" | "all" | "competition"> {
+  if (phase === "running") return ["competition"];
+  return phase === "over" ? ["month", "competition", "all"] : ["month", "all"];
+}
+
 /** One CSV line for Excel (";" as in our regional settings). Names cannot become formulas. */
 export function csvLine(cells: Array<string | number>): string {
   return cells

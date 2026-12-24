@@ -155,8 +155,8 @@ export function Today({ date, club, opponent, match, rules, season, form, rush, 
         <button type="button" onClick={onShowTable} className="card flex flex-col gap-2.5 p-4 text-left">
           <span className="flex items-center gap-2 text-[15px] font-semibold">
             <Icon d="M3 17l6-6 4 4 8-8M15 7h6v6" color="#3FBF6E" />
-            {season.competition ? "Tvoja pozicija u takmičenju" : "Tvoja pozicija u sezoni"}
-            <span className="ml-auto text-[12px] font-semibold tracking-[1px] text-text-3">{season.competition ? "🏆" : monthName(date).toUpperCase()}</span>
+            Tvoja pozicija
+            <span className="ml-auto text-[12px] font-semibold tracking-[1px] text-text-3">{(season.competition ?? monthName(date)).toUpperCase()}</span>
           </span>
           <span className="flex items-center">
             <span className="flex flex-1 items-end gap-3">

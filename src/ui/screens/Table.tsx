@@ -3,15 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import type { LeaderboardView, Period } from "@/server/leaderboard";
 import type { LeaderboardRow } from "@/server/repo";
-import { competitionPhase } from "@/domain/competition";
+import { competitionPhase, tablePeriods } from "@/domain/competition";
 import { api, errorMessage, type TodayView } from "../api";
 import { Crest, ErrorText } from "../parts";
 import { matchesWord, monthName, shortDate } from "../time";
 
 export function Table({ today, competition = null }: { today: string; competition?: TodayView["competition"] }) {
   const phase = competition ? competitionPhase(competition, today) : null;
-  // Before the start its table is empty, so the month opens first.
-  const [period, setPeriod] = useState<Period>(phase === "running" || phase === "over" ? "competition" : "month");
+  const periods = tablePeriods(phase);
+  const [chosen, setPeriod] = useState<Period>(periods[0]);
+  // The page may stay open over midnight, when the list of tables changes.
+  const period = periods.includes(chosen) ? chosen : periods[0];
   const [data, setData] = useState<Record<Period, LeaderboardView | undefined>>({ month: undefined, all: undefined, competition: undefined });
   const [error, setError] = useState("");
   const list = useRef<HTMLDivElement>(null);
@@ -33,25 +35,23 @@ export function Table({ today, competition = null }: { today: string; competitio
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     list.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
   };
-  const tabs: Array<[Period, string, string]> = [
-    ...(competition
-      ? [["competition", competition.name.toUpperCase(), "M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8"] as [Period, string, string]]
-      : []),
-    ["month", monthName(today).toUpperCase(), "M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"],
-    ["all", "UKUPNO", "M6 20V14M12 20V8M18 20V4"],
-  ];
+  const tabs: Record<Period, [string, string]> = {
+    competition: [competition?.name.toUpperCase() ?? "", "M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8"],
+    month: [monthName(today).toUpperCase(), "M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"],
+    all: ["UKUPNO", "M6 20V14M12 20V8M18 20V4"],
+  };
 
   return (
     <div className="flex flex-1 flex-col gap-3 lg:overflow-y-auto px-4 pt-1 pb-4 [&>*]:shrink-0">
-      <div className={`card grid gap-1 rounded-[16px] p-1 ${competition ? "grid-cols-[1.35fr_1fr_1fr]" : "grid-cols-2"}`} role="tablist">
-        {tabs.map(([p, label, icon]) => (
+      {periods.length > 1 && <div className={`card grid gap-1 rounded-[16px] p-1 ${periods.length > 2 ? "grid-cols-3" : "grid-cols-2"}`} role="tablist">
+        {periods.map((p) => [p, ...tabs[p]] as const).map(([p, label, icon]) => (
           <button
             key={p}
             type="button"
             role="tab"
             aria-selected={period === p}
             onClick={() => setPeriod(p)}
-            className={`flex h-11 min-w-0 items-center justify-center rounded-[12px] font-bold ${competition ? "gap-1.5 text-[12px] tracking-[0.3px]" : "gap-2 text-[13px] tracking-[1px]"}`}
+            className={`flex h-11 min-w-0 items-center justify-center rounded-[12px] font-bold ${periods.length > 2 ? "gap-1.5 text-[12px] tracking-[0.3px]" : "gap-2 text-[13px] tracking-[1px]"}`}
             style={{
               background: period === p ? "#3FBF6E" : "transparent",
               color: period === p ? "#0D1A12" : "#A9C2B1",
@@ -64,13 +64,12 @@ export function Table({ today, competition = null }: { today: string; competitio
             <span className="truncate">{label}</span>
           </button>
         ))}
-      </div>
+      </div>}
 
       {period === "competition" && competition && (
         <p className="m-0 px-1 text-[13px] leading-normal text-text-2">
-          {phase === "before" && <>Počinje <b className="text-gold">{shortDate(competition.from)}</b> i traje do {shortDate(competition.to)}</>}
-          {phase === "running" && <>Računaju se utakmice od {shortDate(competition.from)} do <b className="text-gold">{shortDate(competition.to)}</b></>}
-          {phase === "over" && <>Takmičenje je završeno <b className="text-gold">{shortDate(competition.to)}</b> Ovo je završna tabela.</>}
+          {phase === "running" && <><b className="text-white">{competition.name}.</b> Računaju se utakmice od {shortDate(competition.from)} do <b className="text-gold">{shortDate(competition.to)}</b></>}
+          {phase === "over" && <>Završeno <b className="text-gold">{shortDate(competition.to)}</b> Ovo je konačna tabela.</>}
         </p>
       )}
 
@@ -95,7 +94,7 @@ export function Table({ today, competition = null }: { today: string; competitio
                 : period === "competition" && competition?.excluded
                   ? "Van takmičenja"
                 : period === "competition" && phase !== "running"
-                  ? phase === "before" ? "Još nije počelo" : "Bez utakmica"
+                  ? "Bez utakmica"
                 : period === "month" || period === "competition"
                   ? "Odigraj današnju utakmicu."
                   : "Još nemaš utakmicu."}
@@ -123,7 +122,7 @@ export function Table({ today, competition = null }: { today: string; competitio
         </div>
         {!view && <div className="border-t border-white/8 px-3 py-6 text-center text-text-3">Učitavam…</div>}
         {view && view.top.length === 0 && (
-          <div className="border-t border-white/8 px-3 py-6 text-center text-text-3">{period === "competition" && phase === "before" ? "Takmičenje još nije počelo." : "Još niko nije odigrao utakmicu u ovom periodu."}</div>
+          <div className="border-t border-white/8 px-3 py-6 text-center text-text-3">Još niko nije odigrao utakmicu u ovom periodu.</div>
         )}
         {view?.top.map((r) => <Row key={r.userId} row={r} mine={r.userId === view.me?.userId} />)}
         {view && view.around.length > 0 && (

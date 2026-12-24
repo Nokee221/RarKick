@@ -72,6 +72,8 @@ select jobname, schedule, command, active from cron.job order by jobname;
 | 24.12.2026. | pregled tih 339 pitanja: 334 odobrena, 5 arhivirano; obrisan 121 pogrešan odgovor i 109 pogrešnih sinonima, jedan odgovor preimenovan, dodano 257 odgovora u 6 pitanja i 441 zapis u 4 pitanja. Ukupno 954 odobrena (171.672 odgovora i 258.914 zapisa u bazi, s arhiviranim). Cijele liste odgovora pročitane su za 79 pitanja, ostale po uzorku | `pregled-339.povrat-2026-12-24.json`, `dopune.povrat-1798127905549.json`; cijela kopija prije izmjena: `pitanja-prije-pregleda-339-2026-12-24.json` |
 | 24.12.2026. | pregled 44 nepriznata odgovora iz testiranja oba nova moda: 37 priznato (13 novih odgovora, ostalo drugi zapisi), 4 netačna, 3 otvorena | `put-odluke.kopija-1798133388425.json` |
 | 24.12.2026. | u 106 pitanja o osobama dodano 17.746 zapisa, da prolazi i samo prezime; preskočena su prezimena koja dijeli više jednako rijetkih osoba. Iz dva imena uklonjen skriveni znak. Poslije upisa: 171.685 odgovora i 276.697 zapisa | `prezimena-upis.povrat-1798133405725.json` (id-jevi za brisanje) |
+| 24.12.2026. | dodano 13 kategorija, 13–25 (spisak je u `PITANJA.md`) | nema; za povrat obrisati te redove, tek kad su prazni |
+| 24.12.2026. | dodano 729 pitanja iz svih 25 kategorija: 699 odobrenih i 30 nacrta (odgovor je cijela rečenica, čuvaju se za opušteniji mod). Ukupno 1.653 odobrena; 281.799 odgovora i 419.443 zapisa u bazi, s arhiviranim. Poslije upisa svako pitanje upoređeno s paketom, bez razlike | `upis-1-pravi`–`upis-4-pravi` (`.povrat-*.json`); cijela kopija prije upisa: `pitanja-prije-paketa8-9-2026-12-24.json` |
 
 VAR presude i izmjene u admin panelu nastaju redovno i ne upisuju se ovdje.
 

@@ -4,6 +4,8 @@ Od 620 pitanja, 103 imaju smisla samo za naše tržište. Ostalih 517 mogu se pr
 Tri od njih zavise od jezika, pa im odgovore treba napisati ispočetka: gramatika i književnost, mladunčad i glasanje životinja.
 Kod prijevoda treba prevesti i odgovore, a nivoe (1–4) ponovo procijeniti za tu zemlju.
 
+Spisak ispod pokriva prvih 620 pitanja. Za 729 pitanja dodanih 24.12.2026. oznake su van projekta, u `D:\fq-assets\backups` (`oznake-trziste-*.json`), da se tekstovi ne objavljuju: 707 za sva tržišta, 12 samo za Balkan, 10 zavisi od jezika.
+
 ## Samo Balkan
 
 ### Geografija

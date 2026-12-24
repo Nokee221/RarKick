@@ -158,17 +158,18 @@ export async function getQuestion(id: string) {
   ) as Record<string, any> | null;
   if (!q) throw new GameError("not_found", 404);
   const [answers, aliases, stats, totals] = await Promise.all([
-    db().from("answers").select("id, canonical, editorial_tier, active").eq("question_id", id).order("canonical"),
-    db().from("answer_aliases").select("answer_id, normalized").eq("question_id", id),
-    db().from("answer_stats").select("answer_id, count").eq("question_id", id),
+    // In pages: long lists pass the 1000 rows one request returns, and updateAnswer writes back the spellings read here.
+    all((a, b) => db().from("answers").select("id, canonical, editorial_tier, active").eq("question_id", id).order("canonical").order("id").range(a, b)),
+    all((a, b) => db().from("answer_aliases").select("answer_id, normalized").eq("question_id", id).order("id").range(a, b)),
+    all((a, b) => db().from("answer_stats").select("answer_id, count").eq("question_id", id).order("answer_id").range(a, b)),
     db().from("question_totals").select("total_answers").eq("question_id", id).maybeSingle(),
   ]);
-  const counts = new Map((must(stats) as Array<{ answer_id: string; count: number }>).map((s) => [s.answer_id, s.count]));
+  const counts = new Map((stats as Array<{ answer_id: string; count: number }>).map((s) => [s.answer_id, s.count]));
   const byAnswer = new Map<string, string[]>();
-  for (const a of must(aliases) as Array<{ answer_id: string; normalized: string }>) {
+  for (const a of aliases as Array<{ answer_id: string; normalized: string }>) {
     byAnswer.set(a.answer_id, [...(byAnswer.get(a.answer_id) ?? []), a.normalized]);
   }
-  const list: AnswerDetail[] = (must(answers) as Array<Record<string, any>>).map((a) => ({
+  const list: AnswerDetail[] = (answers as Array<Record<string, any>>).map((a) => ({
     id: a.id,
     canonical: a.canonical,
     tier: a.editorial_tier,
@@ -571,7 +572,7 @@ export async function stats(): Promise<Stats> {
     all((a, b) => db().from("matches").select("id, user_id, date, status, goals_for, goals_against").eq("locale", LOCALE).range(a, b)),
     all((a, b) => db().from("match_answers").select("match_id, position, tier, timed_out").range(a, b)),
     all((a, b) => db().from("daily_set_questions").select("date, position, question_id").eq("locale", LOCALE).range(a, b)),
-    all((a, b) => db().from("questions").select("id, prompt, categories(name)").eq("locale", LOCALE).range(a, b)),
+    all((a, b) => db().from("questions").select("id, prompt, categories(name)").eq("locale", LOCALE).order("id").range(a, b)),
     all((a, b) => db().from("push_subscriptions").select("user_id").range(a, b)),
   ]);
   return buildStats({

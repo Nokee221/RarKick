@@ -58,7 +58,7 @@ Samo nekoliko odgovora je 1, a većina je 3 ili 4. Kad se skupi dovoljno igrača
 
 ## Kategorije
 
-1 Geografija · 2 Historija · 3 Nauka i tehnologija · 4 Filmovi i serije · 5 Muzika · 6 Hrana i piće · 7 Priroda i životinje · 8 Sport · 9 Opća kultura · 10 Poznate ličnosti · 11 Balkan · 12 Svakodnevni život
+1 Geografija · 2 Historija · 3 Nauka i tehnologija · 4 Filmovi i serije · 5 Muzika · 6 Hrana i piće · 7 Priroda i životinje · 8 Sport · 9 Opća kultura · 10 Poznate ličnosti · 11 Balkan · 12 Svakodnevni život · 13 Knjige i jezik · 14 Tijelo i zdravlje · 15 Igre i internet · 16 Putovanja i saobraćaj · 17 Posao i novac · 18 Dom i porodica · 19 Moda i ljepota · 20 Umjetnost i arhitektura · 21 Mitovi i misterije · 22 Škola i djetinjstvo · 23 Ljubav i prijateljstvo · 24 Mašta i šta ako · 25 Svijet i rekordi
 
 Svaki dan dolazi 8 pitanja iz 8 različitih kategorija, zato kategorije treba puniti ravnomjerno.
 

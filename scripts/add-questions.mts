@@ -29,6 +29,18 @@ const must = <T,>(r: { data: T; error: { message: string } | null }): NonNullabl
   return r.data as NonNullable<T>;
 };
 
+/** The database returns at most 1000 rows at a time. */
+async function pages(query: () => Row): Promise<Row[]> {
+  const rows: Row[] = [];
+  for (;;) {
+    const page = must(await query().order("id").range(rows.length, rows.length + 999)) as Row[];
+    rows.push(...page);
+    if (page.length < 1000) return rows;
+  }
+}
+const CHUNK = 500;
+const chunks = <T,>(list: T[]): T[][] => Array.from({ length: Math.ceil(list.length / CHUNK) }, (_, i) => list.slice(i * CHUNK, (i + 1) * CHUNK));
+
 if (mode === "list") {
   const categories = must(await db.from("categories").select("id, name").order("id")) as Row[];
   const rows: Row[] = [];
@@ -98,8 +110,8 @@ for (const add of pack.additions) {
     console.log(`preskočeno, dan je pripremljen: ${q.prompt}`);
     continue;
   }
-  const answers = must(await db.from("answers").select("id, canonical, editorial_tier").eq("question_id", add.id)) as Row[];
-  const aliases = must(await db.from("answer_aliases").select("answer_id, normalized").eq("question_id", add.id)) as Row[];
+  const answers = await pages(() => db.from("answers").select("id, canonical, editorial_tier").eq("question_id", add.id));
+  const aliases = await pages(() => db.from("answer_aliases").select("answer_id, normalized").eq("question_id", add.id));
   const wrong = new Set((must(await db.from("answer_verdicts").select("normalized").eq("question_id", add.id).eq("verdict", "wrong")) as Row[]).map((v) => v.normalized));
   const taken = new Set(aliases.map((a) => a.normalized as string));
   const known = answers.map((a) => ({ id: a.id, canonical: a.canonical, tier: a.editorial_tier, aliases: aliases.filter((x) => x.answer_id === a.id).map((x) => x.normalized) }));
@@ -128,12 +140,15 @@ if (mode === "apply") {
   const note = () => writeFileSync(undoFile, JSON.stringify(undo, null, 1));
   note();
   const insertAnswers = async (questionId: string, answers: AnswerInput[]) => {
-    if (!answers.length) return;
-    const saved = must(await db.from("answers").insert(answers.map((a) => ({ question_id: questionId, canonical: a.canonical, editorial_tier: a.tier }))).select("id, canonical")) as Row[];
-    undo.answers.push(...saved.map((r) => r.id));
-    note();
-    const id = new Map(saved.map((r) => [r.canonical, r.id]));
-    must(await db.from("answer_aliases").insert(answers.flatMap((a) => spellings(a).map((normalized) => ({ answer_id: id.get(a.canonical), question_id: questionId, normalized })))).select("id"));
+    const id = new Map<string, string>();
+    for (const part of chunks(answers)) {
+      const saved = must(await db.from("answers").insert(part.map((a) => ({ question_id: questionId, canonical: a.canonical, editorial_tier: a.tier }))).select("id, canonical")) as Row[];
+      undo.answers.push(...saved.map((r) => r.id));
+      note();
+      for (const r of saved) id.set(r.canonical, r.id);
+    }
+    for (const part of chunks(answers.flatMap((a) => spellings(a).map((normalized) => ({ answer_id: id.get(a.canonical), question_id: questionId, normalized })))))
+      must(await db.from("answer_aliases").insert(part).select("id"));
   };
   for (const q of newQuestions) {
     // A draft until it is complete, so a failure halfway never reaches players.

@@ -66,6 +66,8 @@ select jobname, schedule, command, active from cron.job order by jobname;
 | 23.12.2026. | dodane kategorije 11 „Balkan“ i 12 „Svakodnevni život“ | nema; za povrat obrisati ta dva reda, tek kad su prazni |
 | 23.12.2026. | dodano 214 pitanja, ukupno 500 odobrenih (87.447 odgovora, 128.400 zapisa); 90 je samo za Balkan, vidi `PITANJA-TRZISTE.md` | `paket5.povrat-1798026847402.json`, `paket6u0`–`paket6u3` (`.povrat-*.json`) (5 fajlova) |
 | 23.12.2026. | dodano 120 pitanja, po 10 iz svake kategorije, ukupno 620 odobrenih (119.554 odgovora i 165.954 zapisa u bazi, s arhiviranim); 103 su samo za Balkan | `paket7u0`–`paket7u3` (`.povrat-*.json`); cijela kopija prije upisa: `pitanja-prije-paketa7-2026-12-23.json` |
+| 23.–24.12.2026. | uvezeno 339 novih pitanja kao nacrti (oko 52.000 odgovora): Geografija 25, Historija 35, Nauka 50, Film 19, Muzika 21, Hrana 35, Priroda 27, Sport 28, Poznate ličnosti 17, Balkan 30, Svakodnevni život 52 | nema |
+| 24.12.2026. | pregled tih 339 pitanja: 334 odobrena, 5 arhivirano; obrisan 121 pogrešan odgovor i 109 pogrešnih sinonima, jedan odgovor preimenovan, dodano 257 odgovora u 6 pitanja i 441 zapis u 4 pitanja. Ukupno 954 odobrena (171.672 odgovora i 258.914 zapisa u bazi, s arhiviranim). Cijele liste odgovora pročitane su za 79 pitanja, ostale po uzorku | `pregled-339.povrat-2026-12-24.json`, `dopune.povrat-1798127905549.json`; cijela kopija prije izmjena: `pitanja-prije-pregleda-339-2026-12-24.json` |
 
 VAR presude i izmjene u admin panelu nastaju redovno i ne upisuju se ovdje.
 

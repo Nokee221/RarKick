@@ -14,34 +14,38 @@ type InstallWindow = Window & { __installPrompt?: InstallPromptEvent | null };
 
 type Phone = "android" | "iphone" | null;
 
+/** Opened from the icon on the home screen. */
+function isStandalone(): boolean {
+  return window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
+}
+
 /** The phone, if the game runs in its browser rather than from the home screen. */
 function phoneBrowser(): Phone {
-  const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
-  if (standalone) return null;
+  if (isStandalone()) return null;
   if (/Android/i.test(navigator.userAgent)) return "android";
   if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "iphone";
   return null;
 }
 
-/**
- * "Add to home screen": one tap where Chrome allows it, otherwise the steps
- * (iPhone Safari, Samsung Internet, Viber/WhatsApp/Instagram browsers).
- */
-export function InstallApp({ card = false }: { card?: boolean }) {
+/** Whether the game can be put on the home screen, and how. */
+export function useInstall() {
   const [event, setEvent] = useState<InstallPromptEvent | null>(null);
   const [phone, setPhone] = useState<Phone>(null);
-  const [help, setHelp] = useState(false);
+  const [standalone, setStandalone] = useState(false);
+  const [installed, setInstalled] = useState(false);
 
   useEffect(() => {
     const w = window as InstallWindow;
     const take = () => {
       setEvent(w.__installPrompt ?? null);
       setPhone(phoneBrowser());
+      setStandalone(isStandalone());
     };
     const onInstalled = () => {
       w.__installPrompt = null;
       setEvent(null);
       setPhone(null);
+      setInstalled(true);
     };
     take();
     window.addEventListener("install-ready", take);
@@ -52,21 +56,37 @@ export function InstallApp({ card = false }: { card?: boolean }) {
     };
   }, []);
 
-  if (!event && !phone) return null;
-
-  async function install() {
-    if (!event) return setHelp((h) => !h);
+  async function prompt() {
+    if (!event) return;
     await event.prompt();
     await event.userChoice;
     (window as InstallWindow).__installPrompt = null; // the event works only once
     setEvent(null);
   }
 
+  return { phone, standalone, installed, available: !installed && Boolean(event || phone), canPrompt: Boolean(event), prompt };
+}
+
+/**
+ * "Add to home screen": one tap where Chrome allows it, otherwise the steps
+ * (iPhone Safari, Samsung Internet, Viber/WhatsApp/Instagram browsers).
+ */
+export function InstallApp({ card = false }: { card?: boolean }) {
+  const { phone, available, canPrompt, prompt } = useInstall();
+  const [help, setHelp] = useState(false);
+  if (!available) return null;
   return (
     <div className={card ? "card px-4 py-1.5" : undefined}>
-      <Row icon="phone" title="Dodaj na početni ekran" onClick={() => void install()} />
-      {!event && help && phone === "iphone" && (
-        <Steps>
+      <Row icon="phone" title="Dodaj na početni ekran" onClick={() => (canPrompt ? void prompt() : setHelp((h) => !h))} />
+      {!canPrompt && help && <InstallSteps phone={phone} />}
+    </div>
+  );
+}
+
+export function InstallSteps({ phone }: { phone: Phone }) {
+  if (phone === "iphone")
+    return (
+      <Steps>
           <li>
             U Safariju dodirni <b className="text-white">Podijeli</b> (kvadrat sa strelicom gore).
           </li>
@@ -75,9 +95,10 @@ export function InstallApp({ card = false }: { card?: boolean }) {
           </li>
           <li>Derbi otvaraj s nove ikonice na početnom ekranu.</li>
         </Steps>
-      )}
-      {!event && help && phone === "android" && (
-        <Steps>
+    );
+  if (phone === "android")
+    return (
+      <Steps>
           <li>
             Ako si link otvorio iz Vibera, WhatsAppa ili Instagrama, dodirni <b className="text-white">⋮</b> i izaberi{" "}
             <b className="text-white">Otvori u Chromeu</b>.
@@ -90,7 +111,6 @@ export function InstallApp({ card = false }: { card?: boolean }) {
           </li>
           <li>Derbi otvaraj s nove ikonice na početnom ekranu.</li>
         </Steps>
-      )}
-    </div>
-  );
+    );
+  return null;
 }

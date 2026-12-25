@@ -33,6 +33,13 @@ const CHANGED = "reminder-changed";
 /** "Ne sad" on the offer card hides it on every screen for a few days. */
 const SNOOZE_KEY = "reminder-snoozed-until";
 const SNOOZE_DAYS = 3;
+/** Set once the player has seen the sheet after the first match (SetupSheet). */
+export const SETUP_KEY = "setup-seen";
+
+export function snoozeReminder() {
+  localStorage.setItem(SNOOZE_KEY, String(Date.now() + SNOOZE_DAYS * 86_400_000));
+  window.dispatchEvent(new Event(CHANGED));
+}
 
 function snoozedNow(): boolean {
   return Date.now() < Number(localStorage.getItem(SNOOZE_KEY) ?? 0);
@@ -71,7 +78,7 @@ function syncOnce(): Promise<"on" | "off"> {
 type TestState = "none" | "busy" | "sent" | "failed";
 
 /** Subscription state and the on/off actions, shared by the tile and the card. */
-function useReminder() {
+export function useReminder() {
   const [state, setState] = useState<State>("loading");
   const [test, setTest] = useState<TestState>("none");
 
@@ -179,7 +186,8 @@ export function ReminderOffer() {
   const [help, setHelp] = useState(false);
 
   useEffect(() => {
-    const check = () => setSnoozed(snoozedNow());
+    // The first time the sheet asks, not this card.
+    const check = () => setSnoozed(snoozedNow() || !localStorage.getItem(SETUP_KEY));
     check();
     window.addEventListener(CHANGED, check);
     return () => window.removeEventListener(CHANGED, check);
@@ -191,9 +199,8 @@ export function ReminderOffer() {
   }
 
   function later() {
-    localStorage.setItem(SNOOZE_KEY, String(Date.now() + SNOOZE_DAYS * 86_400_000));
     setSnoozed(true);
-    window.dispatchEvent(new Event(CHANGED));
+    snoozeReminder();
   }
 
   if (state === "on" && turnedOn) {

@@ -387,6 +387,16 @@ main:has([data-scene="loss"]) .backdrop { background: url("/pozadine/poraz.webp"
   border-color: rgba(235, 198, 104, 0.7);
 }
 
+.sheet-in {
+  animation: sheet-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes sheet-in {
+  from { transform: translateY(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-in { animation: none; }
+}
+
 /* The stadium seen through the goal, behind today's match (public/gol-stadion.webp). */
 .goal-view {
   background:

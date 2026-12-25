@@ -9,6 +9,7 @@ import { localDate } from "@/domain/time";
 import { ApiError, api, errorMessage, serverNow, type TodayView } from "./api";
 import { Icon, type IconName } from "./Icon";
 import { Crest, Splash } from "./parts";
+import { SetupSheet } from "./SetupSheet";
 import { dateLabel } from "./time";
 import { Cabinet } from "./screens/Cabinet";
 import { CreateClub } from "./screens/CreateClub";
@@ -79,6 +80,8 @@ export function Game({ demo }: { demo: boolean }) {
   /** In a match of an extra mode. */
   const [modePlaying, setModePlaying] = useState(false);
   /** Place in the table before today's match, for the result screen. */
+  /** A match was finished since the game was opened. */
+  const [justPlayed, setJustPlayed] = useState(false);
   const [rankBefore, setRankBefore] = useState<number | null>(null);
   const [error, setError] = useState("");
 
@@ -192,6 +195,7 @@ export function Game({ demo }: { demo: boolean }) {
   const onMatch = useCallback((m: MatchView) => setMatch(m), []);
   const onFinished = useCallback((m: MatchView) => {
     setMatch(m);
+    setJustPlayed(true);
     setScreen("result");
     refresh();
   }, [refresh]);
@@ -333,6 +337,9 @@ export function Game({ demo }: { demo: boolean }) {
           }}
         />
       )}
+
+      {/* After the first match, or in the game opened from its new icon by somebody who has already played. */}
+      {howto === "closed" && ["result", "today", "table"].includes(screen) && (justPlayed || today?.form?.some(Boolean)) && <SetupSheet afterMatch={justPlayed} />}
 
       {howto !== "closed" && <HowTo cta={howto === "before-play" ? "Kreni na utakmicu" : "Razumijem"} answerSeconds={today?.rules.answerSeconds ?? 25} rush={screen === "rush"} onClose={closeHowto} />}
     </Shell>

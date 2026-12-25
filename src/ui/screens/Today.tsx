@@ -65,9 +65,11 @@ export function Today({ date, club, opponent, match, rules, season, competition,
             <PrimaryButton onClick={onPlay} disabled={busy}>
               {busy ? "Učitavam…" : inProgress ? "Nastavi utakmicu" : "Igraj utakmicu"}
             </PrimaryButton>
-            <span className="text-center text-[14px] text-text-2">
-              {rules.questions} pitanja, oko {Math.round((rules.questions * (rules.answerSeconds + 8)) / 60)} minute
-            </span>
+            <div className="grid grid-cols-3 divide-x divide-white/15 pt-1 text-center">
+              <Fact value={String(rules.questions)} label="pitanja" />
+              <Fact value={String(Math.round((rules.questions * (rules.answerSeconds + 8)) / 60))} label="minute" />
+              <Fact value="+3" label="za pobjedu" />
+            </div>
           </>
         )}
       </section>
@@ -143,6 +145,16 @@ export function Today({ date, club, opponent, match, rules, season, competition,
         </button>
       )}
     </div>
+  );
+}
+
+/** What waits in today's match: a number and a word. */
+function Fact({ value, label }: { value: string; label: string }) {
+  return (
+    <span className="flex flex-col items-center gap-1">
+      <span className="font-display text-[30px] leading-none font-bold text-gold tabular-nums">{value}</span>
+      <span className="text-[14px] leading-none text-text-2">{label}</span>
+    </span>
   );
 }
 

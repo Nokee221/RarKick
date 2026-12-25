@@ -52,6 +52,40 @@ button:not(:disabled) {
   background: repeating-linear-gradient(90deg, #1e7a44 0 34px, #1a6d3c 34px 68px);
 }
 
+/* Stadium scoreboard (src/ui/Scoreboard.tsx): metal frame, LED panel, two posts down to the stands. */
+.scoreboard {
+  padding: 4px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #8b9499 0%, #4a5257 12%, #2a3034 60%, #15191b 100%);
+  box-shadow:
+    0 8px 18px rgba(0, 0, 0, 0.6),
+    0 0 26px rgba(255, 190, 50, 0.12);
+}
+.scoreboard-led {
+  border-radius: 4px;
+  background:
+    radial-gradient(circle at 2px 2px, rgba(255, 255, 255, 0.07) 0.8px, transparent 1.1px) 0 0 / 4px 4px,
+    #050606;
+  box-shadow: inset 0 0 14px #000;
+}
+.scoreboard-digit {
+  filter: drop-shadow(0 0 5px rgba(255, 190, 50, 0.45));
+}
+.scoreboard-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: #ffc83d;
+  box-shadow: 0 0 6px rgba(255, 190, 50, 0.6);
+}
+.scoreboard-post {
+  position: absolute;
+  bottom: 0;
+  width: 9px;
+  height: 22px;
+  background: linear-gradient(90deg, #23292c, #7b858a 45%, #23292c);
+}
+
 /* Match pitch seen from a TV camera (src/ui/Pitch.tsx). */
 .stand {
   background:

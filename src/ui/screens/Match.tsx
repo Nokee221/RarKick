@@ -4,13 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { AnswerResultView, MatchView } from "@/server/game";
 import type { Club } from "@/server/repo";
 import { ApiError, api, errorMessage, serverNow } from "../api";
-import { Crest, ErrorText, PrimaryButton } from "../parts";
+import { ErrorText, PrimaryButton } from "../parts";
 import { AnswerForm } from "../AnswerForm";
 import { Icon } from "../Icon";
 import { Pitch, type Possession } from "../Pitch";
+import { Scoreboard } from "../Scoreboard";
 import { CELEBRATION_MS, Celebration, type CelebrationKind } from "../Celebration";
 import { playSound, setSoundOn, soundOn, stopSound, unlockSounds } from "../sound";
-import { TIER_STYLES, answerSquare, shortClub, signed } from "../theme";
+import { TIER_STYLES, answerSquare, signed } from "../theme";
 
 
 /** Where the match is played: the daily one, or a match of Put do vrha. */
@@ -208,8 +209,15 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
           stage={stage}
         />
       )}
-      {/* The scoreboard hangs over the empty top of the stands; the pitch keeps its full size. */}
-      <div className="relative flex-none px-3 pt-[54px]">
+      <div className="flex-none px-3 pt-2">
+        <Scoreboard
+          home={{ name: club.name, crestId: club.crestId, color: club.crestColor }}
+          away={match.opponent}
+          score={[score.for, score.against]}
+        />
+      </div>
+      {/* Nothing covers the pitch and its stands, and the pitch keeps its full size. */}
+      <div className="relative flex-none px-3">
         <div className="overflow-hidden rounded-2xl border border-gold/80" role="img" aria-label={`Lopta je na poziciji ${signed(ball)}. Napadaš udesno.`}>
           <Pitch
             ball={ball}
@@ -225,14 +233,7 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
             }
           />
         </div>
-        <div className="absolute inset-x-5 top-2 grid h-[86px] grid-cols-[1fr_auto_1fr] items-center rounded-2xl border border-gold/80 bg-[linear-gradient(180deg,#0c1512,#05090a)] px-1.5 shadow-[0_10px_24px_rgba(0,0,0,0.6)]">
-          <Side name={club.name} crestId={club.crestId} color={club.crestColor} />
-          <span className="px-2 font-display text-[60px] leading-none font-bold text-gold tabular-nums" aria-label={`Rezultat ${score.for} : ${score.against}`}>
-            {score.for}:{score.against}
-          </span>
-          <Side name={match.opponent.name} crestId={match.opponent.crestId} color={match.opponent.color} />
-        </div>
-        <SoundToggle className="top-[106px] right-3" />
+        <SoundToggle className="top-0 right-3" />
       </div>
       {label && <span className="px-4 pt-2 text-center text-[13px] font-semibold text-text-3">{label}</span>}
 
@@ -306,16 +307,6 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
         )}
       </div>
     </div>
-  );
-}
-
-/** One club on the scoreboard. */
-function Side({ name, crestId, color }: { name: string; crestId: number | null; color: number }) {
-  return (
-    <span className="flex min-w-0 flex-col items-center gap-1.5">
-      <Crest crestId={crestId} color={color} size={36} />
-      <span className="max-w-full truncate font-display text-[19px] leading-none font-semibold">{shortClub(name)}</span>
-    </span>
   );
 }
 

@@ -123,6 +123,11 @@ export function MyClub({ club, admin, busy, onBack, onCabinet, onEdit, onRules, 
           />
           <InstallApp />
           <Row icon="book" title="Kako se igra" onClick={onRules} />
+          <Link href="/privatnost" prefetch={false} className="flex min-h-[52px] items-center gap-3.5 text-[16px] font-semibold">
+            <Icon name="mail" className="text-gold" />
+            Kontakt i privatnost
+            <Icon name="next" size={18} className="ml-auto text-text-3" />
+          </Link>
           {admin && (
             <Link href="/admin" prefetch={false} className="flex min-h-[52px] items-center gap-3.5 text-[16px] font-semibold">
               <Icon name="lock" className="text-gold" />

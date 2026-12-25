@@ -36,8 +36,18 @@ export default function PrivacyPage() {
       <h2 className="m-0 text-lg font-semibold text-white">Gdje su podaci</h2>
       <p className="m-0">Podaci su u bazi kod usluge Supabase, a stranica radi na usluzi Vercel.</p>
 
-      <h2 className="m-0 text-lg font-semibold text-white">Brisanje</h2>
-      <p className="m-0">Ako želiš da obrišemo tvoj nalog i sve podatke, javi se osobi koja te pozvala u igru i obrisat ćemo ih u roku od 30 dana.</p>
+      <h2 className="m-0 text-lg font-semibold text-white">Kontakt i brisanje podataka</h2>
+      <p className="m-0">
+        Za pitanja, prijavu greške ili brisanje naloga piši na{" "}
+        <a href="mailto:fwave.info@gmail.com" className="font-semibold break-words text-white underline">
+          fwave.info@gmail.com
+        </a>{" "}
+        ili na Instagram{" "}
+        <a href="https://www.instagram.com/fourth_wave_official/" target="_blank" rel="noopener noreferrer" className="font-semibold break-words text-white underline">
+          @fourth_wave_official
+        </a>
+        . Ako tražiš brisanje, navedi naziv kluba. Nalog i sve podatke obrisat ćemo u roku od 30 dana.
+      </p>
     </main>
   );
 }

@@ -38,7 +38,7 @@ Datumi su po našem vremenu. Upisi do 22.12.2026. su složeni naknadno, iz istor
 | Fajl | Šta radi | Stanje |
 |---|---|---|
 | `schedule.sql` | poslovi u pozadini: `dnevni-posao`, `podsjetnik` | 15.12.2026. (posao `nocna-pitanja` uklonjen 23.12.2026.) |
-| `takmicenje.sql` | takmičenje za nagradu = cijeli januar (1.1.–31.1.2027.); igrači vide samo jednu tabelu „Januar" | **nije pokrenuta**, planirano 31.12.2026, tek kad je objavljena verzija s jednom tabelom |
+| `takmicenje.sql` | takmičenje za nagradu od 2.1. do 31.1.2027.; igrači vide samo jednu tabelu „Januar" | **nije pokrenuta**, planirano u noći 1.1. na 2.1.2027, tek kad je objavljena verzija s jednom tabelom |
 
 Pokrenuta verzija `schedule.sql` s pravom adresom i ključem je van projekta, u `D:\fq-assets\deploy`. Sadrži tajni ključ, pa se ne dijeli i ne commita.
 
@@ -82,7 +82,7 @@ VAR presude i izmjene u admin panelu nastaju redovno i ne upisuju se ovdje.
 
 | Kada | Šta |
 |---|---|
-| prije 1.1.2027. | adresa za poslove u pozadini na `https://dnevniderbi.com`, prije nego stara adresa počne preusmjeravati (naredba je na dnu `schedule.sql`) |
-| noć 31.12.2026. | kopija baze, brisanje testnih rezultata, i iz oba nova moda (uz potvrdu). Prijedlog: iskorištena pitanja se **ne vraćaju**, da se u takmičenju ne ponove |
-| noć 31.12.2026, poslije brisanja | `takmicenje.sql` |
+| prije 2.1.2027. | adresa za poslove u pozadini na `https://dnevniderbi.com`, prije nego stara adresa počne preusmjeravati (naredba je na dnu `schedule.sql`) |
+| noć 1.1. na 2.1.2027. | kopija baze, brisanje rezultata odigranih do 1.1. uključujući i taj dan, i iz oba nova moda (uz potvrdu). Prijedlog: iskorištena pitanja se **ne vraćaju**, da se u takmičenju ne ponove |
+| noć 1.1. na 2.1.2027, poslije brisanja | `takmicenje.sql` |
 | sredina ili kraj januara | otvaranje Puta do vrha za sve po `PUT-DO-VRHA.md`; 1 na 1 se otvara odvojeno |

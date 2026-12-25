@@ -314,7 +314,7 @@ function Kickoff({ view, offset, error }: { view: DuelView; offset: number; erro
   const now = useClock(offset);
   const last = view.results.at(-1);
   return (
-    <div className="flex flex-1 flex-col items-center justify-center-safe gap-7 lg:overflow-y-auto px-6 py-6 text-center">
+    <div data-scene="utakmica" className="flex flex-1 flex-col items-center justify-center-safe gap-7 lg:overflow-y-auto px-6 py-6 text-center">
       {last && (
         <div className="flex flex-col items-center gap-1">
           <span className="text-[11px] font-semibold tracking-[2px] text-text-3">{view.no - 1}. utakmica</span>
@@ -381,7 +381,7 @@ function Play({ view, offset, error, sound, onAnswer, onLeave }: PlayProps) {
   const opponent = view.opponent!;
 
   return (
-    <div className="flex flex-1 flex-col lg:overflow-y-auto">
+    <div data-scene="utakmica" className="flex flex-1 flex-col lg:overflow-y-auto">
       {goal && scene?.step === step && scene.on && (
         <Celebration kind={goal === "me" ? "goal-for" : "goal-against"} score={`${view.score[0]} : ${view.score[1]}`} club={view.me} opponent={{ crestId: opponent.crestId, color: opponent.crestColor }} />
       )}
@@ -585,7 +585,7 @@ function Over({ view, error, onRematch, onHome }: { view: DuelView; error: strin
   const again = o.reason === "wins";
   const sub = o.reason === "wins" ? "" : o.winner === null ? "Duel je prekinut." : o.reason === "left" ? (won ? "Protivnik je napustio duel." : "Duel je predan.") : won ? "Protivnik se nije vratio." : "Predugo bez veze.";
   return (
-    <div className={`flex flex-1 flex-col items-center justify-center-safe gap-6 lg:overflow-y-auto px-6 py-6 text-center ${won ? "arena arena-10" : ""}`}>
+    <div className="flex flex-1 flex-col items-center justify-center-safe gap-6 lg:overflow-y-auto px-6 py-6 text-center" data-scene={won ? "win" : o.winner ? "loss" : "draw"}>
       <span className="text-[11px] font-semibold tracking-[3px] text-gold">EL CLASICO</span>
       <h1 className="m-0 font-display text-[52px] leading-none font-bold tracking-[2px]" style={{ color: won ? "#EBC668" : o.winner ? "#FF8A80" : "#fff" }}>
         {won ? "POBJEDA!" : o.winner ? "PORAZ" : "PREKID"}

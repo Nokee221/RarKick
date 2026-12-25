@@ -58,9 +58,10 @@ export function CreateClub({ crestIds, suggestedName, club, onBack, onCreated }:
     }
   }
 
-  const input = "h-[52px] rounded-xl border-[1.5px] border-line bg-[#0b1c13] px-4 text-[17px] text-white";
+  const input = "h-[52px] rounded-xl border-[1.5px] border-white/20 bg-[#080c0f]/85 px-4 text-[17px] text-white";
   return (
     <form
+      data-scene="svlacionica"
       className="flex flex-1 flex-col lg:overflow-y-auto [&>*]:shrink-0"
       onSubmit={(e) => {
         e.preventDefault();
@@ -69,7 +70,7 @@ export function CreateClub({ crestIds, suggestedName, club, onBack, onCreated }:
     >
       {onBack && <BackTitle text="Uredi klub" onBack={onBack} />}
       <div className={`flex flex-1 flex-col gap-5 px-5 pb-[max(20px,env(safe-area-inset-bottom))] ${onBack ? "" : "pt-9"}`}>
-      {!onBack && <h1 className="m-0 text-center text-[17px] font-semibold text-text-2">Osnuj svoj klub</h1>}
+      {!onBack && <h1 className="m-0 text-center font-display text-[28px] leading-none font-bold">Osnuj svoj klub</h1>}
 
       <div className="flex flex-col items-center gap-2 text-center">
         <Crest crestId={crestId} color={color} size={onBack ? 76 : 92} />
@@ -97,9 +98,9 @@ export function CreateClub({ crestIds, suggestedName, club, onBack, onCreated }:
       </div>
 
       {crestIds.length > 0 && (
-        <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+        <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
           <legend className="mb-2 text-[15px] font-semibold">Grb</legend>
-          <div className="flex snap-x gap-2 overflow-x-auto pb-2">
+          <div className="-mx-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto overscroll-x-contain px-5 pb-2">
             {crestIds.map((id, i) => (
               <button
                 key={id}
@@ -107,7 +108,7 @@ export function CreateClub({ crestIds, suggestedName, club, onBack, onCreated }:
                 onClick={() => setCrestId(id)}
                 aria-label={id >= FIRST_IMAGE_CREST ? `Grb ${i + 1}` : CREST_SHAPES[(id - 1) % CREST_SHAPES.length][0]}
                 aria-pressed={crestId === id}
-                className={`flex h-[62px] w-[62px] flex-none snap-start items-center justify-center rounded-xl bg-surface ${crestId === id ? "border-2 border-gold" : "border border-line"}`}
+                className={`flex h-[62px] w-[62px] flex-none snap-start items-center justify-center rounded-xl bg-[#080c0f]/85 ${crestId === id ? "border-2 border-gold" : "border border-white/20"}`}
               >
                 <Crest crestId={id} color={color} size={36} />
               </button>

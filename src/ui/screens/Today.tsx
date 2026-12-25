@@ -12,7 +12,6 @@ import { ErrorText, MadeBy, MatchScore, MoveSquares, PrimaryButton, VarNote } fr
 import { ReminderCard } from "../Reminder";
 import { StageThumb } from "../Stage";
 import { daysLeft, leftText, monthName, pointsWord, untilMidnight, winsWord } from "../time";
-import { shareText, useShare } from "./Result";
 
 export function Countdown() {
   const [now, setNow] = useState<number | null>(null);
@@ -48,7 +47,6 @@ interface Props {
 }
 
 export function Today({ date, club, opponent, match, rules, season, competition, form, rush, busy, error, demo, onPlay, onShowTable, onShowRush, onShowDuel, onDemoReset }: Props) {
-  const { copied, share } = useShare();
   const finished = match?.status === "finished";
   const inProgress = match?.status === "in_progress";
   const pending = finished ? match.history.filter((h) => h.var === "pending").length : 0;
@@ -60,13 +58,7 @@ export function Today({ date, club, opponent, match, rules, season, competition,
       <section className="card card-gold goal-view flex flex-col gap-3.5 overflow-hidden px-3.5 pt-[76px] pb-3.5">
         <MatchScore club={club} opponent={opponent} middle={match ? `${match.goalsFor}:${match.goalsAgainst}` : "danas"} big={Boolean(match)} />
         {finished && match ? (
-          <>
-            <MoveSquares history={match.history} />
-            <PrimaryButton onClick={() => void share(shareText(match))} className="flex items-center justify-center gap-2.5">
-              <Icon name="share" size={20} />
-              {copied ? "Kopirano!" : "Podijeli rezultat"}
-            </PrimaryButton>
-          </>
+          <MoveSquares history={match.history} />
         ) : (
           <>
             <ErrorText>{error}</ErrorText>

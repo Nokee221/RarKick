@@ -198,7 +198,7 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
   const questionNumber = Math.min((result ? shownPosition - 1 : shownPosition) + 1, match.total);
 
   return (
-    <div className={`flex flex-1 flex-col lg:overflow-y-auto ${stage ? `arena arena-${stage}` : ""}`}>
+    <div className={`flex flex-1 flex-col lg:overflow-y-auto ${stage ? `arena arena-${stage}` : ""}`} data-scene={stage ? undefined : "utakmica"}>
       {celebration && (
         <Celebration
           kind={celebration}
@@ -208,8 +208,8 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
           stage={stage}
         />
       )}
-      {/* The pitch keeps its full size in play; the scoreboard hangs over the stands. */}
-      <div className="relative flex-none px-3 pt-2.5">
+      {/* The scoreboard hangs over the empty top of the stands; the pitch keeps its full size. */}
+      <div className="relative flex-none px-3 pt-[54px]">
         <div className="overflow-hidden rounded-2xl border border-gold/80" role="img" aria-label={`Lopta je na poziciji ${signed(ball)}. Napadaš udesno.`}>
           <Pitch
             ball={ball}
@@ -225,16 +225,14 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
             }
           />
         </div>
-        <div className="absolute top-[15px] left-1/2 flex h-[36px] max-w-[calc(100%-96px)] -translate-x-1/2 items-center gap-2 rounded-[10px] border border-gold/70 bg-[#07130d]/95 px-2.5">
-          <Crest crestId={club.crestId} color={club.crestColor} size={19} />
-          <span className="min-w-0 truncate font-display text-[17px] font-semibold">{shortClub(club.name)}</span>
-          <span className="flex-none px-0.5 font-display text-[27px] leading-none font-bold text-gold tabular-nums" aria-label={`Rezultat ${score.for} : ${score.against}`}>
+        <div className="absolute inset-x-5 top-2 grid h-[86px] grid-cols-[1fr_auto_1fr] items-center rounded-2xl border border-gold/80 bg-[linear-gradient(180deg,#0c1512,#05090a)] px-1.5 shadow-[0_10px_24px_rgba(0,0,0,0.6)]">
+          <Side name={club.name} crestId={club.crestId} color={club.crestColor} />
+          <span className="px-2 font-display text-[60px] leading-none font-bold text-gold tabular-nums" aria-label={`Rezultat ${score.for} : ${score.against}`}>
             {score.for}:{score.against}
           </span>
-          <span className="min-w-0 truncate font-display text-[17px] font-semibold">{shortClub(match.opponent.name)}</span>
-          <Crest crestId={match.opponent.crestId} color={match.opponent.color} size={19} />
+          <Side name={match.opponent.name} crestId={match.opponent.crestId} color={match.opponent.color} />
         </div>
-        <SoundToggle />
+        <SoundToggle className="top-[106px] right-3" />
       </div>
       {label && <span className="px-4 pt-2 text-center text-[13px] font-semibold text-text-3">{label}</span>}
 
@@ -311,6 +309,16 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
   );
 }
 
+/** One club on the scoreboard. */
+function Side({ name, crestId, color }: { name: string; crestId: number | null; color: number }) {
+  return (
+    <span className="flex min-w-0 flex-col items-center gap-1.5">
+      <Crest crestId={crestId} color={color} size={36} />
+      <span className="max-w-full truncate font-display text-[19px] leading-none font-semibold">{shortClub(name)}</span>
+    </span>
+  );
+}
+
 function revealTitle(r: AnswerResultView, typed: string): string {
   if (r.answer) return r.answer;
   if (r.reason === "timeout") return "Isteklo vrijeme";
@@ -344,7 +352,7 @@ function Progress({ match }: { match: MatchView }) {
   );
 }
 
-export function SoundToggle() {
+export function SoundToggle({ className = "top-2.5 right-3" }: { className?: string }) {
   const [on, setOn] = useState(soundOn);
   return (
     <button
@@ -354,7 +362,7 @@ export function SoundToggle() {
         setOn(!on);
       }}
       aria-label={on ? "Isključi zvuk" : "Uključi zvuk"}
-      className="absolute top-2.5 right-3 z-10 flex h-11 w-11 items-center justify-center text-white/85"
+      className={`absolute z-10 flex h-11 w-11 items-center justify-center text-white/85 ${className}`}
     >
       <Icon name={on ? "sound" : "mute"} size={20} />
     </button>

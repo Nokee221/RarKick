@@ -6,7 +6,6 @@ import type { Trophy, TrophyId, TrophyKind } from "@/domain/trophies";
 import { Icon, type IconName } from "../Icon";
 import { BackTitle, Retry } from "../parts";
 import { longDate } from "../time";
-import { useShare } from "./Result";
 import { useClubView } from "./MyClub";
 
 /** `how`: what wins it, shown under a trophy that is tapped. */
@@ -57,6 +56,24 @@ export function TrophySlot({ trophy, small = false }: { trophy: Trophy; small?: 
       {!won && <Icon name="lock" size={small ? 22 : 26} className={`absolute text-[#b7c8bd] ${small ? "bottom-[34px]" : "bottom-[44px]"}`} />}
     </span>
   );
+}
+
+/** The phone's own share sheet, or a copy where there is none. */
+function useShare() {
+  const [copied, setCopied] = useState(false);
+  async function share(text: string) {
+    try {
+      if (navigator.share) await navigator.share({ text });
+      else {
+        await navigator.clipboard.writeText(text);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }
+    } catch {
+      // Share sheet closed: nothing to do.
+    }
+  }
+  return { copied, share };
 }
 
 export function Cabinet({ onBack }: { onBack: () => void }) {

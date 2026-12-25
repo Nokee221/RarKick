@@ -1,40 +1,18 @@
-import Image from "next/image";
 import { ErrorText, MadeBy } from "../parts";
-import { TIER_STYLES } from "../theme";
-
-/** The whole game in three lines: the rarer the answer, the further the ball. */
-const EXAMPLE = [
-  ["Lav", "−1", TIER_STYLES[1].square],
-  ["Žirafa", "+1", TIER_STYLES[2].square],
-  ["Okapi", "+2", TIER_STYLES[3].square],
-] as const;
 
 export function Login({ demo, busy, error, onDemo }: { demo: boolean; busy: boolean; error: string; onDemo: () => void }) {
   return (
-    <div className="flex flex-1 flex-col gap-6 px-6 pt-[12vh] pb-[max(20px,env(safe-area-inset-bottom))] lg:overflow-y-auto [&>*]:shrink-0">
-      <div className="flex flex-col gap-4">
-        <Image src="/icons/logo-192.png" alt="" width={72} height={72} priority className="rounded-[18px]" />
-        <h1 className="m-0 font-display text-[72px] leading-[0.9] font-bold">
+    <div data-scene="prijava" className="flex flex-1 flex-col justify-end gap-7 px-6 pt-[30dvh] pb-[max(20px,env(safe-area-inset-bottom))] lg:overflow-y-auto [&>*]:shrink-0">
+      <div className="flex flex-col gap-3.5">
+        <h1 className="m-0 font-display text-[76px] leading-[0.86] font-bold [text-shadow:0_3px_18px_rgba(0,0,0,0.65)]">
           Dnevni
           <br />
           derbi
         </h1>
-        <p className="m-0 max-w-[320px] text-[18px] leading-[1.45] text-text-2">Osam pitanja dnevno. Rjeđi odgovor gura loptu prema golu.</p>
+        <p className="m-0 max-w-[330px] text-[18px] leading-[1.45] text-white/85">Osam pitanja dnevno. Rjeđi odgovor gura loptu prema golu.</p>
       </div>
 
-      <div className="card flex flex-col gap-2 px-4 py-3.5">
-        <span className="text-[14px] text-text-3">Navedi životinju koja živi u Africi</span>
-        {EXAMPLE.map(([answer, move, color]) => (
-          <span key={answer} className="flex items-center justify-between">
-            <span className="text-[17px] font-semibold">{answer}</span>
-            <span className="font-display text-[26px] leading-none font-bold" style={{ color }}>
-              {move}
-            </span>
-          </span>
-        ))}
-      </div>
-
-      <div className="mt-auto flex flex-col gap-3">
+      <div className="flex flex-col gap-3">
         <ErrorText>{error}</ErrorText>
         <a href="/auth/google" className="flex h-14 items-center justify-center gap-3 rounded-xl bg-white text-[17px] font-semibold text-[#1f1f1f]">
           <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">

@@ -16,7 +16,6 @@ import { HowTo } from "./screens/HowTo";
 import { Login } from "./screens/Login";
 import { Match } from "./screens/Match";
 import { MyClub } from "./screens/MyClub";
-import { Prizes } from "./screens/Prizes";
 import { Result } from "./screens/Result";
 import { Rush } from "./screens/Rush";
 import { Table } from "./screens/Table";
@@ -29,8 +28,8 @@ const Clasico = dynamic(() => import("./screens/Clasico").then((m) => m.Clasico)
   loading: () => <p className="m-auto text-text-3">Učitavanje…</p>,
 });
 
-type Screen = "loading" | "login" | "club" | "today" | "match" | "result" | "table" | "prizes" | "myclub" | "cabinet" | "editclub" | "rush" | "duel" | "error";
-type Tab = "today" | "rush" | "duel" | "table" | "prizes";
+type Screen = "loading" | "login" | "club" | "today" | "match" | "result" | "table" | "myclub" | "cabinet" | "editclub" | "rush" | "duel" | "error";
+type Tab = "today" | "rush" | "duel" | "table";
 const SEEN_HOWTO = "du:seen-howto";
 
 /** A friend's link to a duel: kept through the Google sign-in, for this tab only. */
@@ -43,7 +42,6 @@ export function TabBar({ active, rush = false, duel = false, onChange }: { activ
     ...(rush ? [["rush", "Put do vrha", "mountain"] as [Tab, string, IconName]] : []),
     ...(duel ? [["duel", "El Clasico", "versus"] as [Tab, string, IconName]] : []),
     ["table", "Tabela", "cup"],
-    ["prizes", "Nagrade", "gift"],
   ];
   return (
     <nav
@@ -136,7 +134,7 @@ export function Game({ demo }: { demo: boolean }) {
 
   // An installed game stays open for days: when a new day has begun, show its match.
   const shownDate = today?.date;
-  const idle = ["today", "result", "table", "prizes", "myclub", "cabinet"].includes(screen);
+  const idle = ["today", "result", "table", "myclub", "cabinet"].includes(screen);
   useEffect(() => {
     if (!shownDate || !idle) return;
     const check = () => {
@@ -214,11 +212,10 @@ export function Game({ demo }: { demo: boolean }) {
   const inMode = screen === "rush" || screen === "duel";
   const inMatch = screen === "match" || (inMode && modePlaying);
   /** Screens with the title and the tabs. */
-  const lobby = screen === "today" || screen === "table" || screen === "prizes" || (inMode && !modePlaying);
+  const lobby = screen === "today" || screen === "table" || (inMode && !modePlaying);
   const titles: Partial<Record<Screen, string>> = {
     today: today ? dateLabel(today.date) : "",
     table: "Tabela",
-    prizes: "Nagrade",
     rush: "Put do vrha",
     duel: "El Clasico",
   };
@@ -294,7 +291,6 @@ export function Game({ demo }: { demo: boolean }) {
         <Result club={club} match={match} rank={today?.season?.rank ?? null} rankBefore={rankBefore} onBack={() => setScreen("today")} onShowTable={() => setScreen("table")} />
       )}
       {screen === "table" && today && <Table today={today.date} competition={today.competition} />}
-      {screen === "prizes" && today && <Prizes today={today.date} competition={today.competition ?? null} onShowTable={() => setScreen("table")} />}
       {screen === "myclub" && club && (
         <MyClub
           club={club}

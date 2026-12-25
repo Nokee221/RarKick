@@ -331,6 +331,28 @@ button:not(:disabled) {
     var(--color-bg);
 }
 
+/* Screens with their own background say so with data-scene (public/pozadine). */
+main:has([data-scene="prijava"]) .backdrop {
+  background:
+    linear-gradient(180deg, rgba(4, 9, 8, 0) 0, rgba(4, 9, 8, 0) 34dvh, rgba(4, 9, 8, 0.82) 54dvh, #04090a 66dvh),
+    url("/pozadine/prijava.webp") center top / auto 66dvh no-repeat,
+    #04090a;
+}
+main:has([data-scene="svlacionica"]) .backdrop { background: url("/pozadine/svlacionica.webp") center top / cover no-repeat, #05070a; }
+/* The light starts behind the pitch, so it is seen under it and not only covered by it. */
+main:has([data-scene="utakmica"]) .backdrop { background: url("/pozadine/utakmica.webp") center 210px / 135% auto no-repeat, #03080a; }
+main:has([data-scene="win"]) .backdrop { background: url("/pozadine/pobjeda.webp") center top / cover no-repeat, #05070a; }
+main:has([data-scene="draw"]) .backdrop { background: url("/pozadine/remi.webp") center top / cover no-repeat, #05080d; }
+main:has([data-scene="loss"]) .backdrop { background: url("/pozadine/poraz.webp") center top / cover no-repeat, #07080a; }
+/* Over these pictures the cards are dark glass, not green. */
+[data-scene] .card {
+  background: rgba(9, 13, 15, 0.78);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+[data-scene] .card-gold {
+  border-color: rgba(235, 198, 104, 0.7);
+}
+
 /* The stadium seen through the goal, behind today's match (public/gol-stadion.webp). */
 .goal-view {
   background:

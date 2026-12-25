@@ -11,7 +11,9 @@ import {
   nextQuestion,
   recentForm,
   startMatch,
+  updateClub,
 } from "./game";
+import { getClubView } from "./trophies";
 import { MemoryRepo, type SeedQuestion } from "./memoryRepo";
 import { LOCALE } from "./repo";
 import { normalizeAnswer } from "@/domain/normalize";
@@ -362,6 +364,21 @@ describe("clubs and today", () => {
     await expectGameError(createClub(repo, "u2", { name: "fk zmajevi", displayName: "Lejla" }), "name_taken");
     await expectGameError(createClub(repo, "u3", { name: "x", displayName: "Lejla" }), "invalid_club");
     await expectGameError(createClub(repo, USER, { name: "FK Novi", displayName: "Amar" }), "club_exists");
+  });
+
+  it("edits the club without touching other clubs' names", async () => {
+    await createClub(repo, "u2", { name: "FK Drugi", displayName: "Lejla" });
+    await expectGameError(updateClub(repo, USER, { name: "fk drugi", displayName: "Amar" }), "name_taken");
+    await expectGameError(updateClub(repo, "u9", { name: "FK Niko", displayName: "Niko" }), "no_club");
+    await updateClub(repo, USER, { name: "FK ZMAJEVI", displayName: "Amar", crestColor: 3 });
+    expect(await repo.getClub(USER)).toMatchObject({ name: "FK ZMAJEVI", displayName: "Amar", crestColor: 3 });
+  });
+
+  it("starts with an empty cabinet and no place", async () => {
+    const view = await getClubView(repo, USER, NOW);
+    expect(view.month).toEqual({ rank: null, wins: 0, goalsFor: 0, goalsAgainst: 0 });
+    expect(view.trophies).toHaveLength(9);
+    expect(view.trophies.every((t) => t.wonOn === null)).toBe(true);
   });
 
   it("shows today's opponent and the player's match", async () => {

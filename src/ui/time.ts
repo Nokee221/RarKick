@@ -18,11 +18,11 @@ export function matchesWord(n: number): string {
   return last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? "utakmice" : "utakmica";
 }
 
-/** "2026-12-12" → "SUBOTA, 12. DECEMBRA" */
+/** "2026-12-12" → "Subota, 12. decembra" */
 export function dateLabel(date: string): string {
   const [y, m, d] = date.split("-").map(Number);
   const day = DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
-  return `${day}, ${d}. ${MONTHS_GEN[m - 1]}`.toUpperCase();
+  return `${day}, ${d}. ${MONTHS_GEN[m - 1]}`;
 }
 
 /** "2027-01-02" → "2.1." */
@@ -43,4 +43,25 @@ export function untilMidnight(now: number): string {
 /** 1 pobjeda, 2–4 pobjede, 5+ pobjeda. */
 export function winsWord(n: number): string {
   return matchesWord(n) === "utakmice" ? "pobjede" : "pobjeda";
+}
+
+/** 1 bod, 2–4 boda, 5+ bodova. */
+export function pointsWord(n: number): string {
+  if (n % 10 === 1 && n % 100 !== 11) return "bod";
+  return matchesWord(n) === "utakmice" ? "boda" : "bodova";
+}
+
+/** Days until the end, counting today. */
+export function daysLeft(today: string, to: string): number {
+  return Math.round((Date.parse(to) - Date.parse(today)) / 86_400_000) + 1;
+}
+
+export function leftText(days: number): string {
+  return days <= 1 ? "zadnji dan" : `još ${days} dana`;
+}
+
+/** "2027-02-01" → "1. februara 2027." */
+export function longDate(date: string): string {
+  const [y, m, d] = date.split("-").map(Number);
+  return `${d}. ${MONTHS_GEN[m - 1]} ${y}.`;
 }

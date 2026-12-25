@@ -1,18 +1,22 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { MatchView } from "@/server/game";
 import type { Club } from "@/server/repo";
 import { localDate } from "@/domain/time";
 import { ApiError, api, errorMessage, serverNow, type TodayView } from "./api";
+import { Icon, type IconName } from "./Icon";
 import { Crest, Splash } from "./parts";
+import { dateLabel } from "./time";
+import { Cabinet } from "./screens/Cabinet";
 import { CreateClub } from "./screens/CreateClub";
 import { HowTo } from "./screens/HowTo";
 import { Login } from "./screens/Login";
 import { Match } from "./screens/Match";
+import { MyClub } from "./screens/MyClub";
+import { Prizes } from "./screens/Prizes";
 import { Result } from "./screens/Result";
 import { Rush } from "./screens/Rush";
 import { Table } from "./screens/Table";
@@ -25,29 +29,28 @@ const Clasico = dynamic(() => import("./screens/Clasico").then((m) => m.Clasico)
   loading: () => <p className="m-auto text-text-3">Učitavanje…</p>,
 });
 
-type Screen = "loading" | "login" | "club" | "today" | "match" | "result" | "table" | "rush" | "duel" | "error";
-type Tab = "today" | "rush" | "duel" | "table";
+type Screen = "loading" | "login" | "club" | "today" | "match" | "result" | "table" | "prizes" | "myclub" | "cabinet" | "editclub" | "rush" | "duel" | "error";
+type Tab = "today" | "rush" | "duel" | "table" | "prizes";
 const SEEN_HOWTO = "du:seen-howto";
-const TITLES = { today: "DANAS", result: "REZULTAT", table: "TABELA", rush: "PUT DO VRHA", duel: "1 NA 1" } as const;
-const TITLE_ICONS = { today: "⚽", result: "📋", table: "🏆", rush: "⛰️", duel: "⚔️" } as const;
 
 /** A friend's link to a duel: kept through the Google sign-in, for this tab only. */
 const INVITE = "du:poziv";
 
 /** `rush` and `duel`: tabs of the extra modes, only while they are open to this player. */
 export function TabBar({ active, rush = false, duel = false, onChange }: { active: Tab; rush?: boolean; duel?: boolean; onChange: (s: Tab) => void }) {
-  const tabs: Array<[Tab, string, string]> = [
-    ["today", "Danas", "M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"],
-    ...(rush ? [["rush", "Put do vrha", "M2.5 20 9.5 8l4 6.5 2-3L21.5 20zM9.5 8V3l4.5 1.8-4.5 1.8"] as [Tab, string, string]] : []),
-    ...(duel ? [["duel", "El Clasico", "M8 7a3 3 0 1 0 0 .01M16 7a3 3 0 1 0 0 .01M2.5 20v-2a4 4 0 0 1 4-4h2M21.5 20v-2a4 4 0 0 0-4-4h-2M12 11v9"] as [Tab, string, string]] : []),
-    ["table", "Tabela", "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"],
+  const tabs: Array<[Tab, string, IconName]> = [
+    ["today", "Danas", "home"],
+    ...(rush ? [["rush", "Put do vrha", "mountain"] as [Tab, string, IconName]] : []),
+    ...(duel ? [["duel", "El Clasico", "versus"] as [Tab, string, IconName]] : []),
+    ["table", "Tabela", "cup"],
+    ["prizes", "Nagrade", "gift"],
   ];
   return (
     <nav
-      className="sticky bottom-0 z-10 flex h-[68px] flex-none rounded-t-[22px] border-t border-[rgba(92,196,122,0.24)] bg-[linear-gradient(180deg,#1f3b2a,#162d1f)]"
+      className="sticky bottom-0 z-10 flex h-[calc(66px+env(safe-area-inset-bottom))] flex-none border-t border-line bg-[#0b1c13] pb-[env(safe-area-inset-bottom)]"
       aria-label="Glavna navigacija"
     >
-      {tabs.map(([id, label, d]) => {
+      {tabs.map(([id, label, icon]) => {
         const on = active === id;
         return (
           <button
@@ -55,13 +58,9 @@ export function TabBar({ active, rush = false, duel = false, onChange }: { activ
             type="button"
             onClick={() => onChange(id)}
             aria-current={on ? "page" : undefined}
-            className="relative flex flex-1 flex-col items-center justify-center gap-1 text-[12px] font-semibold"
-            style={{ color: on ? "#3FBF6E" : "#7E9686" }}
+            className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[12px] font-semibold ${on ? "text-white" : "text-text-3"}`}
           >
-            {on && <span aria-hidden="true" className="absolute top-0 h-[3px] w-14 rounded-b-full bg-accent shadow-[0_0_14px_#3FBF6E]" />}
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d={d} />
-            </svg>
+            <Icon name={icon} size={24} className={on ? "text-gold" : ""} />
             {label}
           </button>
         );
@@ -81,6 +80,8 @@ export function Game({ demo }: { demo: boolean }) {
   const [invite, setInvite] = useState<string | null>(null);
   /** In a match of an extra mode. */
   const [modePlaying, setModePlaying] = useState(false);
+  /** Place in the table before today's match, for the result screen. */
+  const [rankBefore, setRankBefore] = useState<number | null>(null);
   const [error, setError] = useState("");
 
   const apply = useCallback((t: TodayView) => {
@@ -135,7 +136,7 @@ export function Game({ demo }: { demo: boolean }) {
 
   // An installed game stays open for days: when a new day has begun, show its match.
   const shownDate = today?.date;
-  const idle = screen === "today" || screen === "result" || screen === "table";
+  const idle = ["today", "result", "table", "prizes", "myclub", "cabinet"].includes(screen);
   useEffect(() => {
     if (!shownDate || !idle) return;
     const check = () => {
@@ -171,6 +172,7 @@ export function Game({ demo }: { demo: boolean }) {
 
   const startPlaying = () =>
     run(async () => {
+      setRankBefore(today?.season?.rank ?? null);
       const m = await api.start();
       setMatch(m);
       setScreen(m.status === "finished" ? "result" : "match");
@@ -212,44 +214,42 @@ export function Game({ demo }: { demo: boolean }) {
   const inMode = screen === "rush" || screen === "duel";
   const inMatch = screen === "match" || (inMode && modePlaying);
   /** Screens with the title and the tabs. */
-  const lobby = inMode && !modePlaying;
+  const lobby = screen === "today" || screen === "table" || screen === "prizes" || (inMode && !modePlaying);
+  const titles: Partial<Record<Screen, string>> = {
+    today: today ? dateLabel(today.date) : "",
+    table: "Tabela",
+    prizes: "Nagrade",
+    rush: "Put do vrha",
+    duel: "El Clasico",
+  };
 
   return (
-    <Shell club={club} inMatch={inMatch} onLogout={screen === "today" || screen === "table" || lobby ? logout : undefined}>
-      {(screen === "today" || screen === "result" || screen === "table" || lobby) && (
-        <div className="flex h-16 flex-none items-center justify-between px-5">
-          <span className="flex items-center gap-2.5 font-display text-[28px] font-bold tracking-[1px]">
-            <span aria-hidden="true" className="text-[24px]">
-              {TITLE_ICONS[screen]}
-            </span>
-            {TITLES[screen]}
-          </span>
-          <span className="flex items-center gap-2">
-            {/* The installed game has no address bar, so this is the only way in. */}
-            {today?.admin && (
-              <Link href="/admin" prefetch={false} className="flex h-10 items-center rounded-full border border-gold/50 bg-surface px-3.5 text-[13px] font-semibold text-gold">
-                Admin
-              </Link>
-            )}
-            {/* El Clasico explains itself on its first screen. */}
+    <Shell club={club} inMatch={inMatch} onLogout={lobby ? logout : undefined}>
+      {lobby && (
+        <Title text={titles[screen] ?? ""}>
+          {screen === "rush" && (
+            <button type="button" onClick={() => setHowto("info")} className="h-11 rounded-full border border-line px-4 text-[14px] font-semibold">
+              Pravila
+            </button>
+          )}
+          {club && (
             <button
               type="button"
-              hidden={screen === "duel"}
-              onClick={() => setHowto("info")}
-              aria-label="Kako se igra"
-              className="h-10 w-10 rounded-full border border-line bg-surface text-[17px] font-semibold text-white"
+              onClick={() => setScreen("myclub")}
+              aria-label="Moj klub"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-gold/70 bg-surface"
             >
-              ?
+              <Crest crestId={club.crestId} color={club.crestColor} size={22} />
             </button>
-          </span>
-        </div>
+          )}
+        </Title>
       )}
 
       {screen === "loading" && <Splash />}
       {screen === "error" && (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
           <p className="m-0 text-text-2">{error}</p>
-          <button type="button" onClick={() => void load()} className="h-12 rounded-2xl bg-accent px-6 font-bold text-bg">
+          <button type="button" onClick={() => void load()} className="h-12 rounded-2xl bg-accent px-6 font-semibold text-bg">
             Pokušaj ponovo
           </button>
           {demo && (
@@ -283,24 +283,51 @@ export function Game({ demo }: { demo: boolean }) {
           busy={busy}
           error={error}
           demo={demo}
+          competition={today.competition ?? null}
           onPlay={play}
-          onShowResult={() => setScreen("result")}
           onShowTable={() => setScreen("table")}
           onDemoReset={demoReset}
-          onLogout={logout}
         />
       )}
       {screen === "match" && club && match && <Match club={club} match={match} onMatch={onMatch} onFinished={onFinished} />}
-      {screen === "result" && club && match && <Result club={club} match={match} onBack={() => setScreen("today")} />}
+      {screen === "result" && club && match && (
+        <Result club={club} match={match} rank={today?.season?.rank ?? null} rankBefore={rankBefore} onBack={() => setScreen("today")} onShowTable={() => setScreen("table")} />
+      )}
       {screen === "table" && today && <Table today={today.date} competition={today.competition} />}
+      {screen === "prizes" && today && <Prizes today={today.date} competition={today.competition ?? null} onShowTable={() => setScreen("table")} />}
+      {screen === "myclub" && club && (
+        <MyClub
+          club={club}
+          admin={Boolean(today?.admin)}
+          busy={busy}
+          onBack={() => void load()}
+          onCabinet={() => setScreen("cabinet")}
+          onEdit={() => setScreen("editclub")}
+          onRules={() => setHowto("info")}
+          onLogout={logout}
+        />
+      )}
+      {screen === "cabinet" && <Cabinet onBack={() => setScreen("myclub")} />}
+      {screen === "editclub" && today && club && (
+        <CreateClub
+          crestIds={today.crestIds}
+          suggestedName={null}
+          club={club}
+          onBack={() => setScreen("myclub")}
+          onCreated={(c: Club) => {
+            setToday({ ...today, club: c });
+            setScreen("myclub");
+          }}
+        />
+      )}
 
       {screen === "rush" && club && <Rush club={club} onPlaying={setModePlaying} />}
 
       {screen === "duel" && club && <Clasico onPlaying={setModePlaying} invite={invite} />}
 
-      {(screen === "today" || screen === "table" || lobby) && (
+      {lobby && (
         <TabBar
-          active={screen}
+          active={screen as Tab}
           rush={Boolean(today?.rush)}
           duel={Boolean(today?.duel)}
           onChange={(s) => {
@@ -316,6 +343,16 @@ export function Game({ demo }: { demo: boolean }) {
   );
 }
 
+/** Name of the screen on the left, what it offers on the right. */
+function Title({ text, children }: { text: string; children?: React.ReactNode }) {
+  return (
+    <div className="flex min-h-[68px] flex-none items-center justify-between gap-3 px-4">
+      <h1 className="m-0 truncate font-display text-[28px] leading-none font-bold">{text}</h1>
+      <span className="flex flex-none items-center gap-2">{children}</span>
+    </div>
+  );
+}
+
 /** "Put do vrha" alone, for the local page /dev-put. */
 export function RushGame({ club }: { club: Club }) {
   const [playing, setPlaying] = useState(false);
@@ -323,15 +360,11 @@ export function RushGame({ club }: { club: Club }) {
   return (
     <Shell club={club} inMatch={playing}>
       {!playing && (
-        <span className="flex h-16 flex-none items-center gap-2.5 px-5 font-display text-[28px] font-bold tracking-[1px]">
-          <span aria-hidden="true" className="text-[24px]">
-            {TITLE_ICONS.rush}
-          </span>
-          {TITLES.rush}
-          <button type="button" onClick={() => setHowto(true)} aria-label="Kako se igra" className="ml-auto h-10 w-10 rounded-full border border-line bg-surface text-[17px] font-semibold text-white">
-            ?
+        <Title text="Put do vrha">
+          <button type="button" onClick={() => setHowto(true)} className="h-11 rounded-full border border-line px-4 text-[14px] font-semibold">
+            Pravila
           </button>
-        </span>
+        </Title>
       )}
       <Rush club={club} onPlaying={setPlaying} />
       {!playing && <TabBar active="rush" rush onChange={() => undefined} />}
@@ -354,7 +387,7 @@ function Shell({ club, inMatch, onLogout, children }: { club: Club | null; inMat
         <div className="absolute top-[480px] left-1/2 -mt-[130px] -ml-[130px] h-[260px] w-[260px] rounded-full border-2 border-white/5" />
       </div>
 
-      <header className="relative hidden h-[72px] w-full flex-none items-center justify-between border-b border-[#1C2F23] px-10 lg:flex">
+      <header className="relative hidden h-[72px] w-full flex-none items-center justify-between border-b border-divider px-10 lg:flex">
         <div className="flex w-[300px] items-center gap-3">
           <svg width="44" height="28" viewBox="0 0 72 44" aria-hidden="true">
             <rect x="1" y="1" width="70" height="42" rx="6" fill="#1E7A44" />
@@ -364,9 +397,9 @@ function Shell({ club, inMatch, onLogout, children }: { club: Club | null; inMat
             </g>
             <circle cx="52" cy="22" r="5" fill="#FFFFFF" />
           </svg>
-          <span className="font-display text-2xl font-bold tracking-[1.5px]">DNEVNI DERBI</span>
+          <span className="font-display text-2xl font-bold ">Dnevni derbi</span>
         </div>
-        {inMatch && <span className="text-xs font-semibold tracking-[2px] text-gold">UTAKMICA U TOKU</span>}
+        {inMatch && <span className="text-sm font-semibold text-gold">Utakmica u toku</span>}
         <div className="flex w-[300px] items-center justify-end gap-3">
           {club && (
             <div className="flex items-center gap-2.5 rounded-full border border-line bg-surface py-1.5 pr-3.5 pl-2">
@@ -386,7 +419,8 @@ function Shell({ club, inMatch, onLogout, children }: { club: Club | null; inMat
       </header>
 
       <main className="relative flex w-full flex-1 flex-col overflow-x-clip bg-bg lg:mt-6 lg:overflow-hidden lg:h-[min(920px,calc(100dvh-120px))] lg:w-[540px] lg:flex-none lg:rounded-[28px] lg:border lg:border-line lg:shadow-[0_30px_80px_rgba(0,0,0,0.5)]">
-        {children}
+        <div aria-hidden="true" className="backdrop pointer-events-none fixed inset-0 lg:absolute" />
+        <div className="relative flex min-h-0 flex-1 flex-col">{children}</div>
       </main>
     </div>
   );

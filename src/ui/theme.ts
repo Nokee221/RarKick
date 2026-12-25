@@ -45,10 +45,10 @@ export interface TierStyle {
 }
 
 export const TIER_STYLES: Record<Tier, TierStyle> = {
-  4: { move: "Joga bonito", label: "Vrlo rijedak", hint: "manje od 0,5 % igrača", bg: "rgba(155,120,220,0.2)", fg: "#C9B4F2", square: "#8B5FD0", emoji: "🟪" },
-  3: { move: "Kroz noge", label: "Rijedak", hint: "0,5–2 % igrača", bg: "rgba(58,143,209,0.2)", fg: "#9CCBF2", square: "#3A8FD1", emoji: "🟦" },
-  2: { move: "Pas u noge", label: "Srednji", hint: "2–8 % igrača", bg: "rgba(63,191,110,0.18)", fg: "#8FE0AB", square: "#3FBF6E", emoji: "🟩" },
-  1: { move: "Pročitao te", label: "Čest", hint: "8 % igrača i više", bg: "rgba(255,255,255,0.08)", fg: "#C7D3CB", square: "#4A5E51", emoji: "⬜" },
+  4: { move: "Joga bonito", label: "Vrlo rijedak", hint: "manje od 0,5 % igrača", bg: "rgba(155,120,220,0.2)", fg: "#C9B4F2", square: "#B48CF0", emoji: "🟪" },
+  3: { move: "Kroz noge", label: "Rijedak", hint: "0,5–2 % igrača", bg: "rgba(58,143,209,0.2)", fg: "#9CCBF2", square: "#5AA5E8", emoji: "🟦" },
+  2: { move: "Pas u noge", label: "Srednji", hint: "2–8 % igrača", bg: "rgba(63,191,110,0.18)", fg: "#8FE0AB", square: "#46C878", emoji: "🟩" },
+  1: { move: "Pročitao te", label: "Čest", hint: "8 % igrača i više", bg: "rgba(255,255,255,0.08)", fg: "#C7D3CB", square: "#8A9F92", emoji: "⬜" },
   0: { move: "Kiks", label: "Netačno", hint: "netačno, neprepoznato ili isteklo vrijeme", bg: "rgba(229,83,75,0.2)", fg: "#FF9C94", square: "#E5534B", emoji: "🟥" },
 };
 
@@ -78,9 +78,9 @@ export const OUTCOME = {
   loss: { label: "Poraz", fg: "#FF9C94", bg: "rgba(229,83,75,0.2)" },
 } as const;
 
-/** "FK Zmajevi" → "ZMAJEVI" for the scoreboard. */
+/** "FK Zmajevi" → "Zmajevi" for the scoreboard. */
 export function shortClub(name: string): string {
   const parts = name.trim().split(/\s+/);
   if (parts.length > 1 && /^(fk|nk|hsk|sk|ok)$/i.test(parts[0])) parts.shift();
-  return parts.join(" ").toUpperCase();
+  return parts.join(" ");
 }

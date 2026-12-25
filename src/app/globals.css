@@ -2,16 +2,16 @@
 
 /* "Stadion noću" tokens from docs/UI_UX.md */
 @theme inline {
-  --color-bg: #12261a;
-  --color-surface: #1b3324;
-  --color-line: #36583f;
-  --color-divider: #22372a;
-  --color-track: #24392b;
-  --color-text-2: #bcd4c3;
-  --color-text-3: #a3c5ad;
-  --color-text-4: #81a08b;
-  --color-accent: #3fbf6e;
-  --color-gold: #e7c873;
+  --color-bg: #07130d;
+  --color-surface: #12291c;
+  --color-line: #2f5a40;
+  --color-divider: #1e3b2a;
+  --color-track: #24452f;
+  --color-text-2: #c6d9cc;
+  --color-text-3: #a5c2af;
+  --color-text-4: #8dab98;
+  --color-accent: #46c878;
+  --color-gold: #ebc668;
   --color-danger: #ff9c94;
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-saira), "Arial Narrow", sans-serif;
@@ -312,12 +312,51 @@ button:not(:disabled) {
   scrollbar-color: #2C4434 transparent;
 }
 
-/* Glass card with a soft green rim (Danas, Tabela). */
+/* Dark green card; the background light shows through a little. */
 .card {
-  border-radius: 20px;
-  border: 1px solid rgba(110, 215, 140, 0.32);
-  background: linear-gradient(180deg, rgba(44, 88, 58, 0.8), rgba(24, 50, 34, 0.95));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 28px rgba(0, 0, 0, 0.3);
+  border-radius: 16px;
+  border: 1px solid #29503a;
+  background: rgba(17, 42, 28, 0.9);
+}
+/* The one card a screen is about. */
+.card-gold {
+  border-color: rgba(235, 198, 104, 0.7);
+}
+
+/* Green light behind every screen (public/pozadina.webp). */
+.backdrop {
+  background:
+    linear-gradient(180deg, rgba(7, 19, 13, 0.1) 0%, rgba(7, 19, 13, 0.55) 45%, rgba(7, 19, 13, 0.7) 100%),
+    url("/pozadina.webp") center top / cover no-repeat,
+    var(--color-bg);
+}
+
+/* The stadium seen through the goal, behind today's match (public/gol-stadion.webp). */
+.goal-view {
+  background:
+    linear-gradient(180deg, rgba(5, 14, 9, 0) 45%, rgba(9, 25, 16, 0.92) 78%, #0c2015 100%),
+    url("/gol-stadion.webp") center top / 100% auto no-repeat,
+    #0c2015;
+}
+
+/* Glass cabinet: a lamp over every trophy and a lit shelf under them (screens/Cabinet.tsx). */
+.cabinet {
+  border-radius: 10px;
+  border: 1px solid rgba(235, 198, 104, 0.35);
+  background:
+    linear-gradient(90deg, rgba(235, 198, 104, 0.16), transparent 7%, transparent 93%, rgba(235, 198, 104, 0.16)),
+    linear-gradient(180deg, #06120c, #0c2417);
+  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.7);
+}
+.lamp {
+  background:
+    radial-gradient(ellipse 15px 2.5px at 50% 3px, #fff3c9, rgba(255, 215, 120, 0.8) 55%, transparent),
+    radial-gradient(ellipse 48% 62% at 50% 0%, rgba(235, 190, 90, 0.42), transparent 72%);
+}
+.shelf {
+  height: 3px;
+  background: linear-gradient(90deg, rgba(235, 198, 104, 0.35), #ebc668 22%, rgba(235, 198, 104, 0.5) 50%, #ebc668 78%, rgba(235, 198, 104, 0.35));
+  box-shadow: 0 -5px 14px rgba(235, 190, 90, 0.25), 0 4px 10px rgba(0, 0, 0, 0.7);
 }
 
 /* Night stadium photo (public/stadion.webp, made in ComfyUI), darkened in the middle so the score reads. */

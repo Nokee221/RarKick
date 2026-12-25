@@ -3,6 +3,7 @@
 import type { AnswerResultView, MatchView } from "@/server/game";
 import type { LeaderboardView, Period } from "@/server/leaderboard";
 import type { Club } from "@/server/repo";
+import type { ClubView } from "@/server/trophies";
 import type { Opponent } from "@/domain/opponent";
 import type { RushAnswerView, RushHome, RushView } from "@/server/rush";
 import type { RushRow } from "@/server/rushStore";
@@ -103,6 +104,8 @@ export const api = {
   today: () => read<TodayView>("/api/day"),
   createClub: (input: { name: string; displayName: string; crestId: number | null; crestColor: number }) =>
     call<Club>("POST", "/api/club", input),
+  club: () => read<ClubView>("/api/club"),
+  updateClub: (input: { name: string; displayName: string; crestId: number | null; crestColor: number }) => call<Club>("PUT", "/api/club", input),
   start: () => sure<MatchView>("/api/match/start"),
   next: () => sure<MatchView>("/api/match/next"),
   current: () => read<MatchView>("/api/match/current"),

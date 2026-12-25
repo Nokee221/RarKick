@@ -1,5 +1,5 @@
 import type { Tier } from "@/domain/config";
-import { TIER_DELTAS, TIER_STYLES, VAR_STYLES, signed } from "../theme";
+import { TIER_DELTAS, TIER_STYLES, signed } from "../theme";
 
 const ORDER: Tier[] = [4, 3, 2, 1, 0];
 
@@ -22,7 +22,7 @@ export function HowTo({
       aria-modal="true"
       aria-labelledby="howto-title"
     >
-      <div className="flex max-h-full flex-col overflow-hidden rounded-t-[26px] border-t border-line bg-surface">
+      <div className="flex max-h-full flex-col overflow-hidden rounded-t-[22px] border-t border-line bg-surface">
         {/* Only the text scrolls; the button stays at the bottom. */}
         <div className="flex min-h-0 flex-col gap-3.5 overflow-y-auto overscroll-contain px-[22px] pt-[26px] pb-4">
           <div
@@ -31,9 +31,9 @@ export function HowTo({
           />
           <h2
             id="howto-title"
-            className="m-0 font-display text-[32px] font-bold tracking-[1px]"
+            className="m-0 font-display text-[32px] leading-none font-bold"
           >
-            {rush ? "PUT DO VRHA" : "KAKO SE IGRA"}
+            {rush ? "Put do vrha" : "Kako se igra"}
           </h2>
           {rush ? <RushRules /> : <DailyRules answerSeconds={answerSeconds} />}
         </div>
@@ -42,7 +42,7 @@ export function HowTo({
             type="button"
             onClick={onClose}
             autoFocus
-            className="h-14 w-full rounded-2xl bg-accent text-[17px] font-bold text-bg"
+            className="h-14 w-full rounded-xl bg-accent text-[17px] font-semibold text-bg"
           >
             {cta}
           </button>
@@ -55,67 +55,40 @@ export function HowTo({
 function DailyRules({ answerSeconds }: { answerSeconds: number }) {
   return (
     <>
-      <p className="m-0 text-[15px] leading-[1.55] text-[#C7D3CB]">
-        Osam pitanja, jedan pokušaj i {answerSeconds} sekundi po pitanju.
-        Bodove ne donosi samo tačan odgovor, nego i koliko je rijedak među
-        ostalim igračima. Što rjeđi odgovor, to bolji potez:
+      <p className="m-0 text-[16px] leading-normal text-text-2">
+        Osam pitanja, jedan odgovor za {answerSeconds} sekundi. Što ga manje igrača napiše, to lopta ide dalje.
       </p>
-      <div className="flex flex-col gap-2">
-        {ORDER.map((t) => {
-          const s = TIER_STYLES[t];
-          const d = TIER_DELTAS[t];
-          return (
-            <div key={t} className="flex items-center gap-2.5">
-              <span
-                className="w-28 rounded-full px-2.5 py-[5px] text-center text-[11px] font-bold tracking-[0.5px] uppercase"
-                style={{ background: s.bg, color: s.fg }}
-              >
-                {s.move}
-              </span>
-              <span
-                className="w-8 font-display text-[21px] font-bold"
-                style={{ color: d > 0 ? "#3FBF6E" : "#FF8A80" }}
-              >
-                {signed(d)}
-              </span>
-              <span className="flex min-w-0 flex-col text-sm leading-tight text-[#C7D3CB]">
-                <span className="font-semibold">
-                  {t === 0 ? "Netačno" : `${s.label} odgovor`}
-                </span>
-                <span className="text-xs text-text-3">
-                  {t === 0
-                    ? "ili neprepoznato, ili isteklo vrijeme"
-                    : s.hint}
-                </span>
-              </span>
-            </div>
-          );
-        })}
-      </div>
-      <p className="m-0 text-[15px] leading-[1.55] text-[#C7D3CB]">
-        Kad lopta stigne do protivničkog gola, pada gol i lopta se vraća na
-        centar. Pobjeda donosi 3 boda, remi 1.
-      </p>
-      <div className="flex items-start gap-2.5">
-        <span
-          className="mt-0.5 w-28 flex-none rounded-full px-2.5 py-[5px] text-center text-[11px] font-bold tracking-[0.5px]"
-          style={{
-            background: VAR_STYLES.pending.bg,
-            color: VAR_STYLES.pending.fg,
-          }}
-        >
-          VAR
-        </span>
-        <p className="m-0 text-sm leading-[1.5] text-[#C7D3CB]">
-          Odgovor koji ne prepoznamo, npr. drugačije napisan, ide na VAR
-          provjeru i dok čeka računa se kao Kiks −2. Ako je tačan, priznaje
-          se i rezultat se sam ispravi. Odluka stiže obično za sat
-          vremena, najkasnije do kraja dana.
+      <ul className="m-0 flex list-none flex-col gap-3 p-0">
+        {ORDER.map((t) => (
+          <li key={t} className="flex items-center gap-4">
+            <span className="w-11 flex-none text-center font-display text-[32px] leading-none font-bold" style={{ color: TIER_STYLES[t].square }}>
+              {signed(TIER_DELTAS[t])}
+            </span>
+            <span className="flex min-w-0 flex-col leading-snug">
+              <strong className="text-[16px]">{TIER_STYLES[t].move}</strong>
+              <span className="text-[14px] text-text-3">{MEANING[t]}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="m-0 text-[16px] leading-normal text-text-2">Tri polja od centra je gol, pa lopta ide nazad na centar. Pobjeda nosi 3 boda, neriješeno 1.</p>
+      <details className="rounded-xl border border-line px-4 py-3">
+        <summary className="cursor-pointer text-[16px] font-semibold">Šta je VAR provjera?</summary>
+        <p className="mt-2 mb-0 text-[15px] leading-normal text-text-2">
+          Odgovor koji ne prepoznamo, npr. drugačije napisan, ide na provjeru i dok čeka računa se kao Kiks. Ako je tačan, rezultat se sam ispravi, obično za sat vremena, najkasnije do kraja dana.
         </p>
-      </div>
+      </details>
     </>
   );
 }
+
+const MEANING: Record<Tier, string> = {
+  4: "vrlo rijedak odgovor, manje od 0,5 % igrača",
+  3: "rijedak odgovor, 0,5 do 2 % igrača",
+  2: "srednje čest odgovor, 2 do 8 % igrača",
+  1: "tačno, ali često: 8 % igrača i više",
+  0: "netačno ili bez odgovora",
+};
 
 const RUSH_RULES: Array<[icon: string, title: string, text: string]> = [
   ["⚽", "Osam pitanja po utakmici", "Lopta i golovi rade kao u dnevnoj utakmici: rjeđi odgovor je nosi dalje."],
@@ -135,7 +108,7 @@ function RushRules() {
           </span>
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className="text-[15px] font-semibold">{title}</span>
-            <span className="text-sm leading-normal text-[#C7D3CB]">{text}</span>
+            <span className="text-sm leading-normal text-[var(--color-text-2)]">{text}</span>
           </span>
         </li>
       ))}

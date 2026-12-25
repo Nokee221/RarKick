@@ -346,6 +346,26 @@ export class SupabaseRepo implements GameRepo {
     throw new Error(error.message);
   }
 
+  async updateClub(club: Club) {
+    const { error } = await this.db
+      .from("clubs")
+      .update({ name: club.name, display_name: club.displayName, crest_id: club.crestId, crest_color: club.crestColor })
+      .eq("user_id", club.userId);
+    if (!error) return "ok" as const;
+    if (error.code === "23505") return "name_taken" as const;
+    throw new Error(error.message);
+  }
+
+  async listTiers(matchIds: string[]) {
+    const out = new Map<string, Tier[]>();
+    // In parts: the ids travel in the address, and one reply holds at most 1000 rows.
+    for (let i = 0; i < matchIds.length; i += 100) {
+      const rows = list(await this.db.from("match_answers").select("match_id, tier").in("match_id", matchIds.slice(i, i + 100)));
+      for (const r of rows) out.set(r.match_id, [...(out.get(r.match_id) ?? []), r.tier as Tier]);
+    }
+    return out;
+  }
+
   async getMatch(userId: string, date: string) {
     const r = check(await this.db.from("matches").select(MATCH_COLUMNS).eq("user_id", userId).eq("date", date).maybeSingle());
     return r ? toMatch(r as MatchDb) : null;

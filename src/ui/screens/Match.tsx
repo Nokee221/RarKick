@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { AnswerResultView, MatchView } from "@/server/game";
 import type { Club } from "@/server/repo";
 import { ApiError, api, errorMessage, serverNow } from "../api";
-import { Crest, ErrorText, PrimaryButton, TierBadge, VarBadge } from "../parts";
+import { Crest, ErrorText, PrimaryButton } from "../parts";
 import { AnswerForm } from "../AnswerForm";
+import { Icon } from "../Icon";
 import { Pitch, type Possession } from "../Pitch";
 import { CELEBRATION_MS, Celebration, type CelebrationKind } from "../Celebration";
 import { playSound, setSoundOn, soundOn, stopSound, unlockSounds } from "../sound";
@@ -192,7 +193,7 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
   const left = q ? Math.max(0, q.endsAt - now) : 0;
   const score = heldScore ?? { for: match.goalsFor, against: match.goalsAgainst };
   const seconds = Math.ceil(left / 1000);
-  const timerColor = seconds <= 5 ? "#FF8A80" : "#3FBF6E";
+  const timerColor = seconds <= 5 ? "#FF8A80" : "#46C878";
   const shownPosition = result ? result.match.position : match.position; // 0-based index of the question on screen
   const questionNumber = Math.min((result ? shownPosition - 1 : shownPosition) + 1, match.total);
 
@@ -207,40 +208,9 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
           stage={stage}
         />
       )}
-      {/* Scoreboard */}
-      <div className="relative flex flex-none flex-col gap-3.5 px-[18px] pt-5 pb-3.5">
-        <SoundToggle />
-        <div className="flex items-center justify-between">
-          <div className="flex w-[104px] flex-col items-center gap-[5px]">
-            <Crest crestId={club.crestId} color={club.crestColor} size={36} />
-            <span className="max-w-[104px] truncate font-display text-sm font-semibold tracking-[1px]">{shortClub(club.name)}</span>
-          </div>
-          <div className="flex flex-col items-center gap-1">
-            <span className="font-display text-[52px] leading-none font-bold tracking-[2px] tabular-nums" aria-label={`Rezultat ${score.for} : ${score.against}`}>
-              {score.for} : {score.against}
-            </span>
-            <span className="text-[11px] font-semibold tracking-[2px] text-gold">
-              PITANJE {questionNumber} / {match.total}
-            </span>
-          </div>
-          <div className="flex w-[104px] flex-col items-center gap-[5px]">
-            <Crest crestId={match.opponent.crestId} color={match.opponent.color} size={36} />
-            <span className="max-w-[104px] truncate font-display text-sm font-semibold tracking-[1px]">{shortClub(match.opponent.name)}</span>
-          </div>
-        </div>
-        {label && <span className="-my-1 text-center text-[11px] font-semibold tracking-[1.5px] text-text-3">{label}</span>}
-        <div className="grid gap-[5px]" style={{ gridTemplateColumns: `repeat(${match.total}, 1fr)` }} aria-hidden="true">
-          {Array.from({ length: match.total }, (_, i) => {
-            const h = match.history[i];
-            const bg = h ? answerSquare(h).square : i === match.position && phase === "question" ? "#E7C873" : "#24392B";
-            return <div key={i} className="h-[5px] rounded-[3px]" style={{ background: bg }} />;
-          })}
-        </div>
-      </div>
-
-      {/* Pitch */}
-      <div className="flex-none px-4">
-        <div role="img" aria-label={`Lopta je na poziciji ${signed(ball)}`}>
+      {/* The pitch keeps its full size in play; the scoreboard hangs over the stands. */}
+      <div className="relative flex-none px-3 pt-2.5">
+        <div className="overflow-hidden rounded-2xl border border-gold/80" role="img" aria-label={`Lopta je na poziciji ${signed(ball)}. Napadaš udesno.`}>
           <Pitch
             ball={ball}
             possession={possession}
@@ -250,32 +220,40 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
             // The full-screen celebration shows the goal; the pitch banner is only the fallback.
             banner={
               goal && !celebration
-                ? { text: goal === "for" ? "GOL!" : "GOL PROTIVNIKA", sub: `${match.goalsFor} : ${match.goalsAgainst}`, color: goal === "for" ? "#E7C873" : "#FF8A80" }
+                ? { text: goal === "for" ? "Gol!" : "Gol protivnika", sub: `${match.goalsFor} : ${match.goalsAgainst}`, color: goal === "for" ? "#EBC668" : "#FF8A80" }
                 : null
             }
           />
         </div>
-        {/* The player attacks to the right: the left goal is theirs. */}
-        <div className="flex justify-between px-0.5 pt-2 text-[11px] font-semibold tracking-[1px] text-text-4">
-          <span>TVOJ GOL</span>
-          <span>PROTIVNIČKI GOL</span>
+        <div className="absolute top-[15px] left-1/2 flex h-[36px] max-w-[calc(100%-96px)] -translate-x-1/2 items-center gap-2 rounded-[10px] border border-gold/70 bg-[#07130d]/95 px-2.5">
+          <Crest crestId={club.crestId} color={club.crestColor} size={19} />
+          <span className="min-w-0 truncate font-display text-[17px] font-semibold">{shortClub(club.name)}</span>
+          <span className="flex-none px-0.5 font-display text-[27px] leading-none font-bold text-gold tabular-nums" aria-label={`Rezultat ${score.for} : ${score.against}`}>
+            {score.for}:{score.against}
+          </span>
+          <span className="min-w-0 truncate font-display text-[17px] font-semibold">{shortClub(match.opponent.name)}</span>
+          <Crest crestId={match.opponent.crestId} color={match.opponent.color} size={19} />
         </div>
+        <SoundToggle />
       </div>
+      {label && <span className="px-4 pt-2 text-center text-[13px] font-semibold text-text-3">{label}</span>}
 
       {/* Question area */}
-      <div className="flex flex-[1_0_auto] flex-col gap-3.5 px-5 pt-[18px] pb-[22px]">
+      <div className="flex flex-[1_0_auto] flex-col gap-3 px-4 pt-3 pb-[max(18px,env(safe-area-inset-bottom))]">
         {phase === "question" && q && (
           <>
-            <div className="flex items-center justify-between text-xs font-semibold tracking-[1.5px]">
-              <span className="text-text-3">{q.category.toUpperCase()}</span>
-              <span className="text-[15px] tracking-normal tabular-nums" style={{ color: timerColor }} aria-live="off">
-                0:{String(seconds).padStart(2, "0")}
+            <h2 className="m-0 text-[22px] leading-[1.25] font-semibold [overflow-wrap:anywhere]">{q.prompt}</h2>
+            <div className="flex items-center gap-3">
+              <span className="flex-none text-[14px] text-text-2">
+                {questionNumber}. od {match.total}
+              </span>
+              <span className="h-2 flex-1 overflow-hidden rounded-full bg-track" aria-hidden="true">
+                <span className="block h-2 rounded-full" style={{ width: `${(left / (q.answerSeconds * 1000)) * 100}%`, background: timerColor }} />
+              </span>
+              <span className="w-7 flex-none text-right font-display text-[26px] leading-none font-bold tabular-nums" style={{ color: seconds <= 5 ? timerColor : "#fff" }} aria-live="off">
+                {seconds}
               </span>
             </div>
-            <div className="h-1 overflow-hidden rounded-sm bg-track" aria-hidden="true">
-              <div className="h-1 rounded-sm" style={{ width: `${(left / (q.answerSeconds * 1000)) * 100}%`, background: timerColor }} />
-            </div>
-            <h2 className="mt-1 mb-0 text-[25px] leading-[1.25] font-semibold">{q.prompt}</h2>
             <AnswerForm inputRef={inputRef} value={answer} onChange={setAnswer} onSend={(text) => void submit(text)} busy={busy} />
             <ErrorText>{error}</ErrorText>
             {retry ? (
@@ -283,38 +261,34 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
                 {retry}
               </span>
             ) : (
-              <span className="text-[13px] text-text-3">{hint}</span>
+              <span className="text-[14px] leading-snug text-text-3">{hint}</span>
             )}
           </>
         )}
 
         {phase === "reveal" && result && (
           <>
-            {asked && (
-              <>
-                <span className="text-xs font-semibold tracking-[1.5px] text-text-3">{asked.category.toUpperCase()}</span>
-                <h2 className="m-0 text-[22px] leading-[1.25] font-semibold text-text-2">{asked.prompt}</h2>
-              </>
-            )}
-            <div className="flex items-center justify-between gap-3 rounded-[18px] border border-line bg-surface px-[18px] py-4" aria-live="polite">
-              <div className="flex min-w-0 flex-col gap-2">
-                <span className="text-xl font-semibold [overflow-wrap:anywhere]">{revealTitle(result, answer)}</span>
-                <div className="flex flex-wrap items-center gap-2">
-                  {result.var ? <VarBadge status={result.var} /> : <TierBadge tier={result.tier} />}
-                  <span className="text-[13px] text-text-2">{revealMessage(result, heldScore === null)}</span>
-                </div>
-              </div>
-              <span className="font-display text-[38px] font-bold" style={{ color: result.delta > 0 ? "#3FBF6E" : result.delta < 0 ? "#FF8A80" : "#C7D3CB" }}>
+            <Progress match={match} />
+            {asked && <h2 className="m-0 text-[16px] leading-snug font-normal text-text-3">{asked.prompt}</h2>}
+            <div className={`card flex items-center gap-4 px-4 py-4 ${result.delta > 0 ? "card-gold" : ""}`} aria-live="polite">
+              <span
+                className="w-[58px] flex-none text-center font-display text-[46px] leading-none font-bold"
+                style={{ color: result.delta > 0 ? "#EBC668" : result.tier === 0 ? "#FF8A80" : "#C6D9CC" }}
+              >
                 {signed(result.delta)}
+              </span>
+              <span className="flex min-w-0 flex-col gap-1">
+                <span className="text-[21px] leading-tight font-semibold [overflow-wrap:anywhere]">{revealTitle(result, answer)}</span>
+                <span className="text-[15px] leading-snug text-text-2">{revealMessage(result, heldScore === null)}</span>
               </span>
             </div>
             {result.var === "pending" && (
-              <p className="m-0 text-[13px] leading-normal text-text-2">
+              <p className="m-0 text-[14px] leading-normal text-text-2">
                 Odgovora nema na našoj listi, pa ga provjeravamo. Za sada se računa kao promašaj. Ako je tačan, rezultat se sam ispravi.
               </p>
             )}
             <ErrorText>{error}</ErrorText>
-            <PrimaryButton onClick={next} disabled={busy}>
+            <PrimaryButton onClick={next} disabled={busy} className="mt-auto">
               {result.match.status === "finished" ? "Pogledaj rezultat" : "Sljedeće pitanje"}
             </PrimaryButton>
           </>
@@ -322,11 +296,12 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
 
         {phase === "ready" && (
           <>
+            {match.history.length > 0 && <Progress match={match} />}
             <p className="m-0 text-base leading-normal text-text-2">
               {match.history.length === 0 ? "Utakmica počinje kad klikneš. Tajmer kreće tek tada." : "Spreman za sljedeće pitanje? Tajmer kreće tek kad klikneš."}
             </p>
             <ErrorText>{error}</ErrorText>
-            <PrimaryButton onClick={next} disabled={busy}>
+            <PrimaryButton onClick={next} disabled={busy} className="mt-auto">
               {match.history.length === 0 ? "Prvo pitanje" : "Sljedeće pitanje"}
             </PrimaryButton>
           </>
@@ -351,10 +326,22 @@ function revealMessage(r: AnswerResultView, showGoal: boolean): string {
   else if (r.reason === "ambiguous") why = "Nije jasno koji odgovor si mislio";
   else if (r.reason === "no_match") why = "Nije među tačnim odgovorima";
   else if (r.tier === 0) why = "Bez odgovora";
-  else why = `${TIER_STYLES[r.tier].label} odgovor`;
-  if (showGoal && r.goal === "for") return `${why} · gol!`;
-  if (showGoal && r.goal === "against") return `${why} · gol protivnika`;
+  else if (r.tier === 1) why = "Tačno, ali to je napisalo mnogo igrača. Protivnik te pročitao.";
+  else why = `${TIER_STYLES[r.tier].move}! ${TIER_STYLES[r.tier].label} odgovor.`;
+  if (showGoal && r.goal === "for") return `${why.replace(/\.$/, "")}. Gol!`;
+  if (showGoal && r.goal === "against") return `${why.replace(/\.$/, "")}. Gol protivnika.`;
   return why;
+}
+
+/** One mark per question, in the colour of the answer. */
+function Progress({ match }: { match: MatchView }) {
+  return (
+    <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${match.total}, 1fr)` }} aria-hidden="true">
+      {Array.from({ length: match.total }, (_, i) => (
+        <span key={i} className="h-1.5 rounded-full" style={{ background: match.history[i] ? answerSquare(match.history[i]).square : "var(--color-track)" }} />
+      ))}
+    </div>
+  );
 }
 
 export function SoundToggle() {
@@ -367,9 +354,9 @@ export function SoundToggle() {
         setOn(!on);
       }}
       aria-label={on ? "Isključi zvuk" : "Uključi zvuk"}
-      className="absolute top-1.5 right-2 z-10 rounded-full px-2 py-1 text-base opacity-80"
+      className="absolute top-2.5 right-3 z-10 flex h-11 w-11 items-center justify-center text-white/85"
     >
-      {on ? "🔊" : "🔇"}
+      <Icon name={on ? "sound" : "mute"} size={20} />
     </button>
   );
 }

@@ -166,6 +166,11 @@ export interface GameRepo {
   /** "name_taken" if another club uses the name (any letter case), "exists" if the user has a club. */
   createClub(club: Club): Promise<"ok" | "name_taken" | "exists">;
 
+  /** Changes the player's own club; "name_taken" if another club uses the name. */
+  updateClub(club: Club): Promise<"ok" | "name_taken">;
+  /** Tiers of the answers in these matches, by match id. */
+  listTiers(matchIds: string[]): Promise<Map<string, Tier[]>>;
+
   getMatch(userId: string, date: string): Promise<MatchRow | null>;
   /** The player's finished matches from `from` to `to` (inclusive), any order. */
   listFinishedMatches(userId: string, from: string, to: string): Promise<MatchRow[]>;

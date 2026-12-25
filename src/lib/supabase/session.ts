@@ -3,6 +3,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { requireEnv } from "@/lib/env";
+import { PROBA, PROBA_COOKIE, PROBA_USER } from "@/server/proba";
 
 /**
  * Per-request Supabase client that reads the signed-in user's session from
@@ -36,6 +37,7 @@ export interface SessionUser {
 
 /** The signed-in user, verified from the session token, or null. */
 export async function currentUser(): Promise<SessionUser | null> {
+  if (PROBA) return (await cookies()).has(PROBA_COOKIE) ? { id: PROBA_USER, name: "Kenan", admin: false } : null;
   const supabase = await supabaseSession();
   const { data, error } = await supabase.auth.getClaims();
   if (error || !data?.claims?.sub) return null;

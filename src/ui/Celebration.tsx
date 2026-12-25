@@ -21,14 +21,14 @@ const SPARKS = Array.from({ length: 18 }, (_, i) => ({
   angle: (360 / 18) * i + (i % 2) * 9,
   dist: 28 + ((i * 7) % 5) * 6,
   delay: (i % 4) * 0.04,
-  color: ["#E7C873", "#C9B4F2", "#FFFFFF", "#8B5FD0"][i % 4],
+  color: ["#EBC668", "#C9B4F2", "#FFFFFF", "#8B5FD0"][i % 4],
 }));
 
 /** Confetti for a goal: left position (%), delay (s), colour, spin direction. */
 const CONFETTI = Array.from({ length: 90 }, (_, i) => ({
   left: (i * 37) % 100,
   delay: ((i * 13) % 10) / 20,
-  color: ["#E7C873", "#3FBF6E", "#FFFFFF", "#8FE0AB"][i % 4],
+  color: ["#EBC668", "#46C878", "#FFFFFF", "#8FE0AB"][i % 4],
   spin: i % 2 ? 1 : -1,
 }));
 
@@ -64,9 +64,9 @@ export function Celebration({ kind, score, club, opponent, stage }: Props) {
             />
           ))}
           <div className="relative flex flex-col items-center gap-2 text-center">
-            <span className="celebration-kicker text-xs font-semibold tracking-[4px] text-[#E7C873]">VRLO RIJEDAK ODGOVOR</span>
+            <span className="celebration-kicker text-base font-semibold text-[#EBC668]">Vrlo rijedak odgovor</span>
             <span className="joga-title font-display text-[clamp(56px,14vw,120px)] leading-[0.9] font-bold tracking-[2px]">JOGA BONITO</span>
-            <span className="celebration-sub font-display text-[40px] leading-none font-bold text-[#E7C873]">+3</span>
+            <span className="celebration-sub font-display text-[40px] leading-none font-bold text-[#EBC668]">+3</span>
           </div>
         </>
       )}
@@ -86,7 +86,7 @@ export function Celebration({ kind, score, club, opponent, stage }: Props) {
             <div className="celebration-crest">
               <Crest crestId={club.crestId} color={club.crestColor} size={72} />
             </div>
-            <span className="goal-title font-display text-[clamp(72px,18vw,150px)] leading-[0.85] font-bold tracking-[4px] text-[#E7C873]">GOOOL!</span>
+            <span className="goal-title font-display text-[clamp(72px,18vw,150px)] leading-[0.85] font-bold tracking-[4px] text-[#EBC668]">GOOOL!</span>
             <span className="celebration-sub font-display text-[44px] leading-none font-bold tracking-[3px] text-white">{score}</span>
           </div>
         </>

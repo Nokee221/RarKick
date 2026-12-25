@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { call } from "./api";
 import { syncSubscription, testMessage, type PushDeps } from "./pushClient";
-import { Tile, TileSteps } from "./Tile";
+import { Icon } from "./Icon";
+import { Row, Steps, Switch } from "./Row";
 
 type State = "loading" | "off" | "on" | "busy" | "denied" | "iphone" | "unsupported" | "error";
 
@@ -150,9 +151,9 @@ const TEST_TEXT: Record<Exclude<TestState, "none">, string> = {
   failed: "Probna poruka nije poslana. Pokušaj ponovo malo kasnije.",
 };
 
-function IphoneSteps({ as: List = TileSteps }: { as?: (p: { children: React.ReactNode }) => React.ReactNode }) {
+function IphoneSteps() {
   return (
-    <List>
+    <Steps>
       <li>
         U Safariju dodirni <b className="text-white">Podijeli</b> (kvadrat sa strelicom gore).
       </li>
@@ -163,13 +164,12 @@ function IphoneSteps({ as: List = TileSteps }: { as?: (p: { children: React.Reac
       <li>
         Dodirni ponovo <b className="text-white">Podsjeti me</b> i dozvoli obavještenja.
       </li>
-    </List>
+    </Steps>
   );
 }
 
 /**
- * Big offer card: after the match (Result) and on Danas once the match is
- * played. Shown only while the reminder can still be turned on and the player
+ * Offer card after the match (Result). Shown only while the reminder can still be turned on and the player
  * has not said "Ne sad" in the last few days; says thanks once it is on.
  */
 export function ReminderOffer() {
@@ -199,8 +199,8 @@ export function ReminderOffer() {
   if (state === "on" && turnedOn) {
     return (
       <div className="card flex items-center gap-3 p-4">
-        <span aria-hidden="true" className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-accent/20 text-[22px]">
-          🔔
+        <span aria-hidden="true" className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-gold/15 text-gold">
+          <Icon name="bell" />
         </span>
         <span className="flex flex-col text-[14px] leading-snug">
           <b>Dogovoreno!</b>
@@ -220,8 +220,8 @@ export function ReminderOffer() {
   return (
     <div className="card flex flex-col gap-3 p-4">
       <div className="flex items-center gap-3">
-        <span aria-hidden="true" className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-white/8 text-[22px]">
-          🔔
+        <span aria-hidden="true" className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-gold/15 text-gold">
+          <Icon name="bell" />
         </span>
         <span className="flex flex-col text-[14px] leading-snug">
           <b className="text-[16px]">Sutra nova utakmica</b>
@@ -234,17 +234,17 @@ export function ReminderOffer() {
           </span>
         </span>
       </div>
-      {iphone && help && <IphoneSteps as={CardSteps} />}
+      {iphone && help && <IphoneSteps />}
       <div className="flex gap-2">
         <button
           type="button"
           onClick={iphone ? () => setHelp((h) => !h) : accept}
           disabled={state === "busy"}
-          className="h-12 flex-1 rounded-[14px] bg-accent text-[15px] font-bold text-bg disabled:opacity-60"
+          className="h-12 flex-1 rounded-xl bg-accent text-[15px] font-bold text-bg disabled:opacity-60"
         >
           {state === "busy" ? "Samo trenutak…" : iphone ? (help ? "Sakrij upute" : "Pokaži kako") : "Podsjeti me"}
         </button>
-        <button type="button" onClick={later} className="h-12 rounded-[14px] px-4 text-[14px] font-semibold text-text-3">
+        <button type="button" onClick={later} className="h-12 rounded-xl px-4 text-[14px] font-semibold text-text-3">
           Ne sad
         </button>
       </div>
@@ -252,72 +252,74 @@ export function ReminderOffer() {
   );
 }
 
-function CardSteps({ children }: { children: React.ReactNode }) {
-  return <ol className="m-0 flex list-decimal flex-col gap-1.5 rounded-[14px] bg-black/20 py-3 pr-3 pl-7 text-[13px] leading-snug text-[#D6E6DA]">{children}</ol>;
+/** What a player without the reminder should know; empty when a tap is enough. */
+function hint(state: State): string {
+  if (state === "error") return "Nije uspjelo. Pokušaj ponovo.";
+  if (state === "denied") return "Obavještenja su blokirana. Dozvoli ih u postavkama preglednika.";
+  if (state === "unsupported") return "Radi kad igru otvoriš u Chromeu ili Safariju.";
+  if (state === "iphone") return "Prvo dodaj Derbi na početni ekran.";
+  return "ako do tada ne odigraš";
 }
 
-/**
- * Small "Podsjeti me" tile at the bottom of Danas: turns the reminder off, or
- * on when the offer card is not showing (before the match, after "Ne sad").
- */
-export function Reminder({ withOffer = false }: { withOffer?: boolean }) {
+/** The reminder on Danas: always there, with "Podsjeti me" until it is on. */
+export function ReminderCard() {
+  const { state, turnOn } = useReminder();
+  const [help, setHelp] = useState(false);
+  const on = state === "on";
+  const canAsk = ["off", "busy", "error", "iphone"].includes(state);
+  return (
+    <div className="card flex flex-col px-4 py-1.5">
+      <Row
+        icon="bell"
+        title="Podsjetnik u 18:00"
+        sub={hint(state)}
+        right={
+          on ? (
+            <span className="text-[14px] font-semibold text-accent">Uključen</span>
+          ) : canAsk ? (
+            <button
+              type="button"
+              onClick={state === "iphone" ? () => setHelp((h) => !h) : turnOn}
+              disabled={state === "busy"}
+              className="h-11 flex-none rounded-xl border border-gold/60 px-3.5 text-[14px] font-semibold text-white disabled:opacity-60"
+            >
+              {state === "busy" ? "Trenutak…" : "Podsjeti me"}
+            </button>
+          ) : null
+        }
+      >
+        {state === "iphone" && help && <IphoneSteps />}
+      </Row>
+    </div>
+  );
+}
+
+/** The reminder in "Moj klub": a switch and a test message. */
+export function ReminderRow() {
   const { state, test, turnOn, turnOff, sendTest } = useReminder();
   const [help, setHelp] = useState(false);
-  const [snoozed, setSnoozed] = useState(false);
-
-  useEffect(() => {
-    const check = () => setSnoozed(snoozedNow());
-    check();
-    window.addEventListener(CHANGED, check);
-    return () => window.removeEventListener(CHANGED, check);
-  }, []);
-
-  if (state === "loading" || state === "unsupported") return null;
-  // The offer card above already asks.
-  if (withOffer && !snoozed && state !== "on" && state !== "denied") return null;
-
-  if (state === "on") {
-    return (
-      <Tile
-        icon="🔔"
-        title="Podsjetnik uključen"
-        sub="Stiže u 18:00, samo ako do tada ne odigraš"
-        on
-        extra={
-          <>
-            {test !== "none" && (
-              <span role="status" className="text-[12px] leading-snug text-text-2">
-                {TEST_TEXT[test]}
-              </span>
-            )}
-            <span className="-mb-2 flex flex-wrap gap-x-4">
-              <button type="button" onClick={sendTest} disabled={test === "busy"} className="py-2 text-[12px] font-semibold text-text-2 underline disabled:opacity-60">
-                Pošalji probu
-              </button>
-              <button type="button" onClick={turnOff} className="py-2 text-[12px] font-semibold text-text-3 underline">
-                Isključi
-              </button>
-            </span>
-          </>
-        }
-      />
-    );
-  }
-
-  if (state === "denied") {
-    return <Tile icon="🔕" title="Obavještenja blokirana" sub="Dozvoli ih u postavkama preglednika pa se vrati ovdje" />;
-  }
-
+  const on = state === "on";
+  const change = on ? turnOff : state === "iphone" ? () => setHelp((h) => !h) : turnOn;
   return (
-    <>
-      <Tile
-        icon="🔔"
-        title="Podsjeti me"
-        sub={state === "error" ? "Nije uspjelo. Dodirni za ponovo" : state === "iphone" ? "U 18:00 · prvo dodaj Derbi na početni ekran" : "Javimo ti se u 18:00, ako još nisi igrao"}
-        busy={state === "busy"}
-        onClick={state === "iphone" ? () => setHelp((h) => !h) : turnOn}
-      />
+    <Row
+      icon="bell"
+      title="Podsjetnik u 18:00"
+      sub={on ? undefined : hint(state)}
+      right={<Switch on={on} label="Podsjetnik u 18:00" onChange={() => void change()} disabled={["loading", "busy", "denied", "unsupported"].includes(state)} />}
+    >
       {state === "iphone" && help && <IphoneSteps />}
-    </>
+      {on && (
+        <span className="-mt-2 flex flex-col items-start pl-9 text-[13px] leading-snug text-text-3">
+          <button type="button" onClick={sendTest} disabled={test === "busy"} className="py-2 font-semibold text-text-2 underline disabled:opacity-60">
+            Pošalji probnu poruku
+          </button>
+          {test !== "none" && (
+            <span role="status" className="pb-2">
+              {TEST_TEXT[test]}
+            </span>
+          )}
+        </span>
+      )}
+    </Row>
   );
 }

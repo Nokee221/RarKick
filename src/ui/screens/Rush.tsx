@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "../Icon";
 import { useCallback, useEffect, useState } from "react";
 import type { MatchView } from "@/server/game";
 import type { Club } from "@/server/repo";
@@ -148,7 +149,7 @@ export function Rush({ club, onPlaying }: { club: Club; onPlaying: (playing: boo
         onFinished={onFinished}
         actions={actions.actions}
         stage={stage}
-        label={`${no}. UTAKMICA · ${name.toUpperCase()}`}
+        label={`${no}. utakmica · ${name}`}
         hint={`${tries > 1 ? `Imaš ${triesWord(tries)} dok traje vrijeme.` : "Samo jedan pokušaj."}${lead ? " Protivnik je krenuo s prednošću." : " Samo pobjeda vodi dalje."}`}
       />
     );
@@ -192,7 +193,7 @@ function Home({ club, home, busy, error, onStart }: { club: Club; home: RushHome
         type="button"
         onClick={onStart}
         disabled={busy || !canPlay}
-        className="h-[58px] rounded-2xl bg-accent text-lg font-bold tracking-[0.5px] text-bg shadow-[0_8px_24px_rgba(63,191,110,0.35)] disabled:opacity-60 disabled:shadow-none"
+        className="h-[58px] rounded-xl bg-accent text-[17px] font-semibold text-bg disabled:opacity-60 disabled:shadow-none"
       >
         {busy ? "Učitavam…" : canPlay ? "Kreni na put" : "Za danas je dosta"}
       </button>
@@ -201,8 +202,8 @@ function Home({ club, home, busy, error, onStart }: { club: Club; home: RushHome
       </span>
 
       <div className="grid grid-cols-2 gap-3">
-        <Best title="REKORD" row={records.record} empty="Još ga niko ne drži." gold />
-        <Best title="TVOJ REKORD" row={records.me} empty="Čeka prvu pobjedu." />
+        <Best title="Rekord" row={records.record} empty="Još ga niko ne drži." gold />
+        <Best title="Tvoj rekord" row={records.me} empty="Čeka prvu pobjedu." />
       </div>
 
       <Ladder best={bestLeague} />
@@ -263,7 +264,7 @@ function Ladder({ best }: { best: number }) {
                 <StageThumb stage={l.stage} className="h-[38px] w-[76px] flex-none rounded-lg" />
               ) : (
                 <span aria-hidden="true" className="flex h-[38px] w-[76px] flex-none items-center justify-center rounded-lg bg-black/35 text-[15px]">
-                  🔒
+                  <Icon name="lock" size={18} />
                 </span>
               )}
               <span className={`flex-1 text-[15px] font-semibold ${reached ? "" : "text-text-3"}`}>{l.name}</span>
@@ -325,8 +326,8 @@ function Between({ club, view, home, busy, error, onNext, onHome }: { club: Club
         {score}
         <div className="promo-card text-center">
           <Ground stage={run.next.stage} club={club}>
-            <span className="promo-title text-[12px] font-bold tracking-[3px] text-gold">{run.next.lead ? "IDEŠ DALJE" : "ULAZIŠ U VIŠU LIGU"}</span>
-            <span className="promo-title mt-1 font-display text-[42px] leading-none font-bold tracking-[1px]">{run.next.name.toUpperCase()}</span>
+            <span className="promo-title text-[12px] font-bold tracking-[3px] text-gold">{run.next.lead ? "Ideš dalje" : "Ulaziš u višu ligu"}</span>
+            <span className="promo-title mt-1 font-display text-[42px] leading-none font-bold tracking-[1px]">{run.next.name}</span>
           </Ground>
         </div>
         <div className="card flex flex-col p-4">
@@ -354,10 +355,10 @@ function Between({ club, view, home, busy, error, onNext, onHome }: { club: Club
   return (
     <div className={`arena arena-${run.current.stage} flex flex-1 flex-col gap-4 lg:overflow-y-auto px-5 pt-6 pb-6 [&>*]:shrink-0`}>
       <span className="text-center text-[11px] font-semibold tracking-[2px] text-gold">
-        {run.current.no}. UTAKMICA · {run.current.name.toUpperCase()}
+        {run.current.no}. utakmica · {run.current.name}
       </span>
       {score}
-      <span className="self-center rounded-full bg-[rgba(13,26,18,0.75)] px-3.5 py-[7px] text-[13px] font-bold tracking-[1px]" style={{ color: outcome.fg }}>
+      <span className="self-center rounded-full bg-[rgba(7,19,13,0.8)] px-3.5 py-[7px] text-[13px] font-bold tracking-[1px]" style={{ color: outcome.fg }}>
         {outcome.label.toUpperCase()}
       </span>
 
@@ -390,14 +391,14 @@ function Between({ club, view, home, busy, error, onNext, onHome }: { club: Club
 
       <ol className="m-0 flex list-none flex-col rounded-[20px] border border-line bg-surface p-0">
         {(match.review ?? []).map((r, i) => (
-          <li key={r.position} className="flex items-center gap-2.5 px-3.5 py-[11px]" style={{ borderTop: i ? "1px solid #22372A" : "none" }}>
+          <li key={r.position} className="flex items-center gap-2.5 px-3.5 py-[11px]" style={{ borderTop: i ? "1px solid #1E3B2A" : "none" }}>
             <span className="h-3 w-3 flex-none rounded-[3px]" style={{ background: answerSquare(match.history[i]).square }} aria-hidden="true" />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="text-[11px] text-text-3">{r.shortLabel}</span>
               <span className="text-[15px] font-semibold [overflow-wrap:anywhere]">{r.answer ?? (r.timedOut ? "Isteklo vrijeme" : r.input.trim() || "Bez odgovora")}</span>
             </span>
             <TierBadge tier={r.tier} small />
-            <span className="w-[26px] flex-none text-right font-display text-xl font-bold" style={{ color: r.delta > 0 ? "#3FBF6E" : r.delta < 0 ? "#FF8A80" : "#C7D3CB" }}>
+            <span className="w-[26px] flex-none text-right font-display text-xl font-bold" style={{ color: r.delta > 0 ? "#46C878" : r.delta < 0 ? "#FF8A80" : "#C7D3CB" }}>
               {signed(r.delta)}
             </span>
           </li>

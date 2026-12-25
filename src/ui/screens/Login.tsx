@@ -1,65 +1,62 @@
 import Image from "next/image";
 import { ErrorText, MadeBy } from "../parts";
+import { TIER_STYLES } from "../theme";
+
+/** The whole game in three lines: the rarer the answer, the further the ball. */
+const EXAMPLE = [
+  ["Lav", "−1", TIER_STYLES[1].square],
+  ["Žirafa", "+1", TIER_STYLES[2].square],
+  ["Okapi", "+2", TIER_STYLES[3].square],
+] as const;
 
 export function Login({ demo, busy, error, onDemo }: { demo: boolean; busy: boolean; error: string; onDemo: () => void }) {
-  const line = "2px solid rgba(255,255,255,0.45)";
   return (
-    <div className="flex flex-1 flex-col lg:overflow-y-auto pb-8">
-      <div className="pitch relative h-[300px] flex-none" aria-hidden="true">
-        <div className="absolute rounded" style={{ inset: "24px 20px", border: line }} />
-        <div className="absolute left-1/2 top-6 bottom-6" style={{ borderLeft: line }} />
-        <div className="absolute left-1/2 top-1/2 -ml-[45px] -mt-[45px] h-[90px] w-[90px] rounded-full" style={{ border: line }} />
-        <div className="absolute left-5 top-[95px] h-[110px] w-[54px]" style={{ border: line, borderLeft: "none" }} />
-        <div className="absolute right-5 top-[95px] h-[110px] w-[54px]" style={{ border: line, borderRight: "none" }} />
-        <div className="absolute left-[72%] top-1/2 -ml-[11px] -mt-[11px] h-[22px] w-[22px] rounded-full bg-white shadow-[0_0_0_6px_rgba(255,255,255,0.16),0_0_24px_rgba(255,255,255,0.35)]" />
-        <div className="absolute inset-x-0 bottom-0 h-[90px] bg-gradient-to-b from-transparent to-bg" />
-        <Image
-          src="/icons/logo-192.png"
-          alt=""
-          width={88}
-          height={88}
-          priority
-          className="absolute left-7 bottom-3 rounded-[22px] shadow-[0_14px_30px_rgba(0,0,0,0.45)]"
-        />
+    <div className="flex flex-1 flex-col gap-6 px-6 pt-[12vh] pb-[max(20px,env(safe-area-inset-bottom))] lg:overflow-y-auto [&>*]:shrink-0">
+      <div className="flex flex-col gap-4">
+        <Image src="/icons/logo-192.png" alt="" width={72} height={72} priority className="rounded-[18px]" />
+        <h1 className="m-0 font-display text-[72px] leading-[0.9] font-bold">
+          Dnevni
+          <br />
+          derbi
+        </h1>
+        <p className="m-0 max-w-[320px] text-[18px] leading-[1.45] text-text-2">Osam pitanja dnevno. Rjeđi odgovor gura loptu prema golu.</p>
       </div>
-      <div className="flex flex-1 flex-col gap-6 px-7 pt-2">
-        <div className="flex flex-col gap-3">
-          <h1 className="m-0 font-display text-[52px] leading-[0.95] font-bold tracking-[1px]">
-            DNEVNI
-            <br />
-            DERBI
-          </h1>
-          <span className="font-display text-[26px] leading-none font-bold tracking-[0.5px] text-gold">KVIZ OPĆEG ZNANJA</span>
-          <p className="m-0 text-base leading-[1.55] text-text-2">
-            Svaki dan osam novih pitanja. Što rjeđi odgovor, to lopta ide dalje.
-          </p>
-        </div>
-        <div className="flex-1" />
+
+      <div className="card flex flex-col gap-2 px-4 py-3.5">
+        <span className="text-[14px] text-text-3">Navedi životinju koja živi u Africi</span>
+        {EXAMPLE.map(([answer, move, color]) => (
+          <span key={answer} className="flex items-center justify-between">
+            <span className="text-[17px] font-semibold">{answer}</span>
+            <span className="font-display text-[26px] leading-none font-bold" style={{ color }}>
+              {move}
+            </span>
+          </span>
+        ))}
+      </div>
+
+      <div className="mt-auto flex flex-col gap-3">
         <ErrorText>{error}</ErrorText>
-        <a
-          href="/auth/google"
-          className="flex h-14 items-center justify-center gap-2.5 rounded-2xl bg-white text-base font-semibold text-bg"
-        >
-          <span className="flex h-6 w-6 items-center justify-center rounded-full border-[1.5px] border-bg text-[13px] font-bold">G</span>
-          Nastavi s Google računom
+        <a href="/auth/google" className="flex h-14 items-center justify-center gap-3 rounded-xl bg-white text-[17px] font-semibold text-[#1f1f1f]">
+          <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.500c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z" />
+            <path fill="#4285F4" d="M46.980 24.550c0-1.570-.15-3.090-.38-4.550H24v9.020h12.940c-.58 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z" />
+            <path fill="#FBBC05" d="M10.530 28.590c-.48-1.450-.76-2.990-.76-4.590s.27-3.140.76-4.590l-7.980-6.190C.92 16.460 0 20.120 0 24c0 3.880.92 7.540 2.560 10.780l7.970-6.190z" />
+            <path fill="#34A853" d="M24 48c6.480 0 11.930-2.130 15.890-5.810l-7.730-6c-2.150 1.450-4.920 2.300-8.160 2.300-6.260 0-11.570-4.220-13.470-9.910l-7.980 6.190C6.510 42.620 14.620 48 24 48z" />
+          </svg>
+          Nastavi s Googleom
         </a>
         {demo && (
-          <button
-            type="button"
-            onClick={onDemo}
-            disabled={busy}
-            className="h-14 rounded-2xl bg-accent text-base font-bold text-bg disabled:opacity-60"
-          >
-            {busy ? "Ulazim…" : "Uđi kao demo igrač"}
+          <button type="button" onClick={onDemo} disabled={busy} className="h-14 rounded-xl bg-accent text-[17px] font-semibold text-bg disabled:opacity-60">
+            {busy ? "Ulazim…" : "Uđi kao probni igrač"}
           </button>
         )}
-        <p className="m-0 text-center text-[13px] leading-normal text-text-3">
-          {demo ? "Demo prijava radi samo lokalno, za testiranje." : "Na tabeli se prikazuju samo naziv kluba i ime koje sam izabereš."}{" "}
+        <p className="m-0 text-center text-[14px] leading-normal text-text-3">
+          {demo ? "Probna prijava radi samo na ovom računaru." : "Na tabeli se vide samo klub i ime koje izabereš."}{" "}
           <a href="/privatnost" className="underline hover:text-white">
             Privatnost
           </a>
         </p>
-        <MadeBy className="mt-2" />
+        <MadeBy className="mt-1" />
       </div>
     </div>
   );

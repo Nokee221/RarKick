@@ -193,15 +193,15 @@ function Entrance({ waiting, problem, send, onEnter }: { waiting: boolean; probl
   return (
     <div className="flex flex-1 flex-col gap-4 lg:overflow-y-auto px-5 pt-7 pb-6">
       <div className="stadium relative flex flex-col items-center gap-2 rounded-[20px] px-5 py-10 text-center">
-        <span className="text-[11px] font-semibold tracking-[3px] text-gold">1 NA 1 · UŽIVO</span>
+        <span className="text-[11px] font-semibold tracking-[3px] text-gold">Jedan na jedan, uživo</span>
         <h1 className="m-0 font-display text-[52px] leading-none font-bold tracking-[2px]">EL CLASICO</h1>
         <span className="text-sm text-text-2">Ti i prijatelj na istom terenu</span>
       </div>
       <ul className="card m-0 flex list-none flex-col gap-2.5 p-5 text-[15px] leading-snug text-text-2">
-        <li>⚽ Oboje dobijate isto pitanje u isto vrijeme.</li>
-        <li>➡️ Rjeđi odgovor gura loptu jedno polje. Ako su jednako rijetki, odlučuje brzina.</li>
-        <li>🥅 Dva polja od centra je gol.</li>
-        <li>🏆 Ko prvi dobije dvije utakmice, pobjednik je. Neriješeno ide na zlatni gol.</li>
+        <li>Oboje dobijate isto pitanje u isto vrijeme.</li>
+        <li>Rjeđi odgovor gura loptu jedno polje. Ako su jednako rijetki, odlučuje brzina.</li>
+        <li>Dva polja od centra je gol.</li>
+        <li>Ko prvi dobije dvije utakmice, pobjednik je. Neriješeno ide na zlatni gol.</li>
       </ul>
       <PrimaryButton onClick={() => go("new")} disabled={busy}>
         Napravi utakmicu
@@ -277,7 +277,7 @@ function useClock(offset: number): number {
 }
 
 function Wins({ view }: { view: DuelView }) {
-  const dots = (n: number) => [0, 1].map((i) => <span key={i} className="h-2.5 w-2.5 rounded-full" style={{ background: i < n ? "#E7C873" : "#24392B" }} />);
+  const dots = (n: number) => [0, 1].map((i) => <span key={i} className="h-2.5 w-2.5 rounded-full" style={{ background: i < n ? "#EBC668" : "#24452F" }} />);
   return (
     <div className="flex items-center gap-1.5" role="img" aria-label={`Dobijene utakmice ${view.wins[0]} : ${view.wins[1]}`}>
       {dots(view.wins[0]).reverse()}
@@ -317,7 +317,7 @@ function Kickoff({ view, offset, error }: { view: DuelView; offset: number; erro
     <div className="flex flex-1 flex-col items-center justify-center-safe gap-7 lg:overflow-y-auto px-6 py-6 text-center">
       {last && (
         <div className="flex flex-col items-center gap-1">
-          <span className="text-[11px] font-semibold tracking-[2px] text-text-3">{view.no - 1}. UTAKMICA</span>
+          <span className="text-[11px] font-semibold tracking-[2px] text-text-3">{view.no - 1}. utakmica</span>
           <span className="font-display text-[44px] leading-none font-bold">
             {last[0]} : {last[1]}
           </span>
@@ -329,7 +329,7 @@ function Kickoff({ view, offset, error }: { view: DuelView; offset: number; erro
       <Versus view={view} />
       <Wins view={view} />
       <div className="flex flex-col items-center gap-1">
-        <span className="font-display text-2xl font-bold tracking-[2px]">{view.no}. UTAKMICA</span>
+        <span className="font-display text-2xl font-bold tracking-[2px]">{view.no}. utakmica</span>
         <span className="text-sm text-text-2">počinje za</span>
         <span className="font-display text-[64px] leading-none font-bold text-gold tabular-nums">{Math.max(1, Math.ceil((view.ends! - now) / 1000))}</span>
       </div>
@@ -393,7 +393,7 @@ function Play({ view, offset, error, sound, onAnswer, onLeave }: PlayProps) {
             <span className="font-display text-[52px] leading-none font-bold tracking-[2px] tabular-nums" aria-label={`Rezultat ${score[0]} : ${score[1]}`}>
               {score[0]} : {score[1]}
             </span>
-            <span className="text-[11px] font-semibold tracking-[1.5px] text-gold">{view.golden ? "ZLATNI GOL" : `${view.no}. UTAKMICA · ${view.round}/${view.questions}`}</span>
+            <span className="text-[11px] font-semibold tracking-[1.5px] text-gold">{view.golden ? "Zlatni gol" : `${view.no}. utakmica · ${view.round}/${view.questions}`}</span>
             <Wins view={view} />
           </div>
           <Team club={opponent} />
@@ -401,7 +401,7 @@ function Play({ view, offset, error, sound, onAnswer, onLeave }: PlayProps) {
         <div className="grid gap-[5px]" style={{ gridTemplateColumns: `repeat(${view.questions}, 1fr)` }} aria-hidden="true">
           {Array.from({ length: view.questions }, (_, i) => {
             const m = view.moves[i];
-            const bg = m === "me" ? "#3FBF6E" : m === "opponent" ? "#E5534B" : m === null ? "#4A5E51" : i === view.moves.length && !reveal ? "#E7C873" : "#24392B";
+            const bg = m === "me" ? "#46C878" : m === "opponent" ? "#E5534B" : m === null ? "#8A9F92" : i === view.moves.length && !reveal ? "#EBC668" : "#24452F";
             return <div key={i} className="h-[5px] rounded-[3px]" style={{ background: bg }} />;
           })}
         </div>
@@ -461,7 +461,7 @@ function Question({ view, offset, onAnswer }: { view: DuelView; offset: number; 
   const left = Math.max(0, view.answerEnds! - now);
   // The question is here a moment before its clock starts.
   const seconds = Math.min(25, Math.ceil(left / 1000));
-  const color = seconds <= 5 ? "#FF8A80" : "#3FBF6E";
+  const color = seconds <= 5 ? "#FF8A80" : "#46C878";
   const timeUp = left === 0;
 
   const submit = useCallback(
@@ -564,7 +564,7 @@ function Reveal({ view }: { view: DuelView }) {
 function Row({ who, a, won }: { who: string; a: DuelAnswer; won: boolean }) {
   const s = TIER_STYLES[a.tier];
   return (
-    <div className="flex items-center gap-3 rounded-2xl border bg-surface px-4 py-2.5" style={{ borderColor: won ? "#E7C873" : "var(--color-line)" }}>
+    <div className="flex items-center gap-3 rounded-2xl border bg-surface px-4 py-2.5" style={{ borderColor: won ? "#EBC668" : "var(--color-line)" }}>
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-[11px] font-semibold tracking-[1px] text-text-3">{who}</span>
         <span className="text-[17px] font-semibold [overflow-wrap:anywhere]">{a.answer ?? (a.input.trim() || "Bez odgovora")}</span>
@@ -587,7 +587,7 @@ function Over({ view, error, onRematch, onHome }: { view: DuelView; error: strin
   return (
     <div className={`flex flex-1 flex-col items-center justify-center-safe gap-6 lg:overflow-y-auto px-6 py-6 text-center ${won ? "arena arena-10" : ""}`}>
       <span className="text-[11px] font-semibold tracking-[3px] text-gold">EL CLASICO</span>
-      <h1 className="m-0 font-display text-[52px] leading-none font-bold tracking-[2px]" style={{ color: won ? "#E7C873" : o.winner ? "#FF8A80" : "#fff" }}>
+      <h1 className="m-0 font-display text-[52px] leading-none font-bold tracking-[2px]" style={{ color: won ? "#EBC668" : o.winner ? "#FF8A80" : "#fff" }}>
         {won ? "POBJEDA!" : o.winner ? "PORAZ" : "PREKID"}
       </h1>
       {sub && <p className="m-0 text-text-2">{sub}</p>}

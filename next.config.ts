@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // `npm run proba` on the phone: Next must accept the computer's address on the home network.
+  ...(process.env.PROBA === "1" ? { allowedDevOrigins: (process.env.PROBA_LAN ?? "").split(",").filter(Boolean) } : {}),
   // No other site may show the game in a frame, and files are only what they say they are.
   headers: async () => [
     {

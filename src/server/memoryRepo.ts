@@ -178,6 +178,17 @@ export class MemoryRepo implements GameRepo {
     return "ok" as const;
   }
 
+  async updateClub(club: Club) {
+    const lower = club.name.toLowerCase();
+    if ([...this.clubs.values()].some((c) => c.userId !== club.userId && c.name.toLowerCase() === lower)) return "name_taken" as const;
+    this.clubs.set(club.userId, club);
+    return "ok" as const;
+  }
+
+  async listTiers(matchIds: string[]) {
+    return new Map(matchIds.map((id) => [id, (this.answers.get(id) ?? []).map((a) => a.tier)]));
+  }
+
   async getMatch(userId: string, date: string) {
     const m = [...this.matches.values()].find((x) => x.userId === userId && x.date === date);
     return m ? { ...m } : null;

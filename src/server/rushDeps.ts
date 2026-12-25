@@ -3,6 +3,7 @@ import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { currentUserId } from "@/lib/supabase/session";
 import { repo, requireUser } from "./http";
+import { PROBA } from "./proba";
 import type { Club, GameRepo } from "./repo";
 import { WINS_PER_LEAGUE, league } from "@/domain/rush";
 import type { RushDeps } from "./rush";
@@ -60,6 +61,7 @@ function devStore(): DevStore {
 }
 
 export function rushDeps(): RushDeps & { repo: GameRepo } {
+  if (PROBA) return { repo: repo(), store: devStore() };
   return DEV ? { repo: new DevRepo(supabaseAdmin()), store: devStore() } : { repo: repo(), store: new SupabaseRushStore(supabaseAdmin()) };
 }
 

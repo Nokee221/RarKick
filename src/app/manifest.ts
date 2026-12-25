@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Jedna utakmica dnevno. Osam pitanja.",
     start_url: "/",
     display: "standalone",
-    background_color: "#12261a",
-    theme_color: "#12261a",
+    background_color: "#07130d",
+    theme_color: "#07130d",
     lang: "bs",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },

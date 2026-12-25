@@ -177,11 +177,15 @@ export async function ensureDay(repo: GameRepo, date: string, locale = LOCALE): 
 // Club
 // ---------------------------------------------------------------------------
 
-export async function createClub(
-  repo: GameRepo,
-  userId: string,
-  input: { name: unknown; displayName: unknown; crestId?: unknown; crestColor?: unknown },
-): Promise<Club> {
+interface ClubInput {
+  name: unknown;
+  displayName: unknown;
+  crestId?: unknown;
+  crestColor?: unknown;
+}
+
+/** `kept`: the crest the club already has, which may no longer be on offer. */
+async function checkClub(repo: GameRepo, userId: string, input: ClubInput, kept: number | null = null): Promise<Club> {
   const errors: Record<string, ClubFieldError> = {};
   const name = typeof input.name === "string" ? input.name : "";
   const displayName = typeof input.displayName === "string" ? input.displayName : "";
@@ -196,9 +200,21 @@ export async function createClub(
       ? (input.crestColor as number)
       : 0;
   const crestIds = await repo.listActiveCrestIds();
-  const crestId = Number.isInteger(input.crestId) && crestIds.includes(input.crestId as number) ? (input.crestId as number) : null;
+  const crestId = Number.isInteger(input.crestId) && crestIds.includes(input.crestId as number) ? (input.crestId as number) : kept;
+  return { userId, name: cleanName(name), displayName: cleanName(displayName), crestId, crestColor };
+}
 
-  const club: Club = { userId, name: cleanName(name), displayName: cleanName(displayName), crestId, crestColor };
+/** "Uredi klub": the points stay with the player, only the look and the names change. */
+export async function updateClub(repo: GameRepo, userId: string, input: ClubInput): Promise<Club> {
+  const old = await repo.getClub(userId);
+  if (!old) throw new GameError("no_club", 409);
+  const club = await checkClub(repo, userId, input, old.crestId);
+  if ((await repo.updateClub(club)) === "name_taken") throw new GameError("name_taken", 409);
+  return club;
+}
+
+export async function createClub(repo: GameRepo, userId: string, input: ClubInput): Promise<Club> {
+  const club = await checkClub(repo, userId, input);
   const result = await repo.createClub(club);
   if (result === "exists") throw new GameError("club_exists", 409);
   if (result === "name_taken") throw new GameError("name_taken", 409);

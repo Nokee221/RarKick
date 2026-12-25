@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import type { Tier } from "@/domain/config";
-import { TIER_STYLES, VAR_STYLES, crestColor, crestShape } from "./theme";
+import { Icon } from "./Icon";
+import type { MatchView } from "@/server/game";
+import { TIER_DELTAS, TIER_STYLES, VAR_STYLES, answerSquare, crestColor, crestShape, shortClub, signed } from "./theme";
 import type { VarStatus } from "@/domain/var";
 
 /** Crests from the ComfyUI set have ids from 101 and a mask at /assets/crests/<id>.webp; ids below are placeholders. */
@@ -20,7 +22,7 @@ export function Crest({ crestId, color, size = 44 }: { crestId: number | null; c
         style={{
           width: size,
           height: (size * 52) / 44,
-          filter: `drop-shadow(${rim}px 0 0 #E7C873) drop-shadow(-${rim}px 0 0 #E7C873) drop-shadow(0 ${rim}px 0 #E7C873) drop-shadow(0 -${rim}px 0 #E7C873)`,
+          filter: `drop-shadow(${rim}px 0 0 #EBC668) drop-shadow(-${rim}px 0 0 #EBC668) drop-shadow(0 ${rim}px 0 #EBC668) drop-shadow(0 -${rim}px 0 #EBC668)`,
         }}
       >
         <span className="block h-full w-full" style={{ background: crestColor(color), mask, WebkitMask: mask }} />
@@ -29,7 +31,7 @@ export function Crest({ crestId, color, size = 44 }: { crestId: number | null; c
   }
   return (
     <svg width={size} height={(size * 52) / 44} viewBox="0 0 44 52" aria-hidden="true" className="flex-none">
-      <path d={crestShape(crestId)} fill={crestColor(color)} stroke="#E7C873" strokeWidth={size < 30 ? 2 : 1.5} />
+      <path d={crestShape(crestId)} fill={crestColor(color)} stroke="#EBC668" strokeWidth={size < 30 ? 2 : 1.5} />
       <circle cx="22" cy="27" r="6" fill="#FFFFFF" />
     </svg>
   );
@@ -67,7 +69,7 @@ export function PrimaryButton({ children, onClick, disabled, className = "" }: {
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`h-14 flex-none rounded-2xl bg-accent px-5 text-[17px] font-bold text-bg transition-opacity disabled:opacity-60 ${className}`}
+      className={`h-14 flex-none rounded-xl bg-accent px-5 text-[17px] font-semibold text-bg transition-opacity disabled:opacity-60 ${className}`}
     >
       {children}
     </button>
@@ -76,9 +78,69 @@ export function PrimaryButton({ children, onClick, disabled, className = "" }: {
 
 export function OutlineButton({ children, onClick, className = "" }: { children: ReactNode; onClick?: () => void; className?: string }) {
   return (
-    <button type="button" onClick={onClick} className={`h-[52px] flex-none rounded-2xl border border-accent bg-transparent text-base font-semibold text-accent ${className}`}>
+    <button type="button" onClick={onClick} className={`h-[52px] flex-none rounded-xl border border-accent bg-transparent text-base font-semibold text-accent ${className}`}>
       {children}
     </button>
+  );
+}
+
+/** Top of a screen that is opened from another one. */
+export function BackTitle({ text, onBack, children }: { text: string; onBack: () => void; children?: ReactNode }) {
+  return (
+    <div className="flex min-h-[64px] flex-none items-center gap-1 px-4">
+      <button type="button" onClick={onBack} aria-label="Nazad" className="-ml-3 flex h-11 w-11 flex-none items-center justify-center text-gold">
+        <Icon name="back" size={26} />
+      </button>
+      <h1 className="m-0 mr-auto truncate font-display text-[28px] leading-none font-bold">{text}</h1>
+      {children}
+    </div>
+  );
+}
+
+/** Something was not read: why, and a way to try again. */
+export function Retry({ text, onRetry }: { text: string; onRetry: () => void }) {
+  return (
+    <div role="alert" className="flex flex-col items-center gap-3 px-4 py-8 text-center">
+      <p className="m-0 text-[15px] leading-normal text-text-2">{text}</p>
+      <button type="button" onClick={onRetry} className="h-11 rounded-xl border border-accent px-5 text-[15px] font-semibold text-accent">
+        Pokušaj ponovo
+      </button>
+    </div>
+  );
+}
+
+/** Both crests with the score (or a word) between them. */
+export function MatchScore({ club, opponent, middle, big = false }: {
+  club: { name: string; crestId: number | null; crestColor: number };
+  opponent: { name: string; crestId: number | null; color: number };
+  middle: string;
+  big?: boolean;
+}) {
+  const side = (name: string, crestId: number | null, color: number) => (
+    <span className="flex min-w-0 flex-col items-center gap-2 text-center">
+      <Crest crestId={crestId} color={color} size={62} />
+      <span className="max-w-full font-display text-[20px] leading-[1.1] font-semibold [overflow-wrap:anywhere]">{shortClub(name)}</span>
+    </span>
+  );
+  return (
+    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+      {side(club.name, club.crestId, club.crestColor)}
+      <span className={big ? "font-display text-[68px] leading-none font-bold tabular-nums [text-shadow:0_2px_12px_rgba(0,0,0,0.6)]" : "text-[17px]"}>{middle}</span>
+      {side(opponent.name, opponent.crestId, opponent.color)}
+    </div>
+  );
+}
+
+/** How far each answer moved the ball. No answers: everybody gets the same questions. */
+export function MoveSquares({ history }: { history: MatchView["history"] }) {
+  return (
+    <div className="flex gap-1.5" role="img" aria-label={`Potezi: ${history.map((h) => signed(TIER_DELTAS[h.tier])).join(", ")}`}>
+      {history.map((h, i) => (
+        <span key={i} className="flex h-9 flex-1 items-center justify-center rounded-md font-display text-[18px] font-bold text-bg" style={{ background: answerSquare(h).square }}>
+          {signed(TIER_DELTAS[h.tier])}
+        </span>
+      ))}
+    </div>
   );
 }
 
@@ -122,7 +184,7 @@ export function PitchLines({ opacity = 0.35, inset = 10 }: { opacity?: number; i
 export function VarNote({ count }: { count: number }) {
   return (
     <p className="m-0 rounded-[14px] px-3.5 py-3 text-[13px] leading-normal" style={{ background: VAR_STYLES.pending.bg, color: VAR_STYLES.pending.fg }}>
-      {count === 1 ? "Jedan odgovor je" : `${count} odgovora je`} na VAR provjeri. Rezultat je privremen: ako je odgovor tačan, ispravi se sam.
+      {count === 1 ? "Jedan odgovor je" : `${count} odgovora ${count < 5 ? "su" : "je"}`} na VAR provjeri. Rezultat je privremen i sam se ispravi ako {count === 1 ? "je odgovor tačan" : "ima tačnih"}.
     </p>
   );
 }

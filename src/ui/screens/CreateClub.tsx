@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ApiError, api, errorMessage } from "../api";
-import { Crest, ErrorText, FIRST_IMAGE_CREST } from "../parts";
+import { BackTitle, Crest, ErrorText, FIRST_IMAGE_CREST } from "../parts";
 import { CREST_PALETTE, CREST_SHAPES } from "../theme";
 import type { Club } from "@/server/repo";
 
@@ -21,11 +21,20 @@ const FIELD_ERRORS: Record<string, Record<string, string>> = {
   },
 };
 
-export function CreateClub({ crestIds, suggestedName, onCreated }: { crestIds: number[]; suggestedName: string | null; onCreated: (club: Club) => void }) {
-  const [name, setName] = useState("");
-  const [displayName, setDisplayName] = useState((suggestedName ?? "").slice(0, 20));
-  const [crestId, setCrestId] = useState<number | null>(crestIds[0] ?? null);
-  const [color, setColor] = useState(0);
+interface Props {
+  crestIds: number[];
+  suggestedName: string | null;
+  /** "Uredi klub": the club as it is now. */
+  club?: Club;
+  onBack?: () => void;
+  onCreated: (club: Club) => void;
+}
+
+export function CreateClub({ crestIds, suggestedName, club, onBack, onCreated }: Props) {
+  const [name, setName] = useState(club?.name ?? "");
+  const [displayName, setDisplayName] = useState(club?.displayName ?? (suggestedName ?? "").slice(0, 20));
+  const [crestId, setCrestId] = useState<number | null>(club ? club.crestId : (crestIds[0] ?? null));
+  const [color, setColor] = useState(club?.crestColor ?? 0);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<{ name?: string; displayName?: string; form?: string }>({});
 
@@ -33,7 +42,8 @@ export function CreateClub({ crestIds, suggestedName, onCreated }: { crestIds: n
     setBusy(true);
     setErrors({});
     try {
-      onCreated(await api.createClub({ name, displayName, crestId, crestColor: color }));
+      const input = { name, displayName, crestId, crestColor: color };
+      onCreated(await (club ? api.updateClub(input) : api.createClub(input)));
     } catch (e) {
       if (e instanceof ApiError && e.code === "invalid_club" && e.details) {
         const d = e.details as Record<string, string>;
@@ -48,30 +58,27 @@ export function CreateClub({ crestIds, suggestedName, onCreated }: { crestIds: n
     }
   }
 
-  const input = "h-[50px] rounded-[14px] border border-line bg-surface px-4 text-base text-white";
+  const input = "h-[52px] rounded-xl border-[1.5px] border-line bg-[#0b1c13] px-4 text-[17px] text-white";
   return (
     <form
-      className="flex flex-1 flex-col gap-5 lg:overflow-y-auto px-6 pt-9 pb-7"
+      className="flex flex-1 flex-col lg:overflow-y-auto [&>*]:shrink-0"
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
       }}
     >
-      <div className="flex flex-col gap-1.5">
-        <span className="text-xs font-semibold tracking-[3px] text-gold">KORAK 1 OD 1</span>
-        <h1 className="m-0 font-display text-[38px] leading-none font-bold">OSNUJ SVOJ KLUB</h1>
-      </div>
+      {onBack && <BackTitle text="Uredi klub" onBack={onBack} />}
+      <div className={`flex flex-1 flex-col gap-5 px-5 pb-[max(20px,env(safe-area-inset-bottom))] ${onBack ? "" : "pt-9"}`}>
+      {!onBack && <h1 className="m-0 text-center text-[17px] font-semibold text-text-2">Osnuj svoj klub</h1>}
 
-      <div className="flex items-center gap-4 rounded-[18px] border border-line bg-surface p-[18px]">
-        <Crest crestId={crestId} color={color} size={56} />
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate font-display text-2xl font-bold tracking-[0.5px]">{(name.trim() || "TVOJ KLUB").toUpperCase()}</span>
-          <span className="truncate text-sm text-text-2">{displayName.trim() || "Ime na tabeli"}</span>
-        </div>
+      <div className="flex flex-col items-center gap-2 text-center">
+        <Crest crestId={crestId} color={color} size={onBack ? 76 : 92} />
+        <span className="mt-1 max-w-full font-display text-[36px] leading-none font-bold [overflow-wrap:anywhere]">{name.trim() || "Tvoj klub"}</span>
+        <span className="max-w-full truncate text-[15px] text-text-2">{displayName.trim() ? `vodi ${displayName.trim()}` : "Ime na tabeli"}</span>
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="club-name" className="label text-text-2">Naziv kluba</label>
+        <label htmlFor="club-name" className="text-[15px] font-semibold">Naziv kluba</label>
         <input id="club-name" value={name} onChange={(e) => {
             setName(e.target.value);
             setErrors((x) => ({ ...x, name: undefined }));
@@ -80,19 +87,19 @@ export function CreateClub({ crestIds, suggestedName, onCreated }: { crestIds: n
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="display-name" className="label text-text-2">Ime na tabeli</label>
+        <label htmlFor="display-name" className="text-[15px] font-semibold">Tvoje ime na tabeli</label>
         <input id="display-name" value={displayName} onChange={(e) => {
             setDisplayName(e.target.value);
             setErrors((x) => ({ ...x, displayName: undefined }));
           }} placeholder="Amar H." maxLength={20} autoComplete="off" className={input} />
-        <span className="text-[13px] text-text-3">Ovo vide drugi igrači. Možeš upisati i nadimak.</span>
+        <span className="text-[14px] text-text-3">Ovo vide drugi igrači. Možeš upisati i nadimak.</span>
         <ErrorText>{errors.displayName}</ErrorText>
       </div>
 
       {crestIds.length > 0 && (
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-          <legend className="label mb-2 text-text-2">Grb</legend>
-          <div className="grid max-h-[296px] grid-cols-5 gap-2 overflow-y-auto pr-1">
+          <legend className="mb-2 text-[15px] font-semibold">Grb</legend>
+          <div className="flex snap-x gap-2 overflow-x-auto pb-2">
             {crestIds.map((id, i) => (
               <button
                 key={id}
@@ -100,8 +107,7 @@ export function CreateClub({ crestIds, suggestedName, onCreated }: { crestIds: n
                 onClick={() => setCrestId(id)}
                 aria-label={id >= FIRST_IMAGE_CREST ? `Grb ${i + 1}` : CREST_SHAPES[(id - 1) % CREST_SHAPES.length][0]}
                 aria-pressed={crestId === id}
-                className="flex aspect-square items-center justify-center rounded-2xl bg-surface"
-                style={{ border: crestId === id ? "2px solid #E7C873" : "1px solid #2C4634" }}
+                className={`flex h-[62px] w-[62px] flex-none snap-start items-center justify-center rounded-xl bg-surface ${crestId === id ? "border-2 border-gold" : "border border-line"}`}
               >
                 <Crest crestId={id} color={color} size={36} />
               </button>
@@ -112,7 +118,7 @@ export function CreateClub({ crestIds, suggestedName, onCreated }: { crestIds: n
       )}
 
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend className="label mb-2 text-text-2">Boja</legend>
+        <legend className="mb-2 text-[15px] font-semibold">Boja</legend>
         <div className="grid grid-cols-8 gap-1.5">
           {CREST_PALETTE.map(([label, hex], i) => (
             <button
@@ -121,7 +127,7 @@ export function CreateClub({ crestIds, suggestedName, onCreated }: { crestIds: n
               onClick={() => setColor(i)}
               aria-label={label}
               aria-pressed={color === i}
-              className="h-9 rounded-[10px]"
+              className="h-11 rounded-[10px]"
               style={{ background: hex, border: color === i ? "2px solid #FFFFFF" : "1px solid rgba(255,255,255,0.12)" }}
             />
           ))}
@@ -129,9 +135,10 @@ export function CreateClub({ crestIds, suggestedName, onCreated }: { crestIds: n
       </fieldset>
 
       <ErrorText>{errors.form}</ErrorText>
-      <button type="submit" disabled={busy} className="h-14 flex-none rounded-2xl bg-accent text-[17px] font-semibold text-bg disabled:opacity-60">
-        {busy ? "Osnivam…" : "Osnuj klub"}
+      <button type="submit" disabled={busy} className="mt-auto h-14 flex-none rounded-xl bg-accent text-[17px] font-semibold text-bg disabled:opacity-60">
+        {club ? (busy ? "Spremam…" : "Sačuvaj") : busy ? "Osnivam…" : "Osnuj klub"}
       </button>
+      </div>
     </form>
   );
 }

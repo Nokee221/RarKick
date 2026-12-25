@@ -4,10 +4,12 @@ import { connection } from "next/server";
 import { currentUserId } from "@/lib/supabase/session";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { GameError } from "./game";
+import { PROBA, probaRepo } from "./proba";
+import type { GameRepo } from "./repo";
 import { SupabaseRepo } from "./supabaseRepo";
 
-export function repo() {
-  return new SupabaseRepo(supabaseAdmin());
+export function repo(): GameRepo {
+  return PROBA ? probaRepo() : new SupabaseRepo(supabaseAdmin());
 }
 
 const NO_STORE = { "Cache-Control": "private, no-store" };

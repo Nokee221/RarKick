@@ -25,6 +25,7 @@ Upisana pitanja su odmah u igri. S `"draft": true` pitanje ostaje nacrt dok ga n
 
 - Traži **jednu stvar iz grupe** i ima mnogo tačnih odgovora, od očiglednih do vrlo rijetkih. Najmanje 15 odgovora, a bolje 40 i više.
 - Počinje sa „Navedi“, ima jasnu granicu i ne traži mišljenje.
+- **Traži znanje i konkretan pojam**, ne naviku, razlog, osjećaj ili mišljenje. Ne pišu se pitanja „nešto što ljudi rade kad…“, „razlog zbog kojeg…“ ni „nešto što te nervira“.
 - **Bez primjera u tekstu** (nema „npr.“, „kao što su“, „poput“), jer bi primjer bio besplatan odgovor.
 - Ako se odgovori s vremenom mijenjaju, ima datum: „(do kraja 2025. godine)“.
 - Ijekavica, latinica, najbolje do 120 znakova. Kratki naziv ima 2–40 znakova.
@@ -35,6 +36,7 @@ Upisana pitanja su odmah u igri. S `"draft": true` pitanje ostaje nacrt dok ga n
 | Navedi najljepši grad u Evropi | mišljenje | Navedi glavni grad evropske države |
 | Navedi voće, npr. jabuku | daje odgovor | Navedi voće |
 | Navedi predsjednika BiH | premalo odgovora, mijenja se | Navedi državu koja ima predsjednika i premijera |
+| Navedi razlog zbog kojeg se parovi svađaju | apstraktno, nije znanje | Navedi bračni par iz historije |
 | Navedi nešto plavo | nema granice | Navedi državu koja ima plavu boju na zastavi |
 
 ## Odgovori
@@ -60,7 +62,7 @@ Samo nekoliko odgovora je 1, a većina je 3 ili 4. Kad se skupi dovoljno igrača
 
 1 Geografija · 2 Historija · 3 Nauka i tehnologija · 4 Filmovi i serije · 5 Muzika · 6 Hrana i piće · 7 Priroda i životinje · 8 Sport · 9 Opća kultura · 10 Poznate ličnosti · 11 Balkan · 12 Svakodnevni život · 13 Knjige i jezik · 14 Tijelo i zdravlje · 15 Igre i internet · 16 Putovanja i saobraćaj · 17 Posao i novac · 18 Dom i porodica · 19 Moda i ljepota · 20 Umjetnost i arhitektura · 21 Mitovi i misterije · 22 Škola i djetinjstvo · 23 Ljubav i prijateljstvo · 24 Mašta i šta ako · 25 Svijet i rekordi
 
-Svaki dan dolazi 8 pitanja iz 8 različitih kategorija, zato kategorije treba puniti ravnomjerno.
+Svaki dan dolazi 8 pitanja iz 8 različitih kategorija. Što kategorija ima više pitanja, to češće dolazi na red.
 
 ## Izgled paketa
 

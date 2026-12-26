@@ -5,7 +5,6 @@
  * gap, so a day is never left without a match.
  */
 
-import { shuffled } from "./random";
 import { addDays } from "./time";
 
 export interface QuestionCandidate {
@@ -19,6 +18,23 @@ export class NotEnoughQuestionsError extends Error {
   constructor(public readonly categoriesAvailable: number, public readonly needed: number) {
     super(`Only ${categoriesAvailable} categories have approved questions, ${needed} needed`);
   }
+}
+
+/**
+ * Different categories, drawn in proportion to how many usable questions each
+ * has. With equal odds a category of ten questions came up as often as one of
+ * a hundred.
+ */
+function pickCategories(byCategory: Map<number, QuestionCandidate[]>, count: number, random: () => number): number[] {
+  const left = [...byCategory].map(([id, questions]) => ({ id, weight: questions.length }));
+  const picked: number[] = [];
+  while (picked.length < count) {
+    let roll = random() * left.reduce((sum, c) => sum + c.weight, 0);
+    let i = 0;
+    while (i < left.length - 1 && roll >= left[i].weight) roll -= left[i++].weight;
+    picked.push(left.splice(i, 1)[0].id);
+  }
+  return picked;
 }
 
 export function pickDailyQuestions(
@@ -47,7 +63,7 @@ export function pickDailyQuestions(
     throw new NotEnoughQuestionsError(byCategory.size, options.count);
   }
 
-  const categories = shuffled([...byCategory.keys()], random).slice(0, options.count);
+  const categories = pickCategories(byCategory, options.count, random);
   return categories.map((c) => {
     // Prefer questions that were never used, then the longest unused.
     const pool = byCategory.get(c)!;

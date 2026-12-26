@@ -58,6 +58,22 @@ describe("pickDailyQuestions", () => {
     expect(ids.every((id) => id.startsWith("new-"))).toBe(true);
   });
 
+  it("draws small categories less often than big ones", () => {
+    const questions = (category: number, n: number): QuestionCandidate[] =>
+      Array.from({ length: n }, (_, i) => ({ id: `${category}-${i}`, categoryId: category, lastUsedOn: null }));
+    const candidates = [...Array.from({ length: 10 }, (_, c) => questions(c, 100)).flat(), ...questions(10, 10)];
+    let small = 0;
+    let big = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      const ids = pickDailyQuestions(candidates, opts, seededRandom(seed));
+      expect(new Set(ids.map((id) => id.split("-")[0])).size).toBe(opts.count);
+      if (ids.some((id) => id.startsWith("10-"))) small++;
+      if (ids.some((id) => id.startsWith("0-"))) big++;
+    }
+    expect(small).toBeGreaterThan(0);
+    expect(small * 3).toBeLessThan(big);
+  });
+
   it("is repeatable for the same random seed", () => {
     const candidates = pool(12, 3);
     expect(pickDailyQuestions(candidates, opts, seededRandom(9))).toEqual(

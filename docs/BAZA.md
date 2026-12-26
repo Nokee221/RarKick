@@ -79,6 +79,7 @@ select jobname, schedule, command, active from cron.job order by jobname;
 | 26.12.2026. | pregled 65 nepriznatih odgovora iz Puta do vrha: 52 priznata (dodano 17 novih odgovora, 34 kao drugi zapis postojećih, 1 kao drugi zapis novog), 13 netačnih | `put-odluke-2612.kopija-1798289869668.json` |
 | 24.–26.12.2026. | 132 pitanja arhivirana mimo ovog dnevnika (vjerovatno u admin panelu), primijećeno 26.12. | nema |
 | 26.12.2026. | arhivirano 287 apstraktnih pitanja (navike, mišljenja, razlozi, osjećaji). Ukupno 1.224 odobrena, 439 arhiviranih, 30 nacrta. Utakmica za 27.12. poništena prije igranja i ponovo izvučena | `apstraktna.kopija-1798301541809.json` |
+| 26.12.2026. | dopunjene liste odgovora: 5.463 nova odgovora u 80 pitanja s kratkim listama i 48.039 načina pisanja, prenesenih između pitanja, ukupno preko 1.190 pitanja. Isključeno 8 pogrešnih odgovora (`active = false`). Preskočeno 10 pitanja čiji je dan već pripremljen. U bazi 287.307 odgovora i 475.223 zapisa, s arhiviranim. Preneseni zapisi provjereni po uzorku | `liste-dio0`–`liste-dio3` (`.povrat-*.json`), `ugaseni.kopija-1798303149699.json` |
 
 VAR presude i izmjene u admin panelu nastaju redovno i ne upisuju se ovdje.
 

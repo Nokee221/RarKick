@@ -378,10 +378,11 @@ export async function getToday(repo: GameRepo, userId: string | null, now: numbe
   const config = await repo.getConfig();
   const date = localDate(new Date(now), config.timezone);
   const day = await ensureDay(repo, date);
-  const [club, crestIds, match] = await Promise.all([userId ? repo.getClub(userId) : null, repo.listActiveCrestIds(), userId ? todaysMatch(repo, userId, now, date) : null]);
+  const [club, crestIds, todays] = await Promise.all([userId ? repo.getClub(userId) : null, repo.listActiveCrestIds(), userId ? todaysMatch(repo, userId, now, date) : null]);
+  const match = todays?.match ?? null;
   // After the match: settling it may have just finished it.
   const [season, form] = userId
-    ? await Promise.all([seasonSummary(repo, userId, date, config.competition), recentForm(repo, userId, date, match?.status === "finished")])
+    ? await Promise.all([seasonSummary(repo, userId, date, config.competition, todays?.finishedAt ?? 0), recentForm(repo, userId, date, match?.status === "finished")])
     : [null, []];
   return {
     date,
@@ -402,11 +403,18 @@ export async function getToday(repo: GameRepo, userId: string | null, now: numbe
   };
 }
 
-async function todaysMatch(repo: GameRepo, userId: string, now: number, date: string): Promise<MatchView | null> {
+/** `finishedAt`: when the player's last match ended, so the table shown with it counts it. */
+async function todaysMatch(repo: GameRepo, userId: string, now: number, date: string): Promise<{ match: MatchView | null; finishedAt: number }> {
+  let closedAt = 0;
   let [open, row] = await Promise.all([repo.getOpenMatch(userId), repo.getMatch(userId, date)]);
-  if (open && open.date < date && (await closeAbandoned(repo, [open], now, date)) > 0) open = null;
+  if (open && open.date < date && (await closeAbandoned(repo, [open], now, date)) > 0) {
+    open = null;
+    closedAt = now;
+  }
   row = open ?? row;
-  return row && view(repo, await settleExpired(repo, await load(repo, row), now));
+  if (!row) return { match: null, finishedAt: closedAt };
+  const m = await settleExpired(repo, await load(repo, row), now);
+  return { match: await view(repo, m), finishedAt: m.state.status === "finished" ? Math.max(closedAt, row.finishedAt ?? now) : closedAt };
 }
 
 /** Days of "Forma" on Danas. */
@@ -433,11 +441,11 @@ export async function recentForm(repo: GameRepo, userId: string, today: string, 
  * The player's place for the card on "Danas": in the competition while it runs,
  * otherwise in this month's table. Players left out of the competition keep the month.
  */
-async function seasonSummary(repo: GameRepo, userId: string, date: string, competition: Competition | null) {
+async function seasonSummary(repo: GameRepo, userId: string, date: string, competition: Competition | null, finishedAt: number) {
   const current = competition && competitionPhase(competition, date) === "running" && !competition.excluded.includes(userId) ? competition : null;
   const { from, to } = current ?? monthRange(date);
   // One top row keeps the total available even when the player is not in the table yet.
-  const { me, total } = await repo.leaderboardPage(from, to, userId, 1, 0, current?.excluded);
+  const { me, total } = await repo.leaderboardPage(from, to, userId, 1, 0, current?.excluded, finishedAt);
   return {
     month: date.slice(0, 7),
     competition: current?.name ?? null,

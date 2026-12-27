@@ -170,6 +170,7 @@ Igrač na početnom ekranu (Danas) uključi podsjetnik (`src/ui/Reminder.tsx`): 
 - Redoslijed: bodovi → gol-razlika → dati golovi → pobjede → prosječno `match_answers.answer_ms` (manje je bolje). **Potpuno izjednačeni dijele poziciju** (`RANK()`: 1, 2, 3, 3, 5).
 - `answer_ms` (migracija `20261212000500`) je vrijeme od početka pitanja do odgovora, ograničeno na vrijeme za odgovor (`answer_seconds`, sada 20 s). Isteklo vrijeme se računa kao puno vrijeme, a stari redovi bez vrijednosti također. Mjeri ga server (`answerTime` u `src/domain/match.ts`).
 - Prikaz: top 50. Ako igrač nije među njima, ispod liste su njegov red i nekoliko igrača iznad i ispod njega.
+- Tabela se računa jednom za sve i čuva 30 sekundi u serverskom procesu (`Standings` u `src/server/supabaseRepo.ts`). Igrač koji je upravo završio utakmicu dobija tabelu pročitanu poslije njenog kraja, a ista tabela se čita najviše jednom u 3 sekunde.
 - Svježina: igračev red se uvijek računa svježe, a top 50 se kešira 60 s.
 - Indeks: `matches(date) WHERE status = 'finished'`.
 

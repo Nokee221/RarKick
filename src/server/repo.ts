@@ -73,6 +73,8 @@ export interface MatchRow {
   questionStartedAt: number | null;
   /** A verdict changed the result after the answers were given. */
   corrected?: boolean;
+  /** ms since epoch, null while the match is open. */
+  finishedAt?: number | null;
 }
 
 export interface AnswerRow {
@@ -134,8 +136,11 @@ export interface GameRepo {
   getConfig(): Promise<GameConfig>;
   /** Finished matches between the dates (inclusive, null = no limit), ranked. */
   leaderboard(from: string | null, to: string | null): Promise<LeaderboardRow[]>;
-  /** Only the top rows, the player's row and their neighbours, so the payload stays small. Players in `skip` are left out before ranking. */
-  leaderboardPage(from: string | null, to: string | null, userId: string | null, top: number, around: number, skip?: string[]): Promise<LeaderboardPage>;
+  /**
+   * Only the top rows, the player's row and their neighbours. Players in `skip` are left out before ranking.
+   * The table may be half a minute old, but never older than `after` (ms since epoch): the end of the player's own match.
+   */
+  leaderboardPage(from: string | null, to: string | null, userId: string | null, top: number, around: number, skip?: string[], after?: number): Promise<LeaderboardPage>;
 
   getDay(date: string, locale: string): Promise<DayInfo | null>;
   /** `maxAgeMs`: a list read this recently is good enough. */
@@ -186,6 +191,17 @@ export interface GameRepo {
   startQuestion(matchId: string, position: number, at: number): Promise<boolean>;
   /** Atomic; false if the match moved on in the meantime (double submit). */
   applyAnswers(matchId: string, fromPosition: number, answers: AnswerRow[], match: MatchUpdate): Promise<boolean>;
+}
+
+/** The table as if the players in `skip` were not there; shared ranks stay shared. */
+export function rankWithout(rows: LeaderboardRow[], skip: string[]): LeaderboardRow[] {
+  if (skip.length === 0) return rows;
+  const left = rows.filter((r) => !skip.includes(r.userId));
+  let rank = 0;
+  return left.map((r, i) => {
+    if (i === 0 || left[i - 1].rank !== r.rank) rank = i + 1;
+    return { ...r, rank };
+  });
 }
 
 /** Cuts a ranked table the way public.leaderboard_page does. */

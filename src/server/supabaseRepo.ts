@@ -8,6 +8,7 @@ import { parseCompetition } from "@/domain/competition";
 import { parseDuel } from "@/domain/duel";
 import { parseRush } from "@/domain/rush";
 import { resolveTier } from "@/domain/tiers";
+import { pageOf, rankWithout } from "./repo";
 import type { AnswerRow, Club, DayInfo, GameRepo, LeaderboardPage, LeaderboardRow, MatchRow, SnapshotAnswer, TierInputRow } from "./repo";
 
 function check<T>(result: { data: T; error: { message: string } | null }): T {
@@ -65,7 +66,47 @@ export class Shared {
   }
 }
 
-const sharedOf = new WeakMap<SupabaseClient, Shared>();
+/**
+ * The tables, worked out once for everybody: ranking a whole month for every
+ * player who opens the game kept the database busy with nothing else. A player
+ * who has just finished a match gets a table read after it, but one table is
+ * read at most once in GAP_MS: those who finish together wait for the same read.
+ */
+export class Standings {
+  static readonly KEEP_MS = 30_000;
+  static readonly GAP_MS = 3_000;
+  private readonly kept = new Map<string, { at: number; rows: Promise<LeaderboardRow[]>; next?: Promise<LeaderboardRow[]> }>();
+
+  constructor(
+    private readonly clock: () => number = Date.now,
+    private readonly sleep: (ms: number) => Promise<unknown> = (ms) => new Promise((r) => setTimeout(r, ms)),
+  ) {}
+
+  /** `after`: the table must have been read at this moment or later. */
+  get(key: string, after: number, read: () => Promise<LeaderboardRow[]>): Promise<LeaderboardRow[]> {
+    const hit = this.kept.get(key);
+    const age = hit ? this.clock() - hit.at : Infinity;
+    if (!hit || age >= Standings.KEEP_MS) return this.read(key, read);
+    if (hit.at >= after) return hit.rows;
+    if (age >= Standings.GAP_MS) return this.read(key, read);
+    hit.next ??= this.sleep(Standings.GAP_MS - age).then(() => this.read(key, read));
+    return hit.next;
+  }
+
+  clear(): void {
+    this.kept.clear();
+  }
+
+  private read(key: string, read: () => Promise<LeaderboardRow[]>): Promise<LeaderboardRow[]> {
+    if (this.kept.size >= 50) this.kept.clear();
+    const entry = { at: this.clock(), rows: read() };
+    this.kept.set(key, entry);
+    entry.rows.catch(() => this.kept.get(key) === entry && this.kept.delete(key));
+    return entry.rows;
+  }
+}
+
+const sharedOf = new WeakMap<SupabaseClient, { shared: Shared; standings: Standings }>();
 const MINUTE = 60_000;
 
 interface MatchDb {
@@ -80,9 +121,10 @@ interface MatchDb {
   goals_against: number;
   question_started_at: string | null;
   corrected_at: string | null;
+  finished_at: string | null;
 }
 
-const MATCH_COLUMNS = "id, user_id, date, locale, status, current_position, ball_pos, goals_for, goals_against, question_started_at, corrected_at";
+const MATCH_COLUMNS = "id, user_id, date, locale, status, current_position, ball_pos, goals_for, goals_against, question_started_at, corrected_at, finished_at";
 
 function toMatch(r: MatchDb): MatchRow {
   return {
@@ -97,15 +139,19 @@ function toMatch(r: MatchDb): MatchRow {
     goalsAgainst: r.goals_against,
     questionStartedAt: r.question_started_at ? Date.parse(r.question_started_at) : null,
     corrected: r.corrected_at !== null,
+    finishedAt: r.finished_at ? Date.parse(r.finished_at) : null,
   };
 }
 
 export class SupabaseRepo implements GameRepo {
   private readonly shared: Shared;
+  private readonly standings: Standings;
 
   constructor(private readonly db: SupabaseClient) {
-    this.shared = sharedOf.get(db) ?? new Shared();
-    sharedOf.set(db, this.shared);
+    const kept = sharedOf.get(db) ?? { shared: new Shared(), standings: new Standings() };
+    sharedOf.set(db, kept);
+    this.shared = kept.shared;
+    this.standings = kept.standings;
   }
 
   async getConfig(): Promise<GameConfig> {
@@ -308,22 +354,16 @@ export class SupabaseRepo implements GameRepo {
   }
 
   async leaderboard(from: string | null, to: string | null): Promise<LeaderboardRow[]> {
-    const rows = check(await this.db.rpc("leaderboard", { p_from: from, p_to: to })) as Array<Record<string, unknown>>;
-    return (rows ?? []).map(toLeaderboardRow);
+    const rows = await pages<Record<string, unknown>>((a, b) =>
+      this.db.rpc("leaderboard", { p_from: from, p_to: to }).order("rank").order("club_name").range(a, b),
+    );
+    // A match that ends between two pages can move a club onto both.
+    return [...new Map(rows.map((r) => [r.user_id, r])).values()].map(toLeaderboardRow);
   }
 
-  async leaderboardPage(from: string | null, to: string | null, userId: string | null, top: number, around: number, skip: string[] = []): Promise<LeaderboardPage> {
-    const rows = (check(
-      await this.db.rpc("leaderboard_page", { p_from: from, p_to: to, p_user: userId, p_top: top, p_around: around, ...(skip.length ? { p_skip: skip } : {}) }),
-    ) ?? []) as Array<Record<string, unknown>>;
-    const mine = rows.find((r) => userId !== null && r.user_id === userId);
-    const myPos = mine ? Number(mine.pos) : 0;
-    return {
-      top: rows.filter((r) => Number(r.pos) <= top).map(toLeaderboardRow),
-      me: mine ? toLeaderboardRow(mine) : null,
-      around: myPos > top ? rows.filter((r) => Number(r.pos) > top).map(toLeaderboardRow) : [],
-      total: rows.length ? Number(rows[0].total) : 0,
-    };
+  async leaderboardPage(from: string | null, to: string | null, userId: string | null, top: number, around: number, skip: string[] = [], after = 0): Promise<LeaderboardPage> {
+    const rows = await this.standings.get(`${from}:${to}`, after, () => this.leaderboard(from, to));
+    return pageOf(rankWithout(rows, skip), userId, top, around);
   }
 
   async getClub(userId: string): Promise<Club | null> {
@@ -351,7 +391,10 @@ export class SupabaseRepo implements GameRepo {
       .from("clubs")
       .update({ name: club.name, display_name: club.displayName, crest_id: club.crestId, crest_color: club.crestColor })
       .eq("user_id", club.userId);
-    if (!error) return "ok" as const;
+    if (!error) {
+      this.standings.clear(); // the table shows the new name and crest
+      return "ok" as const;
+    }
     if (error.code === "23505") return "name_taken" as const;
     throw new Error(error.message);
   }
@@ -427,15 +470,17 @@ export class SupabaseRepo implements GameRepo {
   }
 
   async getVarInfo(date: string, locale: string, questionIds: string[], texts: string[]) {
-    const [verdicts, final] = await Promise.all([
+    const [verdicts, dayFinal] = await Promise.all([
       this.db.from("answer_verdicts").select("question_id, normalized, verdict, decided_at").in("question_id", questionIds).in("normalized", texts),
-      this.db.from("stats_aggregated_days").select("date").eq("date", date).eq("locale", locale).maybeSingle(),
+      // The same for everybody and asked after every answer.
+      this.shared.get(`final:${date}:${locale}`, MINUTE, async () =>
+        check(await this.db.from("stats_aggregated_days").select("date").eq("date", date).eq("locale", locale).maybeSingle()) !== null,
+      ),
     ]);
     if (verdicts.error) throw new Error(verdicts.error.message);
-    if (final.error) throw new Error(final.error.message);
     return {
       verdicts: (verdicts.data ?? []).map((v) => ({ questionId: v.question_id as string, normalized: v.normalized as string, verdict: v.verdict as string, decidedAt: Date.parse(v.decided_at as string) })),
-      dayFinal: final.data !== null,
+      dayFinal,
     };
   }
 

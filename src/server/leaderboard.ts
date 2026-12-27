@@ -28,7 +28,8 @@ export async function getLeaderboard(repo: GameRepo, userId: string | null, aske
   // Asked for a competition that is no longer set: the month is the closest thing.
   const period = asked === "competition" && !competition ? "month" : asked;
   const range = competition ?? (period === "month" ? monthRange(localDate(new Date(now), config.timezone)) : null);
-  const page = await repo.leaderboardPage(range?.from ?? null, range?.to ?? null, userId, TOP, AROUND, competition?.excluded);
+  const mine = userId ? await repo.getMatch(userId, localDate(new Date(now), config.timezone)) : null;
+  const page = await repo.leaderboardPage(range?.from ?? null, range?.to ?? null, userId, TOP, AROUND, competition?.excluded, mine?.finishedAt ?? 0);
   return { period, from: range?.from ?? null, to: range?.to ?? null, top: page.top, me: page.me, around: page.around, totalClubs: page.total };
 }
 

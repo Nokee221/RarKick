@@ -8,7 +8,7 @@ import { DEFAULT_CONFIG, type GameConfig } from "@/domain/config";
 import type { QuestionCandidate } from "@/domain/dailySet";
 import { normalizeAnswer } from "@/domain/normalize";
 import type { AnswerTier } from "@/domain/tiers";
-import { pageOf, type AnswerRow, type VarInfo, type Club, type DayInfo, type DayQuestion, type GameRepo, type LeaderboardRow, type MatchRow, type SnapshotRow, type TierInputRow } from "./repo";
+import { pageOf, rankWithout, type AnswerRow, type VarInfo, type Club, type DayInfo, type DayQuestion, type GameRepo, type LeaderboardRow, type MatchRow, type SnapshotRow, type TierInputRow } from "./repo";
 
 export interface SeedQuestion {
   id: string;
@@ -83,9 +83,7 @@ export class MemoryRepo implements GameRepo {
   }
 
   async leaderboardPage(from: string | null, to: string | null, userId: string | null, top: number, around: number, skip: string[] = []) {
-    const rows = (await this.leaderboard(from, to)).filter((r) => !skip.includes(r.userId));
-    const ranks = rows.map((r) => rows.findIndex((x) => x.rank === r.rank) + 1);
-    return pageOf(rows.map((r, i) => ({ ...r, rank: ranks[i] })), userId, top, around);
+    return pageOf(rankWithout(await this.leaderboard(from, to), skip), userId, top, around);
   }
 
   async getDay(date: string, locale: string) {

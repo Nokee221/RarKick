@@ -26,8 +26,9 @@ export async function getClubView(repo: GameRepo, userId: string, now: number): 
     if (year < today.slice(0, 4)) spans.set(year, { span: "year", from: `${year}-01-01`, to: `${year}-12-31` });
   }
   const c = config.competition;
+  const finishedAt = Math.max(0, ...matches.map((m) => m.finishedAt ?? 0));
   const place = async (from: string, to: string) =>
-    (await repo.leaderboardPage(from, to, userId, 1, 0, c && c.from === from && c.to === to ? c.excluded : undefined)).me?.rank ?? null;
+    (await repo.leaderboardPage(from, to, userId, 1, 0, c && c.from === from && c.to === to ? c.excluded : undefined, to < today ? 0 : finishedAt)).me?.rank ?? null;
   const [rank, ...ranks] = await Promise.all([place(month.from, month.to), ...[...spans.values()].map((s) => place(s.from, s.to))]);
   const places = [...spans.values()].flatMap((s, i) => (ranks[i] === null ? [] : [{ span: s.span, endedOn: s.to, rank: ranks[i] }]));
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Shared, pages } from "./supabaseRepo";
+import { rankWithout, type LeaderboardRow } from "./repo";
+import { Shared, Standings, pages } from "./supabaseRepo";
 
 describe("pages", () => {
   it("reads past the 1000 rows one reply can hold", async () => {
@@ -38,5 +39,58 @@ describe("Shared", () => {
     let n = 0;
     for (const k of ["a", "b", "c", "a"]) await s.get(k, 1e6, async () => ++n);
     expect(n).toBe(4);
+  });
+});
+
+describe("Standings", () => {
+  const setup = () => {
+    const t = { now: 1_000_000, reads: 0 };
+    const s = new Standings(() => t.now, async (ms) => {
+      await null;
+      t.now += ms;
+    });
+    // Each read gives a table with its own number.
+    const read = async () => [{ rank: ++t.reads } as LeaderboardRow];
+    const ask = async (after = 0) => (await s.get("m", after, read))[0].rank;
+    return { t, s, ask };
+  };
+
+  it("reads the table once for everybody who opens the game", async () => {
+    const { t, ask } = setup();
+    expect(await Promise.all([ask(), ask(), ask()])).toEqual([1, 1, 1]);
+    t.now += Standings.KEEP_MS - 1;
+    expect(await ask()).toBe(1);
+    t.now += 1;
+    expect(await ask()).toBe(2);
+  });
+
+  it("never shows a player a table from before the end of their match", async () => {
+    const { t, ask } = setup();
+    await ask();
+    t.now += 10_000;
+    expect(await ask(t.now - 100)).toBe(2);
+    expect(await ask()).toBe(2);
+  });
+
+  it("lets players who finish together wait for one read", async () => {
+    const { t, ask } = setup();
+    await ask();
+    t.now += 500;
+    expect(await Promise.all([ask(t.now), ask(t.now), ask(t.now)])).toEqual([2, 2, 2]);
+    expect(t.reads).toBe(2);
+  });
+
+  it("does not keep a failed read", async () => {
+    const { s, ask } = setup();
+    await expect(s.get("m", 0, () => Promise.reject(new Error("down")))).rejects.toThrow("down");
+    expect(await ask()).toBe(1);
+  });
+});
+
+describe("rankWithout", () => {
+  it("ranks the others as if the skipped were not there and keeps shared ranks", () => {
+    const rows = [["x", 1], ["a", 2], ["b", 2], ["c", 4]].map(([userId, rank]) => ({ userId, rank }) as LeaderboardRow);
+    expect(rankWithout(rows, ["x"]).map((r) => [r.userId, r.rank])).toEqual([["a", 1], ["b", 1], ["c", 3]]);
+    expect(rankWithout(rows, [])).toBe(rows);
   });
 });

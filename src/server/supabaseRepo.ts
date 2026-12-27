@@ -126,6 +126,46 @@ interface MatchDb {
 
 const MATCH_COLUMNS = "id, user_id, date, locale, status, current_position, ball_pos, goals_for, goals_against, question_started_at, corrected_at, finished_at";
 
+/** The match with its answers, in one trip: every step of a running match needs both. */
+const ANSWER_COLUMNS = "position, raw_input, normalized, answer_id, tier, delta, ball_after, goal, timed_out, answer_ms, by_verdict";
+const PLAYED_COLUMNS = `${MATCH_COLUMNS}, match_answers(${ANSWER_COLUMNS})` as const;
+
+interface AnswerDb {
+  position: number;
+  raw_input: string;
+  normalized: string;
+  answer_id: string | null;
+  tier: number;
+  delta: number;
+  ball_after: number;
+  goal: AnswerRow["goal"];
+  timed_out: boolean;
+  answer_ms: number | null;
+  by_verdict: boolean;
+}
+
+export function toAnswers(rows: AnswerDb[]): AnswerRow[] {
+  return rows
+    .map((r) => ({
+      position: r.position,
+      rawInput: r.raw_input,
+      normalized: r.normalized,
+      answerId: r.answer_id,
+      tier: r.tier as Tier,
+      delta: r.delta,
+      ballAfter: r.ball_after,
+      goal: r.goal,
+      timedOut: r.timed_out,
+      answerMs: r.answer_ms ?? DEFAULT_CONFIG.answerSeconds * 1000,
+      byVerdict: r.by_verdict === true,
+    }))
+    .sort((a, b) => a.position - b.position);
+}
+
+function toPlayed(r: MatchDb & { match_answers: AnswerDb[] }): MatchRow {
+  return { ...toMatch(r), answers: toAnswers(r.match_answers) };
+}
+
 function toMatch(r: MatchDb): MatchRow {
   return {
     id: r.id,
@@ -410,8 +450,8 @@ export class SupabaseRepo implements GameRepo {
   }
 
   async getMatch(userId: string, date: string) {
-    const r = check(await this.db.from("matches").select(MATCH_COLUMNS).eq("user_id", userId).eq("date", date).maybeSingle());
-    return r ? toMatch(r as MatchDb) : null;
+    const r = check(await this.db.from("matches").select(PLAYED_COLUMNS).eq("user_id", userId).eq("date", date).maybeSingle());
+    return r ? toPlayed(r as unknown as MatchDb & { match_answers: AnswerDb[] }) : null;
   }
 
   async listFinishedMatches(userId: string, from: string, to: string) {
@@ -425,14 +465,14 @@ export class SupabaseRepo implements GameRepo {
     const r = check(
       await this.db
         .from("matches")
-        .select(MATCH_COLUMNS)
+        .select(PLAYED_COLUMNS)
         .eq("user_id", userId)
         .eq("status", "in_progress")
         .order("date", { ascending: false })
         .limit(1)
         .maybeSingle(),
     );
-    return r ? toMatch(r as MatchDb) : null;
+    return r ? toPlayed(r as unknown as MatchDb & { match_answers: AnswerDb[] }) : null;
   }
 
   async listOpenMatches(before: string) {
@@ -441,32 +481,14 @@ export class SupabaseRepo implements GameRepo {
   }
 
   async createMatch(userId: string, date: string, locale: string) {
-    const { error } = await this.db.from("matches").insert({ user_id: userId, date, locale });
-    if (error && error.code !== "23505") throw new Error(error.message);
+    const { data, error } = await this.db.from("matches").insert({ user_id: userId, date, locale }).select(MATCH_COLUMNS).single();
+    if (!error) return { ...toMatch(data as MatchDb), answers: [] };
+    if (error.code !== "23505") throw new Error(error.message);
     return (await this.getMatch(userId, date))!;
   }
 
   async getMatchAnswers(matchId: string): Promise<AnswerRow[]> {
-    const rows = list(
-      await this.db
-        .from("match_answers")
-        .select("position, raw_input, normalized, answer_id, tier, delta, ball_after, goal, timed_out, answer_ms, by_verdict")
-        .eq("match_id", matchId)
-        .order("position"),
-    );
-    return rows.map((r) => ({
-      position: r.position,
-      rawInput: r.raw_input,
-      normalized: r.normalized,
-      answerId: r.answer_id,
-      tier: r.tier as Tier,
-      delta: r.delta,
-      ballAfter: r.ball_after,
-      goal: r.goal,
-      timedOut: r.timed_out,
-      answerMs: r.answer_ms ?? DEFAULT_CONFIG.answerSeconds * 1000,
-      byVerdict: r.by_verdict === true,
-    }));
+    return toAnswers(list(await this.db.from("match_answers").select(ANSWER_COLUMNS).eq("match_id", matchId).order("position")) as AnswerDb[]);
   }
 
   async getVarInfo(date: string, locale: string, questionIds: string[], texts: string[]) {

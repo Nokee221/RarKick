@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { AnswerResultView, MatchView } from "@/server/game";
 import type { Club } from "@/server/repo";
 import { ApiError, api, errorMessage, serverNow } from "../api";
@@ -10,7 +10,8 @@ import { Icon } from "../Icon";
 import { Pitch, type Possession } from "../Pitch";
 import { Scoreboard } from "../Scoreboard";
 import { CELEBRATION_MS, Celebration, type CelebrationKind } from "../Celebration";
-import { playSound, setSoundOn, soundOn, stopSound, unlockSounds } from "../sound";
+import { preparePictures } from "../pictures";
+import { playSound, prepareSounds, setSoundOn, soundOn, stopSound, unlockSounds } from "../sound";
 import { TIER_STYLES, answerSquare, signed } from "../theme";
 
 
@@ -50,7 +51,6 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
   const [error, setError] = useState("");
   /** Put do vrha: the last answer is not on the list, another one may be tried. */
   const [retry, setRetry] = useState("");
-  const [now, setNow] = useState(() => serverNow());
   const sending = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   /** After a failed send the clock tries again later and later, not five times a second. */
@@ -140,12 +140,11 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
     [q, actions, onMatch, resync],
   );
 
-  // Countdown; when it reaches zero, send whatever is typed.
+  // When the time is up, send whatever is typed.
   useEffect(() => {
     if (phase !== "question" || !q) return;
     const t = setInterval(() => {
       const n = serverNow();
-      setNow(n);
       if (n >= q.endsAt && n >= failed.current.until) void submit(inputRef.current?.value ?? "");
     }, 200);
     return () => clearInterval(t);
@@ -162,6 +161,15 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
       stopSound();
     };
   }, []);
+
+  // What comes later in the match is downloaded while the player thinks.
+  useEffect(() => {
+    void prepareSounds();
+  }, []);
+  const nearEnd = match.position >= match.total - 3;
+  useEffect(() => {
+    if (nearEnd && !stage) preparePictures("pobjeda", "remi", "poraz");
+  }, [nearEnd, stage]);
 
   useEffect(() => {
     if (phase === "question") inputRef.current?.focus();
@@ -180,7 +188,6 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
       setHeldScore(null);
       setAnswer("");
       setBall(m.ball);
-      setNow(serverNow());
       if (m.status === "finished") onFinished(m);
       else onMatch(m);
     } catch (e) {
@@ -191,10 +198,7 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
     }
   }
 
-  const left = q ? Math.max(0, q.endsAt - now) : 0;
   const score = heldScore ?? { for: match.goalsFor, against: match.goalsAgainst };
-  const seconds = Math.ceil(left / 1000);
-  const timerColor = seconds <= 5 ? "#FF8A80" : "#46C878";
   const shownPosition = result ? result.match.position : match.position; // 0-based index of the question on screen
   const questionNumber = Math.min((result ? shownPosition - 1 : shownPosition) + 1, match.total);
 
@@ -242,17 +246,9 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
         {phase === "question" && q && (
           <>
             <h2 className="m-0 text-[22px] leading-[1.25] font-semibold [overflow-wrap:anywhere]">{q.prompt}</h2>
-            <div className="flex items-center gap-3">
-              <span className="flex-none text-[14px] text-text-2">
-                {questionNumber}. od {match.total}
-              </span>
-              <span className="h-2 flex-1 overflow-hidden rounded-full bg-track" aria-hidden="true">
-                <span className="block h-2 rounded-full" style={{ width: `${(left / (q.answerSeconds * 1000)) * 100}%`, background: timerColor }} />
-              </span>
-              <span className="w-7 flex-none text-right font-display text-[26px] leading-none font-bold tabular-nums" style={{ color: seconds <= 5 ? timerColor : "#fff" }} aria-live="off">
-                {seconds}
-              </span>
-            </div>
+            <Countdown key={q.position} endsAt={q.endsAt} answerSeconds={q.answerSeconds}>
+              {questionNumber}. od {match.total}
+            </Countdown>
             <AnswerForm inputRef={inputRef} value={answer} onChange={setAnswer} onSend={(text) => void submit(text)} busy={busy} />
             <ErrorText>{error}</ErrorText>
             {retry ? (
@@ -288,7 +284,7 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
             )}
             <ErrorText>{error}</ErrorText>
             <PrimaryButton onClick={next} disabled={busy} className="mt-auto">
-              {result.match.status === "finished" ? "Pogledaj rezultat" : "Sljedeće pitanje"}
+              {busy ? "Učitavam…" : result.match.status === "finished" ? "Pogledaj rezultat" : "Sljedeće pitanje"}
             </PrimaryButton>
           </>
         )}
@@ -301,11 +297,34 @@ export function Match({ club, match, onMatch, onFinished, actions = api, label, 
             </p>
             <ErrorText>{error}</ErrorText>
             <PrimaryButton onClick={next} disabled={busy} className="mt-auto">
-              {match.history.length === 0 ? "Prvo pitanje" : "Sljedeće pitanje"}
+              {busy ? "Učitavam…" : match.history.length === 0 ? "Prvo pitanje" : "Sljedeće pitanje"}
             </PrimaryButton>
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/** The clock on its own: it ticks five times a second, and nothing else on the screen has to be drawn again for it. */
+function Countdown({ endsAt, answerSeconds, children }: { endsAt: number; answerSeconds: number; children: ReactNode }) {
+  const [now, setNow] = useState(() => serverNow());
+  useEffect(() => {
+    const t = setInterval(() => setNow(serverNow()), 200);
+    return () => clearInterval(t);
+  }, []);
+  const left = Math.max(0, endsAt - now);
+  const seconds = Math.ceil(left / 1000);
+  const color = seconds <= 5 ? "#FF8A80" : "#46C878";
+  return (
+    <div className="flex items-center gap-3">
+      <span className="flex-none text-[14px] text-text-2">{children}</span>
+      <span className="h-2 flex-1 overflow-hidden rounded-full bg-track" aria-hidden="true">
+        <span className="block h-2 rounded-full" style={{ width: `${(left / (answerSeconds * 1000)) * 100}%`, background: color }} />
+      </span>
+      <span className="w-7 flex-none text-right font-display text-[26px] leading-none font-bold tabular-nums" style={{ color: seconds <= 5 ? color : "#fff" }} aria-live="off">
+        {seconds}
+      </span>
     </div>
   );
 }

@@ -12,6 +12,7 @@ import {
   recentForm,
   startMatch,
   updateClub,
+  warmDay,
 } from "./game";
 import { getClubView } from "./trophies";
 import { MemoryRepo, type SeedQuestion } from "./memoryRepo";
@@ -71,6 +72,59 @@ describe("ensureDay", () => {
     await ensureDay(repo, TODAY);
     const uran = repo.snapshots.get(`${TODAY}:bs`)!.find((s) => s.answerId === planet.answers.find((a) => a.canonical === "Uran")!.id)!;
     expect(uran).toMatchObject({ tier: 1, source: "stats" });
+  });
+});
+
+describe("trips to the database during a match", () => {
+  /** Reads that SupabaseRepo keeps in memory are not counted. */
+  const PER_PLAYER = ["getOpenMatch", "getMatch", "getMatchAnswers", "getVarInfo", "startQuestion", "applyAnswers"] as const;
+
+  function counted() {
+    const calls: string[] = [];
+    // Like SupabaseRepo: the match comes with its answers.
+    const open = repo.getOpenMatch.bind(repo);
+    repo.getOpenMatch = async (userId) => {
+      const m = await open(userId);
+      return m && { ...m, answers: [...repo.answers.get(m.id)!] };
+    };
+    const proxy = new Proxy(repo, {
+      get(target, key) {
+        const value = Reflect.get(target, key);
+        if (typeof value !== "function") return value;
+        return (...args: unknown[]) => {
+          if ((PER_PLAYER as readonly string[]).includes(String(key))) calls.push(String(key));
+          return value.apply(target, args);
+        };
+      },
+    });
+    return { db: proxy, take: () => calls.splice(0) };
+  }
+
+  it("needs two for an exact answer and three when VAR has to be asked", async () => {
+    const first = await startMatch(repo, USER, NOW);
+    const { db, take } = counted();
+    const exact = repo.snapshots.get(`${TODAY}:bs`)!.find((s) => s.questionId === repo.days.get(`${TODAY}:bs`)!.questionIds[0])!;
+    const name = repo.questions.get(exact.questionId)!.answers.find((a) => a.id === exact.answerId)!.canonical;
+    expect((await answerQuestion(db, USER, { position: first.position, answer: name }, NOW + 1_000)).accepted).toBe(true);
+    expect(take()).toEqual(["getOpenMatch", "applyAnswers"]);
+    await nextQuestion(db, USER, NOW + 2_000);
+    expect(take()).toEqual(["getOpenMatch", "startQuestion"]);
+    expect((await answerQuestion(db, USER, { position: 1, answer: "nepostojeci odgovor" }, NOW + 3_000)).var).toBe("pending");
+    expect(take()).toEqual(["getOpenMatch", "getVarInfo", "applyAnswers"]);
+    const m = await nextQuestion(db, USER, NOW + 4_000);
+    expect(take()).toEqual(["getOpenMatch", "getVarInfo", "startQuestion"]);
+    expect(m.history.map((h) => h.var)).toEqual([null, "pending"]);
+  });
+
+  it("warms the whole day, and nothing before the day is prepared", async () => {
+    const read: string[] = [];
+    const lists = repo.getSnapshotAnswers.bind(repo);
+    repo.getSnapshotAnswers = (d, l, id) => (read.push(id), lists(d, l, id));
+    await warmDay(repo, NOW);
+    expect(read).toEqual([]);
+    const day = await ensureDay(repo, TODAY);
+    await warmDay(repo, NOW);
+    expect(read).toEqual(day.questionIds);
   });
 });
 

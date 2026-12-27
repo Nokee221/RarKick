@@ -8,14 +8,14 @@
 
 import type { GameConfig, Tier } from "@/domain/config";
 import { answerDeadline, answerTime, createMatch, isQuestionExpired, matchOutcome, startQuestion, submitAnswer, type MatchState } from "@/domain/match";
-import { buildAnswerIndex, matchAnswer } from "@/domain/matchAnswer";
+import { matchAnswer } from "@/domain/matchAnswer";
 import { normalizeAnswer } from "@/domain/normalize";
 import { OPPONENT_NAMES, pickOpponent, type Opponent } from "@/domain/opponent";
 import { seedFrom, seededRandom, shuffled } from "@/domain/random";
 import { league, leagueIndex, pickRushQuestions, rushConfig, rushOpenFor, rushPool, type League } from "@/domain/rush";
 import { TIER_LABELS } from "@/domain/tiers";
 import { localDate } from "@/domain/time";
-import { GameError, type AnswerResultView, type MatchView } from "./game";
+import { GameError, indexOf, type AnswerResultView, type MatchView } from "./game";
 import { LOCALE, type GameRepo } from "./repo";
 import type { RushRecords, RushRow, RushRun, RushStore } from "./rushStore";
 
@@ -267,7 +267,7 @@ export async function answerRush(deps: RushDeps, userId: string, input: { run: u
   if (isQuestionExpired(state, now, config)) reason = "timeout";
   else {
     const [answers, judged] = await Promise.all([repo.getLiveAnswers(questionId), text ? repo.isJudgedWrong(questionId, text) : false]);
-    const index = buildAnswerIndex(answers.map((a) => ({ id: a.answerId, canonical: a.canonical, aliases: a.aliases, editorialTier: a.tier })));
+    const index = indexOf(answers);
     const found = matchAnswer(index, raw, judged ? new Set([text]) : undefined);
     if (found.matched) {
       const hit = answers.find((a) => a.answerId === found.answerId)!;

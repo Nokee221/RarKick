@@ -9,25 +9,25 @@ import { localDate } from "@/domain/time";
 import { ApiError, api, errorMessage, serverNow, type TodayView } from "./api";
 import { Icon, type IconName } from "./Icon";
 import { Crest, Splash } from "./parts";
+import { preparePictures } from "./pictures";
 import { SetupSheet } from "./SetupSheet";
+import { prepareSounds } from "./sound";
 import { dateLabel } from "./time";
-import { Cabinet } from "./screens/Cabinet";
 import { CreateClub } from "./screens/CreateClub";
 import { HowTo } from "./screens/HowTo";
 import { Login } from "./screens/Login";
 import { Match } from "./screens/Match";
 import { MyClub } from "./screens/MyClub";
 import { Result } from "./screens/Result";
-import { Rush } from "./screens/Rush";
 import { Table } from "./screens/Table";
 import { Today } from "./screens/Today";
 import { useScrollTop } from "./useScrollTop";
 
-/** Loaded only when opened: most players never see it. */
-const Clasico = dynamic(() => import("./screens/Clasico").then((m) => m.Clasico), {
-  ssr: false,
-  loading: () => <p className="m-auto text-text-3">Učitavanje…</p>,
-});
+/** Loaded only when opened: not needed for the daily match. */
+const Loading = () => <p className="m-auto text-text-3">Učitavanje…</p>;
+const Clasico = dynamic(() => import("./screens/Clasico").then((m) => m.Clasico), { ssr: false, loading: Loading });
+const Rush = dynamic(() => import("./screens/Rush").then((m) => m.Rush), { ssr: false, loading: Loading });
+const Cabinet = dynamic(() => import("./screens/Cabinet").then((m) => m.Cabinet), { ssr: false, loading: Loading });
 
 type Screen = "loading" | "login" | "club" | "today" | "match" | "result" | "table" | "myclub" | "cabinet" | "editclub" | "rush" | "duel" | "error";
 type Tab = "today" | "rush" | "duel" | "table";
@@ -134,6 +134,14 @@ export function Game({ demo }: { demo: boolean }) {
       () => undefined,
     );
   }, []);
+
+  // Before the kick-off, while the player looks at Danas: sounds and the ground of the match.
+  const kickoffAhead = screen === "today" && match?.status !== "finished";
+  useEffect(() => {
+    if (!kickoffAhead) return;
+    preparePictures("utakmica");
+    void prepareSounds();
+  }, [kickoffAhead]);
 
   // An installed game stays open for days: when a new day has begun, show its match.
   const shownDate = today?.date;

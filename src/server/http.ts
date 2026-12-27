@@ -1,15 +1,20 @@
 import "server-only";
 
-import { connection } from "next/server";
+import { after, connection } from "next/server";
 import { currentUserId } from "@/lib/supabase/session";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { GameError } from "./game";
+import { GameError, warmDay } from "./game";
 import { PROBA, probaRepo } from "./proba";
 import type { GameRepo } from "./repo";
 import { SupabaseRepo } from "./supabaseRepo";
 
 export function repo(): GameRepo {
   return PROBA ? probaRepo() : new SupabaseRepo(supabaseAdmin());
+}
+
+/** After the reply: gets the day's lists ready, so the next answer finds them in memory. */
+export function warmLater(): void {
+  after(() => warmDay(repo(), Date.now()).catch((e) => console.error("warm:", e)));
 }
 
 const NO_STORE = { "Cache-Control": "private, no-store" };

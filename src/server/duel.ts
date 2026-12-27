@@ -5,12 +5,12 @@
  */
 
 import { DUEL, advance, answerEnds, askRematch, createDuel, endDuel, giveAnswer, joinDuel, other, pickDuelQuestion, sideOf, type DuelAnswer, type DuelClub, type DuelState, type Side } from "@/domain/duel";
-import { buildAnswerIndex, matchAnswer } from "@/domain/matchAnswer";
+import { matchAnswer } from "@/domain/matchAnswer";
 import { normalizeAnswer } from "@/domain/normalize";
 import { rushPool } from "@/domain/rush";
 import { localDate } from "@/domain/time";
 import type { DuelStore, StoredDuel } from "./duelStore";
-import { GameError } from "./game";
+import { GameError, indexOf } from "./game";
 import { LOCALE, type Club, type GameRepo } from "./repo";
 
 export interface DuelDeps {
@@ -212,7 +212,7 @@ export async function answerDuel(deps: DuelDeps, userId: string, input: { code: 
 
   const questionId = asked.questionId!;
   const [answers, judged] = await Promise.all([deps.repo.getLiveAnswers(questionId), text ? deps.repo.isJudgedWrong(questionId, text) : false]);
-  const index = buildAnswerIndex(answers.map((a) => ({ id: a.answerId, canonical: a.canonical, aliases: a.aliases, editorialTier: a.tier })));
+  const index = indexOf(answers);
   const found = matchAnswer(index, raw, judged ? new Set([text]) : undefined);
   const hit = found.matched ? answers.find((a) => a.answerId === found.answerId)! : null;
 

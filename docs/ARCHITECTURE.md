@@ -171,6 +171,8 @@ Igrač na početnom ekranu (Danas) uključi podsjetnik (`src/ui/Reminder.tsx`): 
 - `answer_ms` (migracija `20261212000500`) je vrijeme od početka pitanja do odgovora, ograničeno na vrijeme za odgovor (`answer_seconds`, sada 20 s). Isteklo vrijeme se računa kao puno vrijeme, a stari redovi bez vrijednosti također. Mjeri ga server (`answerTime` u `src/domain/match.ts`).
 - Prikaz: top 50. Ako igrač nije među njima, ispod liste su njegov red i nekoliko igrača iznad i ispod njega.
 - Tabela se računa jednom za sve i čuva 30 sekundi u serverskom procesu (`Standings` u `src/server/supabaseRepo.ts`). Igrač koji je upravo završio utakmicu dobija tabelu pročitanu poslije njenog kraja, a ista tabela se čita najviše jednom u 3 sekunde.
+- Utakmica u toku: utakmica i odgovori čitaju se jednim upitom, a presude VAR-a samo kad odgovor nije tačno pogođen. Odgovor zato ide do baze 2 do 3 puta. Pitanja i liste odgovora za cijeli dan učitaju se u memoriju servera poslije odgovora na `/api/day`, `start` i `next` (`warmDay`).
+- Telefon skida zvukove jedan po jedan dok je otvoren „Danas“, a pozadine rezultata pri kraju utakmice. Slike i zvukovi se pamte 30 dana, pa nova slika mora dobiti novo ime.
 - Svježina: igračev red se uvijek računa svježe, a top 50 se kešira 60 s.
 - Indeks: `matches(date) WHERE status = 'finished'`.
 

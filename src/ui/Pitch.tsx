@@ -5,6 +5,7 @@
  * puts its nearest player on it.
  */
 
+import { memo } from "react";
 import { Backdrop, StageLights } from "./Stage";
 import { crestColor } from "./theme";
 
@@ -88,8 +89,8 @@ interface Props {
 /** Shirt numbers in FORMATION order. */
 const NUMBERS = [1, 4, 5, 8, 6, 10];
 
-/** Seen from a TV camera: the pitch is tilted away; players and goals stand up in it. */
-export function Pitch({ ball, possession, myColor, oppColor, banner, stage, slogan = "JEDNA UTAKMICA DNEVNO" }: Props) {
+/** Seen from a TV camera: the pitch is tilted away; players and goals stand up in it. Drawn again only when something on it changes. */
+export const Pitch = memo(function Pitch({ ball, possession, myColor, oppColor, banner, stage, slogan = "JEDNA UTAKMICA DNEVNO" }: Props) {
   const kits = kitColors(myColor, oppColor);
   const players = layoutPlayers(ball, possession, kits.me, kits.opp);
   const carrier = possession ? players.filter((p) => p.key.startsWith(possession)).find((p) => p.x === Math.max(3, Math.min(97, ballX(ball) + (possession === "me" ? -3.5 : 3.5))) && p.y === ballY(ball)) : null;
@@ -169,7 +170,7 @@ export function Pitch({ ball, possession, myColor, oppColor, banner, stage, slog
       )}
     </div>
   );
-}
+});
 
 /** Goalkeepers wear a kit of their own. */
 function keeperKit(key: string): string {

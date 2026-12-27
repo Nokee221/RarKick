@@ -1,6 +1,6 @@
 import { duelOpenFor } from "@/domain/duel";
 import { getToday } from "@/server/game";
-import { handle, repo } from "@/server/http";
+import { handle, repo, warmLater } from "@/server/http";
 import { rushTeaser } from "@/server/rush";
 import { rushDeps } from "@/server/rushDeps";
 import { currentUser } from "@/lib/supabase/session";
@@ -11,6 +11,7 @@ export async function GET() {
     const user = await currentUser();
     const db = repo();
     const today = await getToday(db, user?.id ?? null, Date.now());
+    warmLater();
     // The extra mode must never take the daily match down with it.
     const rush = await rushTeaser(rushDeps(), user?.id ?? null).catch((e) => {
       console.error("put do vrha:", e);

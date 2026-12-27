@@ -75,6 +75,8 @@ export interface MatchRow {
   corrected?: boolean;
   /** ms since epoch, null while the match is open. */
   finishedAt?: number | null;
+  /** The answers given so far, when they were read together with the match. */
+  answers?: AnswerRow[];
 }
 
 export interface AnswerRow {

@@ -16,9 +16,9 @@ const nextConfig: NextConfig = {
         { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
       ],
     },
-    // Pictures and sounds never change under the same name: phones keep them for a month.
-    ...["assets", "brand", "icons", "sounds"].map((dir) => ({
-      source: `/${dir}/:path*`,
+    // Pictures and sounds never change under the same name (a new picture gets a new name): phones keep them for a month.
+    ...["/assets/:path*", "/brand/:path*", "/icons/:path*", "/sounds/:path*", "/pozadine/:path*", "/:file(pozadina|stadion|gol-stadion).webp"].map((source) => ({
+      source,
       headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
     })),
   ],

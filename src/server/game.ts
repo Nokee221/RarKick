@@ -18,14 +18,14 @@ import {
   type MatchState,
   type Outcome,
 } from "@/domain/match";
-import { buildAnswerIndex, matchAnswer } from "@/domain/matchAnswer";
+import { buildAnswerIndex, matchAnswer, type AnswerIndex } from "@/domain/matchAnswer";
 import { normalizeAnswer } from "@/domain/normalize";
 import { CREST_COLORS, pickOpponent, type Opponent } from "@/domain/opponent";
 import { seedFrom, seededRandom } from "@/domain/random";
 import { TIER_LABELS, resolveTier } from "@/domain/tiers";
 import { addDays, localDate, localMinutes, monthRange } from "@/domain/time";
 import { varStatus, type VarStatus } from "@/domain/var";
-import { LOCALE, type AnswerRow, type Club, type DayInfo, type GameRepo, type MatchRow } from "./repo";
+import { LOCALE, type AnswerRow, type Club, type DayInfo, type GameRepo, type MatchRow, type SnapshotAnswer, type VarInfo } from "./repo";
 
 export type GameErrorCode =
   | "unauthorized"
@@ -255,7 +255,7 @@ interface Loaded {
 
 async function load(repo: GameRepo, row: MatchRow): Promise<Loaded> {
   const [answers, day, config] = await Promise.all([
-    repo.getMatchAnswers(row.id),
+    row.answers ?? repo.getMatchAnswers(row.id),
     repo.getDay(row.date, row.locale),
     repo.getConfig(),
   ]);
@@ -263,29 +263,40 @@ async function load(repo: GameRepo, row: MatchRow): Promise<Loaded> {
   return { row, answers, state: toState(row, answers, config.goalDistance), day, config };
 }
 
+/** What VAR has said about a match's answers. */
+interface Verdicts extends VarInfo {
+  /** position → question, for the answers that can have a verdict */
+  ids: Map<number, string>;
+}
+
+const NO_VERDICTS: Verdicts = { ids: new Map(), verdicts: [], dayFinal: false };
+
+/** Reads verdicts only if an answer can have one. `next`: the answer being given right now. */
+async function readVerdicts(repo: GameRepo, m: Loaded, next?: { position: number; normalized: string }): Promise<Verdicts> {
+  const texts: Array<{ position: number; normalized: string }> = m.answers.filter((a) => a.byVerdict || varStatus(a, null, false) !== null);
+  if (next) texts.push(next);
+  if (texts.length === 0) return NO_VERDICTS;
+  const qs = await Promise.all(texts.map((a) => repo.getDayQuestion(m.day.date, m.day.locale, a.position)));
+  const ids = new Map(texts.map((a, i) => [a.position, qs[i].questionId]));
+  return { ids, ...(await repo.getVarInfo(m.day.date, m.day.locale, [...new Set(ids.values())], texts.map((a) => a.normalized))) };
+}
+
 /**
  * The text itself if it was judged wrong for the question: it never passes as a typo. Only verdicts
  * from before the day count, so the rule is the same for everyone that day.
  */
-async function blockedTexts(repo: GameRepo, day: DayInfo, questionId: string, text: string, config: GameConfig): Promise<Set<string>> {
-  const { verdicts } = await repo.getVarInfo(day.date, day.locale, [questionId], [text]);
+function blockedTexts(info: Verdicts, day: DayInfo, questionId: string, config: GameConfig): Set<string> {
   return new Set(
-    verdicts
-      .filter((v) => v.verdict === "wrong" && (v.decidedAt === undefined || localDate(new Date(v.decidedAt), config.timezone) < day.date))
+    info.verdicts
+      .filter((v) => v.questionId === questionId && v.verdict === "wrong" && (v.decidedAt === undefined || localDate(new Date(v.decidedAt), config.timezone) < day.date))
       .map((v) => v.normalized),
   );
 }
 
-/** VAR status of each answer; reads verdicts only if an answer can have one. */
-async function varStatuses(repo: GameRepo, m: Loaded): Promise<Array<VarStatus | null>> {
-  const candidates = m.answers.filter((a) => a.byVerdict || varStatus(a, null, false) !== null);
-  if (candidates.length === 0) return m.answers.map(() => null);
-  const ids = new Map<number, string>();
-  const qs = await Promise.all(candidates.map((a) => repo.getDayQuestion(m.day.date, m.day.locale, a.position)));
-  candidates.forEach((a, i) => ids.set(a.position, qs[i].questionId));
-  const info = await repo.getVarInfo(m.day.date, m.day.locale, [...new Set(ids.values())], candidates.map((a) => a.normalized));
+/** VAR status of each answer. */
+function varStatuses(m: Loaded, info: Verdicts): Array<VarStatus | null> {
   return m.answers.map((a) => {
-    const qid = ids.get(a.position);
+    const qid = info.ids.get(a.position);
     if (!qid) return null;
     const v = info.verdicts.find((x) => x.questionId === qid && x.normalized === a.normalized)?.verdict;
     return varStatus(a, v, info.dayFinal);
@@ -294,10 +305,10 @@ async function varStatuses(repo: GameRepo, m: Loaded): Promise<Array<VarStatus |
 
 type DayQuestion = Awaited<ReturnType<GameRepo["getDayQuestion"]>>;
 
-/** `pre`: VAR statuses and the current question, already read. */
-async function view(repo: GameRepo, m: Loaded, pre?: { vars: Array<VarStatus | null>; question: DayQuestion }): Promise<MatchView> {
+/** `pre`: verdicts and the current question, already read. */
+async function view(repo: GameRepo, m: Loaded, pre?: { verdicts: Verdicts; question?: DayQuestion }): Promise<MatchView> {
   const { state, config, day } = m;
-  const vars = pre?.vars ?? (await varStatuses(repo, m));
+  const vars = varStatuses(m, pre?.verdicts ?? (await readVerdicts(repo, m)));
   let question: QuestionView | null = null;
   if (state.status === "in_progress" && state.questionStartedAt !== null) {
     const q = pre?.question ?? (await repo.getDayQuestion(day.date, day.locale, state.currentPosition));
@@ -461,20 +472,17 @@ async function seasonSummary(repo: GameRepo, userId: string, date: string, compe
  * `clock` gives the moment the timer starts (see nextQuestion).
  */
 export async function startMatch(repo: GameRepo, userId: string, now: number, clock: () => number = () => now): Promise<MatchView> {
-  if (!(await repo.getClub(userId))) throw new GameError("no_club", 403);
-
   const config = await repo.getConfig();
   const date = localDate(new Date(now), config.timezone);
+  const [club, open, existing] = await Promise.all([repo.getClub(userId), repo.getOpenMatch(userId), repo.getMatch(userId, date)]);
+  if (!club) throw new GameError("no_club", 403);
 
-  const open = await repo.getOpenMatch(userId);
   // A match begun just before midnight may still be finished (closeAbandoned leaves it alone).
   if (open && (open.date === date || (await closeAbandoned(repo, [open], now, date)) === 0)) return nextQuestion(repo, userId, now, clock);
-  const existing = await repo.getMatch(userId, date);
   if (existing?.status === "finished") throw new GameError("already_played", 409);
 
   await ensureDay(repo, date);
-  await repo.createMatch(userId, date, LOCALE);
-  return nextQuestion(repo, userId, now, clock);
+  return begin(repo, userId, await load(repo, await repo.createMatch(userId, date, LOCALE)), now, clock);
 }
 
 /**
@@ -483,10 +491,13 @@ export async function startMatch(repo: GameRepo, userId: string, now: number, cl
  * server's work does not eat into the player's time.
  */
 export async function nextQuestion(repo: GameRepo, userId: string, now: number, clock: () => number = () => now): Promise<MatchView> {
-  const m = await requireOpenMatch(repo, userId, now);
+  return begin(repo, userId, await requireOpenMatch(repo, userId, now), now, clock);
+}
+
+async function begin(repo: GameRepo, userId: string, m: Loaded, now: number, clock: () => number): Promise<MatchView> {
   if (m.state.status === "finished" || m.state.questionStartedAt !== null) return view(repo, m);
-  const [vars, question] = await Promise.all([
-    varStatuses(repo, m),
+  const [verdicts, question] = await Promise.all([
+    readVerdicts(repo, m),
     repo.getDayQuestion(m.day.date, m.day.locale, m.state.currentPosition),
   ]);
   const at = Math.max(now, clock());
@@ -495,7 +506,7 @@ export async function nextQuestion(repo: GameRepo, userId: string, now: number, 
     return view(repo, await load(repo, (await repo.getOpenMatch(userId))!));
   }
   const started: Loaded = { ...m, row: { ...m.row, questionStartedAt: at }, state: { ...m.state, questionStartedAt: at } };
-  return view(repo, started, { vars, question });
+  return view(repo, started, { verdicts, question });
 }
 
 /**
@@ -503,7 +514,8 @@ export async function nextQuestion(repo: GameRepo, userId: string, now: number, 
  * lost answer was the last one, the match is no longer open: send how it ended.
  */
 export async function currentMatch(repo: GameRepo, userId: string, now: number): Promise<MatchView> {
-  if (await repo.getOpenMatch(userId)) return view(repo, await requireOpenMatch(repo, userId, now));
+  const open = await repo.getOpenMatch(userId);
+  if (open) return view(repo, await settleExpired(repo, await load(repo, open), now));
   const today = localDate(new Date(now), (await repo.getConfig()).timezone);
   const last = (await repo.getMatch(userId, today)) ?? (await repo.getMatch(userId, addDays(today, -1)));
   if (!last) throw new GameError("no_open_match", 404);
@@ -563,15 +575,19 @@ export async function answerQuestion(
   let answerId: string | null = null;
   let canonical: string | null = null;
   let tier: Tier = 0;
+  let verdicts: Verdicts | null = null;
   let reason: AnswerResultView["reason"] = timedOut ? "timeout" : null;
 
   if (!timedOut) {
     const q = await repo.getDayQuestion(m.day.date, m.day.locale, position);
     const answers = await repo.getSnapshotAnswers(m.day.date, m.day.locale, q.questionId);
-    const index = buildAnswerIndex(
-      answers.map((a) => ({ id: a.answerId, canonical: a.canonical, aliases: a.aliases, editorialTier: a.tier })),
-    );
-    const match = matchAnswer(index, raw, await blockedTexts(repo, m.day, q.questionId, normalizeAnswer(raw), m.config));
+    const index = indexOf(answers);
+    let match = matchAnswer(index, raw);
+    // An exact spelling needs no verdict. For the rest one read serves both the check and the VAR marks.
+    if (!(match.matched && match.kind === "exact") && normalizeAnswer(raw)) {
+      verdicts = await readVerdicts(repo, m, { position, normalized: normalizeAnswer(raw) });
+      match = matchAnswer(index, raw, blockedTexts(verdicts, m.day, q.questionId, m.config));
+    }
     if (match.matched) {
       const hit = answers.find((a) => a.answerId === match.answerId)!;
       answerId = hit.answerId;
@@ -585,6 +601,7 @@ export async function answerQuestion(
   const result = submitAnswer(m.state, { position, tier, now }, m.config);
   if (!result.ok) throw new GameError(result.error === "match_finished" ? "no_open_match" : result.error, 409);
   const a = result.answer;
+  verdicts ??= await readVerdicts(repo, m);
   const saved = await persist(repo, m, result.state, [
     {
       position,
@@ -600,7 +617,7 @@ export async function answerQuestion(
     },
   ]);
 
-  const matchView = await view(repo, saved);
+  const matchView = await view(repo, saved, { verdicts });
   return {
     accepted: a.tier > 0,
     reason: a.timedOut ? "timeout" : reason,
@@ -613,6 +630,31 @@ export async function answerQuestion(
     displayBall: a.displayPosition,
     match: matchView,
   };
+}
+
+const indexes = new WeakMap<SnapshotAnswer[], AnswerIndex>();
+
+/** The lists are shared by all players, so each is made ready for searching once. */
+export function indexOf(answers: SnapshotAnswer[]): AnswerIndex {
+  let index = indexes.get(answers);
+  if (!index) {
+    index = buildAnswerIndex(answers.map((a) => ({ id: a.answerId, canonical: a.canonical, aliases: a.aliases, editorialTier: a.tier })));
+    indexes.set(answers, index);
+  }
+  return index;
+}
+
+/**
+ * Reads the day's questions and answer lists before anybody needs them, so a server that has
+ * just started does not make the first answer wait. Costs nothing while they are kept.
+ */
+export async function warmDay(repo: GameRepo, now: number): Promise<void> {
+  const date = localDate(new Date(now), (await repo.getConfig()).timezone);
+  const day = await repo.getDay(date, LOCALE);
+  if (!day?.prepared) return;
+  await Promise.all(
+    day.questionIds.flatMap((id, i) => [repo.getDayQuestion(date, LOCALE, i), repo.getSnapshotAnswers(date, LOCALE, id).then(indexOf)]),
+  );
 }
 
 /** Minutes after midnight in which yesterday's match may still be finished. */

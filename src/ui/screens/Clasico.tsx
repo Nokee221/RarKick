@@ -9,7 +9,7 @@ import { Crest, ErrorText, OutlineButton, PrimaryButton } from "../parts";
 import { useScrollTop } from "../useScrollTop";
 import { AnswerForm } from "../AnswerForm";
 import { Pitch } from "../Pitch";
-import { playSound, stopSound, unlockSounds } from "../sound";
+import { playSound, prepareSounds, stopSound, unlockSounds } from "../sound";
 import { TIER_STYLES, shortClub } from "../theme";
 import { SoundToggle } from "./Match";
 
@@ -139,6 +139,7 @@ export function Clasico({ player, sound = true, onPlaying, invite = null }: Prop
   }, [code, send, enter]);
 
   useEffect(() => {
+    void prepareSounds();
     window.addEventListener("pointerdown", unlockSounds, { once: true });
     return () => {
       window.removeEventListener("pointerdown", unlockSounds);

@@ -80,6 +80,7 @@ select jobname, schedule, command, active from cron.job order by jobname;
 | 24.–26.12.2026. | 132 pitanja arhivirana mimo ovog dnevnika (vjerovatno u admin panelu), primijećeno 26.12. | nema |
 | 26.12.2026. | arhivirano 287 apstraktnih pitanja (navike, mišljenja, razlozi, osjećaji). Ukupno 1.224 odobrena, 439 arhiviranih, 30 nacrta. Utakmica za 27.12. poništena prije igranja i ponovo izvučena | `apstraktna.kopija-1798301541809.json` |
 | 26.12.2026. | dopunjene liste odgovora: 5.463 nova odgovora u 80 pitanja s kratkim listama i 48.039 načina pisanja, prenesenih između pitanja, ukupno preko 1.190 pitanja. Isključeno 8 pogrešnih odgovora (`active = false`). Preskočeno 10 pitanja čiji je dan već pripremljen. U bazi 287.307 odgovora i 475.223 zapisa, s arhiviranim. Preneseni zapisi provjereni po uzorku | `liste-dio0`–`liste-dio3` (`.povrat-*.json`), `ugaseni.kopija-1798303149699.json` |
+| 27.12.2026. | čišćenje cijele baze: arhivirana 223 pitanja (216 neodređenih, 7 preuskih), promijenjen tekst 205 pitanja, isključena 4 loša odgovora, dodano 12 novijih igrača u pitanje o reprezentaciji BiH. Preskočen novi tekst jednog pitanja iz utakmice za 27.12. Ukupno 999 odobrenih, 664 arhivirana (2 su arhivirana mimo ovog dnevnika), 30 nacrta | `ciscenje.kopija-1798331765038.json`, `bih-paket.povrat-1798331782026.json` |
 
 VAR presude i izmjene u admin panelu nastaju redovno i ne upisuju se ovdje.
 

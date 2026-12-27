@@ -37,6 +37,8 @@ Upisana pitanja su odmah u igri. S `"draft": true` pitanje ostaje nacrt dok ga n
 | Navedi voće, npr. jabuku | daje odgovor | Navedi voće |
 | Navedi predsjednika BiH | premalo odgovora, mijenja se | Navedi državu koja ima predsjednika i premijera |
 | Navedi razlog zbog kojeg se parovi svađaju | apstraktno, nije znanje | Navedi bračni par iz historije |
+| Navedi nešto što je ravno | neodređeno, odgovara bilo šta | Navedi geometrijski oblik |
+| Navedi vrstu povrća (biljku čiji se plod, list ili korijen koristi kao povrće) | pretrpan tekst | Navedi povrće |
 | Navedi nešto plavo | nema granice | Navedi državu koja ima plavu boju na zastavi |
 
 ## Odgovori

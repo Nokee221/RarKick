@@ -32,6 +32,7 @@ Datumi su po našem vremenu. Upisi do 22.12.2026. su složeni naknadno, iz istor
 | `20261222000100_competition` | tabela može izostaviti igrače (admin, diskvalifikacija) | 22.12.2026. |
 | `20261223000100_rush` | mod „Put do vrha“, zatvoren (samo testeri) | 24.12.2026. (zajedno sa sljedećom, kao jedna skripta) |
 | `20261224000100_duel` | mod 1 na 1, zatvoren (samo testeri) | 24.12.2026. |
+| `20261227000100_leaderboard_one_pass` | tabela se računa u jednom prolazu, brža je odmah poslije brisanja; podaci se ne mijenjaju | **čeka, nije pokrenuto** |
 
 ## Ostale skripte (`supabase/`)
 
@@ -92,5 +93,6 @@ VAR presude i izmjene u admin panelu nastaju redovno i ne upisuju se ovdje.
 |---|---|
 | prije 2.1.2027. | adresa za poslove u pozadini na `https://dnevniderbi.com`, prije nego stara adresa počne preusmjeravati (naredba je na dnu `schedule.sql`) |
 | noć 1.1. na 2.1.2027. | kopija baze, brisanje rezultata odigranih do 1.1. uključujući i taj dan, i iz oba nova moda (uz potvrdu). Prijedlog: iskorištena pitanja se **ne vraćaju**, da se u takmičenju ne ponove |
+| noć 1.1. na 2.1.2027, odmah poslije brisanja | `analyze;` u SQL Editoru, da baza odmah zna koliko je redova ostalo |
 | noć 1.1. na 2.1.2027, poslije brisanja | `takmicenje.sql` |
 | sredina ili kraj januara | otvaranje Puta do vrha za sve po `PUT-DO-VRHA.md`; 1 na 1 se otvara odvojeno |

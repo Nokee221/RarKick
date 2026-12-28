@@ -2,6 +2,8 @@
 -- and then joined; right after a wipe the database does not yet know how many
 -- players there are and compared every player with every other. Same rules, same
 -- columns, same rights; no data is changed.
+-- force_custom_plan: a plan remembered from an empty table is very slow once the
+-- table fills up (the evening the competition starts), so plan every call.
 
 create or replace function public.leaderboard(p_from date default null, p_to date default null)
 returns table (
@@ -24,6 +26,7 @@ returns table (
 language sql
 stable
 set search_path = ''
+set plan_cache_mode = 'force_custom_plan'
 as $$
   with full_time as (
     select coalesce((select (value #>> '{}')::integer * 1000 from public.app_config where key = 'answer_seconds'), 20000) as ms

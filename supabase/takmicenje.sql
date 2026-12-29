@@ -8,7 +8,7 @@
 
 do $$
 declare
-  klubovi text[] := array['FK TEST', 'UPISI ADEMOV KLUB'];
+  klubovi text[] := array['FK TEST', 'FK Klotivac'];
   fali text;
 begin
   select string_agg(n, ', ') into fali

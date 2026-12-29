@@ -42,7 +42,7 @@ Datumi su po našem vremenu. Upisi do 22.12.2026. su složeni naknadno, iz istor
 | `provjera-prije-takmicenja.sql` | samo čita: pokazuje šta još nije gotovo prije takmičenja | može se pokrenuti kad god |
 | `brisanje-probnih.sql` | briše probne utakmice do 1.1.2027. (uključujući i taj dan) i probne igre iz oba nova moda; obrisano odloži u dio baze `kopija` | **nije pokrenuta**, prije 31.12. se sama zaustavi |
 | `vrati-probne.sql` | vraća sve što je obrisano | samo ako nešto pođe po zlu |
-| `takmicenje.sql` | takmičenje za nagradu od 2.1. do 31.1.2027.; igrači vide samo jednu tabelu „Januar" | **nije pokrenuta**; u spisak prvo upisati naziv Ademovog kluba, inače se zaustavi |
+| `takmicenje.sql` | takmičenje za nagradu od 2.1. do 31.1.2027.; igrači vide samo jednu tabelu „Januar" | **nije pokrenuta**; ne takmiče se admini, FK TEST i FK Klotivac |
 
 Pokrenuta verzija `schedule.sql` s pravom adresom i ključem je van projekta, u `D:\fq-assets\deploy`. Sadrži tajni ključ, pa se ne dijeli i ne commita.
 

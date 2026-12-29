@@ -9,6 +9,7 @@ import { localDate } from "@/domain/time";
 import { ApiError, api, errorMessage, serverNow, type TodayView } from "./api";
 import { Icon, type IconName } from "./Icon";
 import { Crest, Splash } from "./parts";
+import { PauseSheet } from "./PauseSheet";
 import { preparePictures } from "./pictures";
 import { SetupSheet } from "./SetupSheet";
 import { prepareSounds } from "./sound";
@@ -83,6 +84,8 @@ export function Game({ demo }: { demo: boolean }) {
   /** A match was finished since the game was opened. */
   const [justPlayed, setJustPlayed] = useState(false);
   const [rankBefore, setRankBefore] = useState<number | null>(null);
+  /** Day on which the message about the pause was closed. */
+  const [pauseSeen, setPauseSeen] = useState("");
   const [error, setError] = useState("");
 
   const apply = useCallback((t: TodayView) => {
@@ -166,7 +169,7 @@ export function Game({ demo }: { demo: boolean }) {
       await fn();
     } catch (e) {
       if (e instanceof ApiError && e.code === "unauthorized") return void load();
-      if (e instanceof ApiError && e.code === "already_played") return void load();
+      if (e instanceof ApiError && ["already_played", "day_unavailable"].includes(e.code)) return void load();
       setError(errorMessage(e));
     } finally {
       setBusy(false);
@@ -221,6 +224,7 @@ export function Game({ demo }: { demo: boolean }) {
     });
 
   const club = today?.club ?? null;
+  const pauseNews = screen === "today" && match?.status !== "in_progress" && today?.pause?.now && pauseSeen !== today.date ? today.pause : null;
   const inMode = screen === "rush" || screen === "duel";
   const inMatch = screen === "match" || (inMode && modePlaying);
   /** Screens with the title and the tabs. */
@@ -283,6 +287,7 @@ export function Game({ demo }: { demo: boolean }) {
           club={club}
           opponent={today.opponent}
           match={match}
+          pause={today.pause}
           rules={today.rules}
           season={today.season}
           form={today.form ?? []}
@@ -300,7 +305,7 @@ export function Game({ demo }: { demo: boolean }) {
       )}
       {screen === "match" && club && match && <Match club={club} match={match} onMatch={onMatch} onFinished={onFinished} />}
       {screen === "result" && club && match && (
-        <Result club={club} match={match} rank={today?.season?.rank ?? null} rankBefore={rankBefore} onBack={() => setScreen("today")} onShowTable={() => setScreen("table")} />
+        <Result club={club} match={match} rank={today?.season?.rank ?? null} rankBefore={rankBefore} resumes={today?.pause?.resumes} onBack={() => setScreen("today")} onShowTable={() => setScreen("table")} />
       )}
       {screen === "table" && today && <Table today={today.date} competition={today.competition} />}
       {screen === "myclub" && club && (
@@ -347,7 +352,9 @@ export function Game({ demo }: { demo: boolean }) {
       )}
 
       {/* After the first match, or in the game opened from its new icon by somebody who has already played. */}
-      {howto === "closed" && ["result", "today", "table"].includes(screen) && (justPlayed || today?.form?.some(Boolean)) && <SetupSheet afterMatch={justPlayed} />}
+      {howto === "closed" && !pauseNews && ["result", "today", "table"].includes(screen) && (justPlayed || today?.form?.some(Boolean)) && <SetupSheet afterMatch={justPlayed} resumes={today?.pause?.resumes} />}
+
+      {pauseNews && today && <PauseSheet pause={pauseNews} onClose={() => setPauseSeen(today.date)} />}
 
       {howto !== "closed" && <HowTo cta={howto === "before-play" ? "Kreni na utakmicu" : "Razumijem"} answerSeconds={today?.rules.answerSeconds ?? 25} rush={screen === "rush"} onClose={closeHowto} />}
     </Shell>

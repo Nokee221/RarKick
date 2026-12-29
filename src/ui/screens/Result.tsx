@@ -13,11 +13,13 @@ interface Props {
   /** Place in the table now, and before the match. */
   rank: number | null;
   rankBefore: number | null;
+  /** Day of the next match, when it is not tomorrow. */
+  resumes?: string;
   onBack: () => void;
   onShowTable: () => void;
 }
 
-export function Result({ club, match, rank, rankBefore, onBack, onShowTable }: Props) {
+export function Result({ club, match, rank, rankBefore, resumes, onBack, onShowTable }: Props) {
   const points = match.result?.points ?? 0;
   const pending = match.history.filter((h) => h.var === "pending").length;
 
@@ -39,7 +41,7 @@ export function Result({ club, match, rank, rankBefore, onBack, onShowTable }: P
       </div>
 
       {pending > 0 && <VarNote count={pending} />}
-      <ReminderOffer />
+      <ReminderOffer resumes={resumes} />
 
       <div className="mt-auto flex flex-col gap-1">
         <PrimaryButton onClick={onShowTable}>Pogledaj tabelu</PrimaryButton>

@@ -213,6 +213,7 @@ export class SupabaseRepo implements GameRepo {
       answerMaxLength: v.answer_max_length ?? DEFAULT_CONFIG.answerMaxLength,
       timezone: v.timezone ?? DEFAULT_CONFIG.timezone,
       competition: parseCompetition(v.competition),
+      pause: DEFAULT_CONFIG.pause,
       rush: parseRush(v.rush),
       duel: parseDuel(v.duel),
     };

@@ -5,6 +5,7 @@ import { call } from "./api";
 import { syncSubscription, testMessage, type PushDeps } from "./pushClient";
 import { Icon } from "./Icon";
 import { Row, Steps, Switch } from "./Row";
+import { shortDate } from "./time";
 
 type State = "loading" | "off" | "on" | "busy" | "denied" | "iphone" | "unsupported" | "error";
 
@@ -179,7 +180,7 @@ function IphoneSteps() {
  * Offer card after the match (Result). Shown only while the reminder can still be turned on and the player
  * has not said "Ne sad" in the last few days; says thanks once it is on.
  */
-export function ReminderOffer() {
+export function ReminderOffer({ resumes }: { resumes?: string }) {
   const { state, test, turnOn } = useReminder();
   const [snoozed, setSnoozed] = useState(true);
   const [turnedOn, setTurnedOn] = useState(false);
@@ -231,7 +232,7 @@ export function ReminderOffer() {
           <Icon name="bell" />
         </span>
         <span className="flex flex-col text-[14px] leading-snug">
-          <b className="text-[16px]">Sutra nova utakmica</b>
+          <b className="text-[16px]">{resumes ? `Nova utakmica je ${shortDate(resumes)}` : "Sutra nova utakmica"}</b>
           <span className="text-text-2">
             {state === "error"
               ? "Nije uspjelo. Pokušaj ponovo."

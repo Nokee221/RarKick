@@ -3,6 +3,7 @@ import "server-only";
 import webpush from "web-push";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { requireEnv } from "@/lib/env";
+import { isPaused } from "@/domain/pause";
 import { localDate } from "@/domain/time";
 import { TEST_MESSAGE, reminderMessage, reminderTargets, type PushSubscriptionInput, type PushSubscriptionRow } from "@/domain/reminder";
 import { repo } from "./http";
@@ -62,6 +63,7 @@ export async function sendReminders(now = new Date()) {
   const db = supabaseAdmin();
   const config = await repo().getConfig();
   const today = localDate(now, config.timezone);
+  if (isPaused(config.pause, today)) return { date: today, sent: 0, skipped: 0, removed: 0, failed: 0 };
 
   const subs = await all<PushSubscriptionRow>((a, b) => db.from("push_subscriptions").select("endpoint, user_id, p256dh, auth").order("endpoint").range(a, b));
   if (!subs.length) return { date: today, sent: 0, skipped: 0, removed: 0, failed: 0 };

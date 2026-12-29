@@ -11,7 +11,7 @@ import { InstallApp } from "../InstallApp";
 import { ErrorText, MadeBy, MatchScore, MoveSquares, PrimaryButton, VarNote } from "../parts";
 import { ReminderCard } from "../Reminder";
 import { StageThumb } from "../Stage";
-import { daysLeft, leftText, monthName, pointsWord, untilMidnight, winsWord } from "../time";
+import { daysLeft, leftText, monthName, pointsWord, shortDate, untilMidnight, winsWord } from "../time";
 
 export function Countdown() {
   const [now, setNow] = useState<number | null>(null);
@@ -29,6 +29,7 @@ interface Props {
   club: Club;
   opponent: Opponent;
   match: MatchView | null;
+  pause: TodayView["pause"];
   rules: { questions: number; answerSeconds: number };
   season: TodayView["season"];
   competition: TodayView["competition"];
@@ -46,7 +47,7 @@ interface Props {
   onDemoReset: () => void;
 }
 
-export function Today({ date, club, opponent, match, rules, season, competition, form, rush, busy, error, demo, onPlay, onShowTable, onShowRush, onShowDuel, onDemoReset }: Props) {
+export function Today({ date, club, opponent, match, pause, rules, season, competition, form, rush, busy, error, demo, onPlay, onShowTable, onShowRush, onShowDuel, onDemoReset }: Props) {
   const finished = match?.status === "finished";
   const inProgress = match?.status === "in_progress";
   const pending = finished ? match.history.filter((h) => h.var === "pending").length : 0;
@@ -55,24 +56,32 @@ export function Today({ date, club, opponent, match, rules, season, competition,
   return (
     <div className="flex flex-1 flex-col gap-3 px-4 pb-5 lg:overflow-y-auto [&>*]:shrink-0">
       {/* Today's match, seen through the goal */}
-      <section className="card card-gold goal-view flex flex-col gap-3.5 overflow-hidden px-3.5 pt-[76px] pb-3.5">
-        <MatchScore club={club} opponent={opponent} middle={match ? `${match.goalsFor}:${match.goalsAgainst}` : "danas"} big={Boolean(match)} />
-        {finished && match ? (
-          <MoveSquares history={match.history} />
-        ) : (
-          <>
-            <ErrorText>{error}</ErrorText>
-            <PrimaryButton onClick={onPlay} disabled={busy}>
-              {busy ? "Učitavam…" : inProgress ? "Nastavi utakmicu" : "Igraj utakmicu"}
-            </PrimaryButton>
-            <div className="grid grid-cols-3 divide-x divide-white/15 pt-1 text-center">
-              <Fact value={String(rules.questions)} label="pitanja" />
-              <Fact value={String(Math.round((rules.questions * (rules.answerSeconds + 8)) / 60))} label="minute" />
-              <Fact value="+3" label="za pobjedu" />
-            </div>
-          </>
-        )}
-      </section>
+      {pause?.now && !inProgress ? (
+        <section className="card card-gold goal-view flex flex-col items-center gap-2 overflow-hidden px-4 pt-[84px] pb-6 text-center">
+          <span className="text-[16px] text-text-2">Sljedeća utakmica</span>
+          <strong className="font-display text-[68px] leading-none font-bold text-gold">{shortDate(pause.resumes)}</strong>
+          <span className="text-[17px] font-semibold">Tada počinje liga za nagrade.</span>
+        </section>
+      ) : (
+        <section className="card card-gold goal-view flex flex-col gap-3.5 overflow-hidden px-3.5 pt-[76px] pb-3.5">
+          <MatchScore club={club} opponent={opponent} middle={match ? `${match.goalsFor}:${match.goalsAgainst}` : "danas"} big={Boolean(match)} />
+          {finished && match ? (
+            <MoveSquares history={match.history} />
+          ) : (
+            <>
+              <ErrorText>{error}</ErrorText>
+              <PrimaryButton onClick={onPlay} disabled={busy}>
+                {busy ? "Učitavam…" : inProgress ? "Nastavi utakmicu" : "Igraj utakmicu"}
+              </PrimaryButton>
+              <div className="grid grid-cols-3 divide-x divide-white/15 pt-1 text-center">
+                <Fact value={String(rules.questions)} label="pitanja" />
+                <Fact value={String(Math.round((rules.questions * (rules.answerSeconds + 8)) / 60))} label="minute" />
+                <Fact value="+3" label="za pobjedu" />
+              </div>
+            </>
+          )}
+        </section>
+      )}
 
       {pending > 0 && <VarNote count={pending} />}
       {finished && match.corrected && <p className="m-0 px-1 text-[14px] text-text-2">Rezultat je naknadno ispravljen nakon provjere tvojih odgovora.</p>}
@@ -86,7 +95,7 @@ export function Today({ date, club, opponent, match, rules, season, competition,
           <span className="flex items-baseline justify-between gap-3">
             <span className="flex items-baseline gap-2">
               <span className="font-display text-[44px] leading-none font-bold text-gold">{season.rank ? `${season.rank}.` : "–"}</span>
-              <span className="text-[14px] text-text-2">{season.rank ? `mjesto od ${season.totalClubs}` : "odigraj prvu utakmicu"}</span>
+              <span className="text-[14px] text-text-2">{season.rank ? `mjesto od ${season.totalClubs}` : pause?.now ? `utakmice od ${shortDate(pause.resumes)}` : "odigraj prvu utakmicu"}</span>
             </span>
             <span className="flex items-baseline gap-2">
               <span className="font-display text-[38px] leading-none font-bold">{season.points}</span>
@@ -96,12 +105,12 @@ export function Today({ date, club, opponent, match, rules, season, competition,
         </button>
       )}
 
-      {finished && (
+      {finished && !pause?.now && (
         <div className="card flex items-center gap-3.5 px-4 py-3">
           <Icon name="clock" className="text-gold" />
-          <span className="flex-1 text-[15px] font-semibold">Nova utakmica za</span>
+          <span className="flex-1 text-[15px] font-semibold">{pause ? "Nova utakmica" : "Nova utakmica za"}</span>
           <span className="font-display text-[26px] leading-none font-bold">
-            <Countdown />
+            {pause ? shortDate(pause.resumes) : <Countdown />}
           </span>
         </div>
       )}

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isPaused } from "@/domain/pause";
 import { addDays, localDate, localMinutes } from "@/domain/time";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { runVerdicts, type VerdictRunResult } from "./aiVerdicts";
@@ -29,7 +30,7 @@ export const PREPARE_AHEAD_FROM = 11 * 60 + 30;
  *   2. about once an hour, AI verdicts and corrections (needs ANTHROPIC_API_KEY);
  *      always before step 3 closes a day, because a closed day is not corrected
  *   3. aggregate finished days: statistics, and the day becomes final
- *   4. prepare today, and from 11:30 also tomorrow
+ *   4. prepare today, and from 11:30 also tomorrow (days of a pause are left out)
  */
 export async function runDaily(now = Date.now()): Promise<DailyRunResult> {
   const r = repo();
@@ -65,23 +66,18 @@ export async function runDaily(now = Date.now()): Promise<DailyRunResult> {
     report("aggregate", e);
   }
 
-  try {
-    await ensureDay(r, today);
-    result.todayPrepared = true;
-  } catch (e) {
-    result.todayPrepared = e instanceof GameError ? e.code : "failed";
-    report("prepare today", e);
-  }
-
-  if (localMinutes(new Date(now), config.timezone) >= PREPARE_AHEAD_FROM) {
+  const prepare = async (date: string, step: string): Promise<boolean | string> => {
+    if (isPaused(config.pause, date)) return "paused";
     try {
-      await ensureDay(r, addDays(today, 1));
-      result.tomorrowPrepared = true;
+      await ensureDay(r, date);
+      return true;
     } catch (e) {
-      result.tomorrowPrepared = e instanceof GameError ? e.code : "failed";
-      report("prepare tomorrow", e);
+      report(step, e);
+      return e instanceof GameError ? e.code : "failed";
     }
-  }
+  };
+  result.todayPrepared = await prepare(today, "prepare today");
+  if (localMinutes(new Date(now), config.timezone) >= PREPARE_AHEAD_FROM) result.tomorrowPrepared = await prepare(addDays(today, 1), "prepare tomorrow");
 
   return result;
 }

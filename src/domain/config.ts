@@ -8,6 +8,7 @@
 
 import type { Competition } from "./competition";
 import type { DuelSettings } from "./duel";
+import type { Pause } from "./pause";
 import { DEFAULT_RUSH, type RushSettings } from "./rush";
 
 /** Rarity tier of a valid answer. 0 means wrong, unrecognized or timed out. */
@@ -30,6 +31,8 @@ export interface GameConfig {
   timezone: string;
   /** The prize competition, null when there is none. */
   competition: Competition | null;
+  /** Days without a match, null when there are none. */
+  pause: Pause | null;
   /** The "Put do vrha" mode; closed until opened in app_config. */
   rush: RushSettings;
   /** The "El Clasico" mode; null until its migration has run. */
@@ -48,6 +51,8 @@ export const DEFAULT_CONFIG: GameConfig = {
   answerMaxLength: 60,
   timezone: "Europe/Sarajevo",
   competition: null,
+  // Between the test matches and the prize competition.
+  pause: { from: "2026-12-31", to: "2027-01-01" },
   rush: DEFAULT_RUSH,
   duel: null,
 };

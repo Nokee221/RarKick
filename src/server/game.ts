@@ -5,6 +5,7 @@
  */
 
 import { competitionPhase, type Competition } from "@/domain/competition";
+import { isPaused, pauseView } from "@/domain/pause";
 import { CLUB_NAME, DISPLAY_NAME, cleanName, validateName, type ClubFieldError } from "@/domain/club";
 import type { GameConfig, Tier } from "@/domain/config";
 import { NotEnoughQuestionsError, pickDailyQuestions } from "@/domain/dailySet";
@@ -134,6 +135,7 @@ export async function ensureDay(repo: GameRepo, date: string, locale = LOCALE): 
   if (existing?.prepared) return existing;
 
   const config = await repo.getConfig();
+  if (isPaused(config.pause, date)) throw new GameError("day_unavailable", 503);
   let questionIds: string[];
   let opponent: Opponent;
   let source: "manual" | "auto";
@@ -388,7 +390,8 @@ async function requireOpenMatch(repo: GameRepo, userId: string, now: number): Pr
 export async function getToday(repo: GameRepo, userId: string | null, now: number) {
   const config = await repo.getConfig();
   const date = localDate(new Date(now), config.timezone);
-  const day = await ensureDay(repo, date);
+  const pause = pauseView(config.pause, date);
+  const day = pause?.now ? null : await ensureDay(repo, date);
   const [club, crestIds, todays] = await Promise.all([userId ? repo.getClub(userId) : null, repo.listActiveCrestIds(), userId ? todaysMatch(repo, userId, now, date) : null]);
   const match = todays?.match ?? null;
   // After the match: settling it may have just finished it.
@@ -397,7 +400,9 @@ export async function getToday(repo: GameRepo, userId: string | null, now: numbe
     : [null, []];
   return {
     date,
-    opponent: day.opponent,
+    // Nobody plays during a pause, but pages opened before it still draw an opponent.
+    opponent: day?.opponent ?? pickOpponent(date, crestIds),
+    pause,
     club,
     match,
     crestIds,

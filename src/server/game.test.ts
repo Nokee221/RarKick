@@ -451,6 +451,33 @@ describe("clubs and today", () => {
   });
 });
 
+describe("during a pause", () => {
+  const DURING = Date.parse("2026-12-31T09:00:00Z");
+
+  it("draws nothing, starts nothing and says when the next match is", async () => {
+    const view = await getToday(repo, USER, DURING);
+    expect(view.pause).toEqual({ now: true, resumes: "2027-01-02" });
+    expect(view.match).toBeNull();
+    await expectGameError(startMatch(repo, USER, DURING), "day_unavailable");
+    expect(await repo.getDay("2026-12-31", LOCALE)).toBeNull();
+    expect(repo.matches.size).toBe(0);
+  });
+
+  it("lets a match that midnight caught in the middle go on", async () => {
+    await startMatch(repo, USER, Date.parse("2026-12-30T22:59:55Z"));
+    const after = await getToday(repo, USER, Date.parse("2026-12-30T23:00:05Z"));
+    expect(after.pause?.now).toBe(true);
+    expect(after.match?.status).toBe("in_progress");
+  });
+
+  it("is announced the day before and over on the day of the next match", async () => {
+    expect((await getToday(repo, USER, Date.parse("2026-12-30T09:00:00Z"))).pause).toEqual({ now: false, resumes: "2027-01-02" });
+    const next = Date.parse("2027-01-02T09:00:00Z");
+    expect((await getToday(repo, USER, next)).pause).toBeNull();
+    expect((await startMatch(repo, USER, next)).status).toBe("in_progress");
+  });
+});
+
 describe("without enough questions", () => {
   it("reports the day as unavailable instead of crashing", async () => {
     const empty = new MemoryRepo(seed().slice(0, 5));

@@ -5,12 +5,15 @@ import type { LeaderboardView, Period } from "@/server/leaderboard";
 import type { Club } from "@/server/repo";
 import type { ClubView } from "@/server/trophies";
 import type { Opponent } from "@/domain/opponent";
+import type { PauseView } from "@/domain/pause";
 import type { RushAnswerView, RushHome, RushView } from "@/server/rush";
 import type { RushRow } from "@/server/rushStore";
 
 export interface TodayView {
   date: string;
   opponent: Opponent;
+  /** Today or tomorrow is without a match. */
+  pause?: PauseView | null;
   club: Club | null;
   match: MatchView | null;
   crestIds: number[];

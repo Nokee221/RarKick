@@ -85,6 +85,7 @@ select jobname, schedule, command, active from cron.job order by jobname;
 | 27.12.2026. | pročitani svi najčešći i srednji odgovori (nivoi 1 i 2) u 999 aktivnih pitanja: isključeno 192 loša odgovora (`active = false`), promijenjen nivo za 39 odgovora, tekst 2 pitanja i naziv 4 odgovora. Zbog utakmice za 27.12. preskočeno je u 3 pitanja: 3 isključenja i 3 nivoa. Nivoi 3 i 4 nisu čitani | `losi-odgovori.kopija-1798332699292.json` |
 | 27.12.2026. | pročitani rijetki i vrlo rijetki odgovori (nivoi 3 i 4) u 999 aktivnih pitanja: isključen 771 loš odgovor (`active = false`), promijenjen tekst 1 pitanja i naziv 34 odgovora. U pitanjima „na slovo“ imena koja se javljaju i u drugom pitanju provjerena su samo programom. Zbog utakmice za 27.12. preskočeno je 7 isključenja i 1 naziv. Broj pitanja je isti: 999 odobrenih, 664 arhivirana, 30 nacrta | `losi-rijetki.kopija-1798333975783.json` |
 | 29.12.2026. | upisano ono što je 27.12. preskočeno zbog utakmice: u 5 pitanja isključeno 10 loših odgovora (`active = false`), promijenjen nivo za 3 odgovora, naziv 1 odgovora i tekst 1 pitanja | `ceka-27.kopija-1798501587139.json` |
+| 29.12.2026. | 314 odobrenih pitanja vraćeno u nacrte, jer im se svi tačni odgovori ne mogu napisati (npr. pjesma, film ili poznata osoba na neko slovo). Odgovori nisu dirani. Još 4 takva pitanja su u utakmici za 29.12. i sklanjaju se poslije nje. Ukupno 685 odobrenih, 344 nacrta, 664 arhivirana. Pravilo ubuduće: pitanje ide u igru samo ako mu se može napisati cijeli spisak odgovora | `beskrajna.kopija-1798502938307.json` (u njoj su id-jevi za povrat) |
 
 VAR presude i izmjene u admin panelu nastaju redovno i ne upisuju se ovdje.
 
@@ -92,6 +93,7 @@ VAR presude i izmjene u admin panelu nastaju redovno i ne upisuju se ovdje.
 
 | Kada | Šta |
 |---|---|
+| od 30.12.2026. | skloniti u nacrte i preostala 4 pitanja iz utakmice za 29.12. (`ceka` u kopiji) |
 | prije 2.1.2027. | adresa za poslove u pozadini na `https://dnevniderbi.com`, prije nego stara adresa počne preusmjeravati (naredba je na dnu `schedule.sql`) |
 | noć 1.1. na 2.1.2027. | kopija baze, brisanje rezultata odigranih do 1.1. uključujući i taj dan, i iz oba nova moda (uz potvrdu). Prijedlog: iskorištena pitanja se **ne vraćaju**, da se u takmičenju ne ponove |
 | noć 1.1. na 2.1.2027, odmah poslije brisanja | `analyze;` u SQL Editoru, da baza odmah zna koliko je redova ostalo |

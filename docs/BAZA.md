@@ -32,7 +32,7 @@ Datumi su po našem vremenu. Upisi do 22.12.2026. su složeni naknadno, iz istor
 | `20261222000100_competition` | tabela može izostaviti igrače (admin, diskvalifikacija) | 22.12.2026. |
 | `20261223000100_rush` | mod „Put do vrha“, zatvoren (samo testeri) | 24.12.2026. (zajedno sa sljedećom, kao jedna skripta) |
 | `20261224000100_duel` | mod 1 na 1, zatvoren (samo testeri) | 24.12.2026. |
-| `20261227000100_leaderboard_one_pass` | tabela se računa u jednom prolazu, brža je odmah poslije brisanja; podaci se ne mijenjaju | **čeka, nije pokrenuto** |
+| `20261227000100_leaderboard_one_pass` | tabela se računa u jednom prolazu, brža je odmah poslije brisanja; podaci se ne mijenjaju | 29.12.2026. |
 
 ## Ostale skripte (`supabase/`)
 

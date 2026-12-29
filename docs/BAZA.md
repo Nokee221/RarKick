@@ -102,11 +102,12 @@ VAR presude i izmjene u admin panelu nastaju redovno i ne upisuju se ovdje.
 
 | Kada | Šta |
 |---|---|
-| prije 2.1.2027. | adresa za poslove u pozadini na `https://dnevniderbi.com`, prije nego stara adresa počne preusmjeravati (naredba je na dnu `schedule.sql`) |
-| 31.12.2026. | priprema takmičenja, koraci ispod |
+| 31.12.2026. i 1.1.2027. | **prelazak na novu bazu DnevniDerbi, koraci u `PRELAZAK.md`** (uključuje takmičenje i novu adresu za poslove u pozadini) |
 | sredina ili kraj januara | otvaranje Puta do vrha za sve po `PUT-DO-VRHA.md`; 1 na 1 se otvara odvojeno |
 
-### Priprema takmičenja, 31.12.2026. (može i 1.1.)
+### Rezervni plan: takmičenje na staroj bazi
+
+Samo ako se od prelaska odustane. Tada i adresu za poslove u pozadini prebaciti na `https://dnevniderbi.com` (naredba je na dnu `schedule.sql`).
 
 Tih dana nema utakmica, pa niko ne igra dok ovo traje. Sve skripte su isprobane na lažnoj bazi (`src/db/competitionStart.test.ts`).
 

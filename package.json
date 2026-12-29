@@ -21,6 +21,7 @@
     "cron": "node --env-file=.env.local scripts/cron.mjs",
     "questions": "tsx --env-file=.env.local scripts/add-questions.mts",
     "kopija": "tsx --env-file=.env.local scripts/backup.mts",
+    "nova": "tsx --env-file=.env.local scripts/new-db.mts",
     "var": "node --conditions=react-server --env-file=.env.local --import tsx scripts/var-review.mts",
     "put": "tsx --env-file=.env.local scripts/rush-review.mts"
   },

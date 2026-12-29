@@ -39,7 +39,10 @@ Datumi su po našem vremenu. Upisi do 22.12.2026. su složeni naknadno, iz istor
 | Fajl | Šta radi | Stanje |
 |---|---|---|
 | `schedule.sql` | poslovi u pozadini: `dnevni-posao`, `podsjetnik` | 15.12.2026. (posao `nocna-pitanja` uklonjen 23.12.2026.) |
-| `takmicenje.sql` | takmičenje za nagradu od 2.1. do 31.1.2027.; igrači vide samo jednu tabelu „Januar" | **nije pokrenuta**, planirano u noći 1.1. na 2.1.2027, tek kad je objavljena verzija s jednom tabelom |
+| `provjera-prije-takmicenja.sql` | samo čita: pokazuje šta još nije gotovo prije takmičenja | može se pokrenuti kad god |
+| `brisanje-probnih.sql` | briše probne utakmice do 1.1.2027. (uključujući i taj dan) i probne igre iz oba nova moda; obrisano odloži u dio baze `kopija` | **nije pokrenuta**, prije 31.12. se sama zaustavi |
+| `vrati-probne.sql` | vraća sve što je obrisano | samo ako nešto pođe po zlu |
+| `takmicenje.sql` | takmičenje za nagradu od 2.1. do 31.1.2027.; igrači vide samo jednu tabelu „Januar" | **nije pokrenuta**; u spisak prvo upisati naziv Ademovog kluba, inače se zaustavi |
 
 Pokrenuta verzija `schedule.sql` s pravom adresom i ključem je van projekta, u `D:\fq-assets\deploy`. Sadrži tajni ključ, pa se ne dijeli i ne commita.
 
@@ -99,9 +102,19 @@ VAR presude i izmjene u admin panelu nastaju redovno i ne upisuju se ovdje.
 
 | Kada | Šta |
 |---|---|
-| od 31.12.2026. | skloniti u nacrte i preostalih 10 pitanja iz utakmica za 29. i 30.12. (`ceka` u tri kopije od 29.12.: `beskrajna`, `siroka`, `presiroka2`; neka se ponavljaju) |
 | prije 2.1.2027. | adresa za poslove u pozadini na `https://dnevniderbi.com`, prije nego stara adresa počne preusmjeravati (naredba je na dnu `schedule.sql`) |
-| noć 1.1. na 2.1.2027. | kopija baze, brisanje rezultata odigranih do 1.1. uključujući i taj dan, i iz oba nova moda (uz potvrdu). Prijedlog: iskorištena pitanja se **ne vraćaju**, da se u takmičenju ne ponove |
-| noć 1.1. na 2.1.2027, odmah poslije brisanja | `analyze;` u SQL Editoru, da baza odmah zna koliko je redova ostalo |
-| noć 1.1. na 2.1.2027, poslije brisanja | `takmicenje.sql` |
+| 31.12.2026. | priprema takmičenja, koraci ispod |
 | sredina ili kraj januara | otvaranje Puta do vrha za sve po `PUT-DO-VRHA.md`; 1 na 1 se otvara odvojeno |
+
+### Priprema takmičenja, 31.12.2026. (može i 1.1.)
+
+Tih dana nema utakmica, pa niko ne igra dok ovo traje. Sve skripte su isprobane na lažnoj bazi (`src/db/competitionStart.test.ts`).
+
+1. „Pregledaj VAR" za 30.12, jer se odgovori igrača brišu u koraku 4.
+2. `provjera-prije-takmicenja.sql`: pogledati koliko čega ima. Pod „još u toku" mora biti 0.
+3. `npm run kopija`: puna kopija baze na računar, u `D:\fq-assets\backups`. Na kraju mora pisati da je potpuna. Naloge (emailove) ne kopira, a ništa ih i ne briše.
+4. `brisanje-probnih.sql`: u zadnjoj koloni mora svuda biti 0. Nalozi, klubovi, pitanja, spiskovi i oznake iskorištenih pitanja ostaju, da se u januaru ništa ne ponovi. Ako nešto nije u redu: `vrati-probne.sql`.
+5. Skloniti u nacrte preostalih 10 pitanja iz utakmica za 29. i 30.12. (`ceka` u tri kopije od 29.12.: `beskrajna`, `siroka`, `presiroka2`; neka se ponavljaju).
+6. `takmicenje.sql`: u rezultatu provjeriti datume i ko se ne takmiči.
+7. `provjera-prije-takmicenja.sql` još jednom: sve „DA", osim utakmice za 2.1. Ona se izvlači 1.1. u 11:30, pa tada provjeriti zadnji put.
+8. Poslije takmičenja, kad kopija više ne treba: `drop schema kopija cascade;`

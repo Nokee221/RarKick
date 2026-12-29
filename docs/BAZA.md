@@ -91,6 +91,7 @@ select jobname, schedule, command, active from cron.job order by jobname;
 | 29.12.2026. | dodano 20 novih pitanja u kategoriju 10 „Poznate ličnosti“, svako s cijelim spiskom: 1.241 odgovor i 3.596 zapisa. Poslije upisa svako pitanje upoređeno sa spiskom, bez razlike. Ukupno 586 odobrenih (508 neiskorištenih), 463 nacrta, 664 arhivirana | `paket-licnosti.povrat-1798504972925.json`; tabela pitanja prije upisa: `pitanja-prije-licnosti-1798504954274.json` |
 | 29.12.2026. | dodano 20 novih pitanja u kategoriju 5 „Muzika“, svako s ograničenim spiskom: 2.852 odgovora i 3.840 zapisa. Poslije upisa svako pitanje upoređeno sa spiskom, bez razlike. Ukupno 606 odobrenih (528 neiskorištenih), 463 nacrta, 664 arhivirana | `paket-muzika.povrat-1798506344469.json`; tabela pitanja prije upisa: `pitanja-prije-muzike-1798506300254.json` |
 | 29.12.2026. | dodano 150 novih pitanja s ograničenim spiskom iz 22 kategorije (sve osim 5, 23 i 24): 9.856 odgovora i 19.822 zapisa. Sportski spiskovi upoređeni s Wikipedijom, ostali nisu provjereni izvana. Poslije upisa svako pitanje upoređeno sa spiskom, bez razlike. Ukupno 756 odobrenih (678 neiskorištenih), 463 nacrta, 664 arhivirana | `paket-1`–`paket-8` (`.povrat-17985189*`, `.povrat-17985190*`, `.povrat-17985191*`); tabela pitanja prije upisa: `pitanja-prije-150-1798518899281.json` |
+| 29.12.2026. | 280 odobrenih pitanja vraćeno u nacrte: preširoka su ili neodređena, pa previše odgovora ide na VAR. Odgovori nisu dirani. Još 9 takvih je u utakmicama za 29. i 30.12. i sklanjaju se poslije njih. Ukupno 476 odobrenih (407 neiskorištenih), 743 nacrta, 664 arhivirana | `presiroka2.kopija-1798555611389.json` (u njoj su id-jevi za povrat) |
 
 VAR presude i izmjene u admin panelu nastaju redovno i ne upisuju se ovdje.
 
@@ -98,7 +99,7 @@ VAR presude i izmjene u admin panelu nastaju redovno i ne upisuju se ovdje.
 
 | Kada | Šta |
 |---|---|
-| od 30.12.2026. | skloniti u nacrte i preostalih 5 pitanja iz utakmice za 29.12. (`ceka` u obje kopije od 29.12.) |
+| od 31.12.2026. | skloniti u nacrte i preostalih 10 pitanja iz utakmica za 29. i 30.12. (`ceka` u tri kopije od 29.12.: `beskrajna`, `siroka`, `presiroka2`; neka se ponavljaju) |
 | prije 2.1.2027. | adresa za poslove u pozadini na `https://dnevniderbi.com`, prije nego stara adresa počne preusmjeravati (naredba je na dnu `schedule.sql`) |
 | noć 1.1. na 2.1.2027. | kopija baze, brisanje rezultata odigranih do 1.1. uključujući i taj dan, i iz oba nova moda (uz potvrdu). Prijedlog: iskorištena pitanja se **ne vraćaju**, da se u takmičenju ne ponove |
 | noć 1.1. na 2.1.2027, odmah poslije brisanja | `analyze;` u SQL Editoru, da baza odmah zna koliko je redova ostalo |

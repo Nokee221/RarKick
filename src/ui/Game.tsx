@@ -114,7 +114,7 @@ export function Game({ demo }: { demo: boolean }) {
   const load = useCallback(() => api.today().then(apply, fail), [apply, fail]);
 
   useEffect(() => {
-    // /auth/callback sends the player back with ?prijava=greska when Google sign-in failed.
+    // The sign-in callback sends the player back with ?prijava=greska when Google sign-in failed.
     const params = new URLSearchParams(window.location.search);
     const failed = params.get("prijava") === "greska";
     const code = params.get("kod")?.toUpperCase();

@@ -11,7 +11,7 @@ Status: **zaključeno** · Datum: 2026-12-11 · Povezano: [GAME_DESIGN.md](GAME_
 | Frontend + API | Next.js (App Router) + React + TypeScript + Tailwind CSS |
 | Logika igre | Čist TypeScript u `src/domain/`, testiran s Vitestom |
 | Baza | Supabase Postgres |
-| Prijava | Supabase Auth, **samo Google** |
+| Prijava | Supabase Auth, **samo Google**. Google vraća igrača na `/auth/google/callback`, pa mu prikazuje našu adresu (`src/server/googleSignIn.ts`). Bez `GOOGLE_CLIENT_ID` i `GOOGLE_CLIENT_SECRET` prijava ide preko Supabasea |
 | Scheduler | Supabase pg_cron (+ pg_net) poziva `/api/cron/daily` |
 | Hosting | Vercel |
 | Planovi (odluka iz Faze 4) | Supabase Free i Vercel Hobby: igra je za sada bez zarade (bez reklama). Prelazak na Supabase Pro kad baza pređe ~400 MB ili saobraćaj ~4 GB mjesečno; na Vercel Pro ako igra ikad počne donositi zaradu (Hobby je samo za nekomercijalnu upotrebu). |

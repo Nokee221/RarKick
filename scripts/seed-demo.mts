@@ -8,8 +8,8 @@ import { createClient } from "@supabase/supabase-js";
 import { normalizeAnswer } from "../src/domain/normalize";
 import { DEMO_QUESTIONS } from "../src/server/demoQuestions";
 
-// This is the live database: demo data must never get into it.
-if (process.env.NEXT_PUBLIC_SUPABASE_URL?.includes("kdwxhnlexkpukkzilfgs")) throw new Error("Ovo je prava baza. Demo podaci se u nju ne upisuju.");
+// The live database and the one before it: demo data must never get into it.
+if (/ysfaghlcoklvxliqmvpx|kdwxhnlexkpukkzilfgs/.test(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "")) throw new Error("Ovo je prava baza. Demo podaci se u nju ne upisuju.");
 
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
   auth: { persistSession: false },

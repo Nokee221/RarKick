@@ -1,6 +1,6 @@
 # Baza: šta je pokrenuto i kada
 
-Evidencija svih promjena nad produkcijskom bazom. Projekat je **kdwxhnlexkpukkzilfgs**.
+Evidencija svih promjena nad produkcijskom bazom. Od 31.12.2026. projekat je **ysfaghlcoklvxliqmvpx** (DnevniDerbi). Stara baza, kdwxhnlexkpukkzilfgs, ostaje kakva jeste kao rezerva: u nju se više ništa ne upisuje.
 Projekat ŠANKO je druga baza i ne dira se.
 
 **Pravila**
@@ -97,6 +97,7 @@ select jobname, schedule, command, active from cron.job order by jobname;
 | 29.12.2026. | 280 odobrenih pitanja vraćeno u nacrte: preširoka su ili neodređena, pa previše odgovora ide na VAR. Odgovori nisu dirani. Još 9 takvih je u utakmicama za 29. i 30.12. i sklanjaju se poslije njih. Ukupno 476 odobrenih (407 neiskorištenih), 743 nacrta, 664 arhivirana | `presiroka2.kopija-1798555611389.json` (u njoj su id-jevi za povrat) |
 | 30.12.2026. | Dopunjeni spiskovi za 363 pitanja (neiskorištena odobrena i jedno odigrano): 1.087 novih odgovora i 3.297 drugih naziva za postojeće. Skinuta 2 pogrešna odgovora, vraćena 2, ispravljena jedna presuda VAR-a i pogrešno vezani nazivi kod olimpijskih sportova. Broj odobrenih pitanja je isti (476) | `dopuna-spiskova.kopija-1798640130342.json`, `koplje.kopija-1798640182675.json` (u njima su id-jevi za povrat) |
 | 31.12.2026. | Pregledan VAR za 30.12 (9 odgovora, svi ostaju netačni). Zadnjih 10 preširokih pitanja vraćeno u nacrte: 466 odobrenih, 753 nacrta, 664 arhivirana. Poslije toga puna kopija stare baze | `zadnjih10.kopija-1798679415532.json` |
+| 31.12.2026. | **Prelazak na novu bazu DnevniDerbi** po `PRELAZAK.md`: struktura, prenos 848.502 reda i 58 naloga (bez probnih rezultata), poređenje bez razlika. Takmičenje uključeno (2.1.–31.1.2027), igra na `dnevniderbi.com` prebačena, poslovi u pozadini zakazani u novoj, a ugašeni u staroj bazi | puna kopija `kopija-2026-12-31-01-10` |
 
 VAR presude i izmjene u admin panelu nastaju redovno i ne upisuju se ovdje.
 
@@ -104,7 +105,8 @@ VAR presude i izmjene u admin panelu nastaju redovno i ne upisuju se ovdje.
 
 | Kada | Šta |
 |---|---|
-| 31.12.2026. i 1.1.2027. | **prelazak na novu bazu DnevniDerbi, koraci u `PRELAZAK.md`** (uključuje takmičenje i novu adresu za poslove u pozadini) |
+| 31.12.2026. | ostatak prelaska: preusmjeriti staru adresu, isključiti Email prijavu (koraci 13 i 14 u `PRELAZAK.md`) |
+| 1.1.2027. poslije 11:30 | `provjera-prije-takmicenja.sql` u novoj bazi: sve „DA" |
 | sredina ili kraj januara | otvaranje Puta do vrha za sve po `PUT-DO-VRHA.md`; 1 na 1 se otvara odvojeno |
 
 ### Rezervni plan: takmičenje na staroj bazi

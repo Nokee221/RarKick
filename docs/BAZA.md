@@ -98,6 +98,7 @@ select jobname, schedule, command, active from cron.job order by jobname;
 | 30.12.2026. | Dopunjeni spiskovi za 363 pitanja (neiskorištena odobrena i jedno odigrano): 1.087 novih odgovora i 3.297 drugih naziva za postojeće. Skinuta 2 pogrešna odgovora, vraćena 2, ispravljena jedna presuda VAR-a i pogrešno vezani nazivi kod olimpijskih sportova. Broj odobrenih pitanja je isti (476) | `dopuna-spiskova.kopija-1798640130342.json`, `koplje.kopija-1798640182675.json` (u njima su id-jevi za povrat) |
 | 31.12.2026. | Pregledan VAR za 30.12 (9 odgovora, svi ostaju netačni). Zadnjih 10 preširokih pitanja vraćeno u nacrte: 466 odobrenih, 753 nacrta, 664 arhivirana. Poslije toga puna kopija stare baze | `zadnjih10.kopija-1798679415532.json` |
 | 31.12.2026. | **Prelazak na novu bazu DnevniDerbi** po `PRELAZAK.md`: struktura, prenos 848.502 reda i 58 naloga (bez probnih rezultata), poređenje bez razlika. Takmičenje uključeno (2.1.–31.1.2027), igra na `dnevniderbi.com` prebačena, poslovi u pozadini zakazani u novoj, a ugašeni u staroj bazi | puna kopija `kopija-2026-12-31-01-10` |
+| 31.12.2026. | Nova baza: pregledano svih 128 odigranih pitanja, dopunjeno 12 spiskova (272 nova odgovora), priznato 12 ranije odbijenih odgovora, spojen jedan dupli odgovor i ispravljena 2 naziva. Jedno pitanje vraćeno iz nacrta. Stanje: 467 odobrenih, 752 nacrta, 664 arhivirana | `odigrana.kopija-1798683143329.json`, `racunar.kopija-1798683146460.json` |
 
 VAR presude i izmjene u admin panelu nastaju redovno i ne upisuju se ovdje.
 

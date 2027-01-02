@@ -132,6 +132,17 @@ export class MemoryRepo implements GameRepo {
     return true;
   }
 
+  async readDayForCheck(date: string, locale: string) {
+    const day = this.days.get(`${date}:${locale}`);
+    if (!day) return null;
+    return { day, answers: day.prepared ? await Promise.all(day.questionIds.map((id) => this.getSnapshotAnswers(date, locale, id))) : [] };
+  }
+
+  async addToSnapshot(date: string, locale: string, rows: SnapshotRow[]) {
+    const list = this.snapshots.get(`${date}:${locale}`)!;
+    for (const r of rows) if (!list.some((s) => s.answerId === r.answerId)) list.push(r);
+  }
+
   async getDayQuestion(date: string, locale: string, position: number): Promise<DayQuestion> {
     const id = this.days.get(`${date}:${locale}`)!.questionIds[position];
     const q = this.questions.get(id)!;

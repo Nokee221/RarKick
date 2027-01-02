@@ -136,6 +136,8 @@ pg_cron svakih 10 min šalje `POST /api/cron/daily` s tajnim ključem. Job je **
 
 **Izvedba (Faza 4):** `POST /api/cron/daily` (`src/server/daily.ts`) radi redom: zatvara napuštene utakmice, otprilike jednom na sat pokreće AI presude (ako postoji `ANTHROPIC_API_KEY`), zatvara prošle dane funkcijom `aggregate_day` (migracija `20261214000900`), pa priprema danas. Svaki korak se smije ponoviti, a greška u jednom ne zaustavlja ostale. `aggregate_day` dodaje +1 u `answer_stats` po prepoznatom odgovoru i +1 u `question_totals` po datom odgovoru (netačni uključeni, timeouti ne); dan se agregira samo jednom i tek kad nema otvorenih utakmica, a nakon toga nema ispravki. Raspored je u `supabase/schedule.sql` (pg_cron + pg_net, adresa i tajni ključ u Vaultu): dnevni posao svakih 10 min, podsjetnik u 17:00 UTC. Pokreće se jednom nakon objave na Vercelu. Lokalno: `npm run cron -- daily | verdicts | remind`.
 
+**Provjera utakmice (2.1.2027):** isti posao svakih 10 min provjerava današnju i već izvučenu sutrašnju utakmicu (`src/server/dayCheck.ts`), prije AI presuda: ima li 8 pitanja, ima li svako svoj spisak u `daily_tier_snapshot` i priznaje li igra svaki odgovor s tog spiska. Ako na spisku nema ni pola aktivnih odgovora, sama ga dopuni. Nalaz ide adminu kao obavještenje na telefon, jednom po nalazu (`app_config.day_check`), a stoji i u odgovoru posla (`check`). Dopuna važi za igrače za najviše 2 min (keš spiska). Odgovore koji su u međuvremenu ocijenjeni kao pogrešni ispravlja VAR u narednom prolazu.
+
 Admin ekran upozorava kad su ručni setovi pripremljeni za manje od 3 dana unaprijed.
 
 **Admin ekrani (`/admin`, Faza 4):**

@@ -58,6 +58,25 @@ export async function sendTest(userId: string, endpoint: string): Promise<{ sent
   return { sent: result === "sent", gone: result === "gone" };
 }
 
+/**
+ * A warning to the admins' phones that something in the game needs a look.
+ * Returns how many phones got it: 0 also when no admin has notifications on.
+ */
+export async function sendToAdmins(body: string): Promise<number> {
+  const db = supabaseAdmin();
+  const subs = await all<PushSubscriptionRow>((a, b) => db.from("push_subscriptions").select("endpoint, user_id, p256dh, auth").order("endpoint").range(a, b));
+  const admins = new Set<string>();
+  for (let page = 1; ; page++) {
+    const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) throw new Error(error.message);
+    for (const u of data.users) if (u.app_metadata?.role === "admin") admins.add(u.id);
+    if (data.users.length < 1000) break;
+  }
+  const message = { title: "Provjera utakmice ⚠️", body, url: "/admin" };
+  const results = await Promise.all(subs.filter((s) => admins.has(s.user_id)).map((s) => send(s, message, 24 * 3600)));
+  return results.filter((r) => r === "sent").length;
+}
+
 /** Sends today's reminder to everyone subscribed who has not started today's match. */
 export async function sendReminders(now = new Date()) {
   const db = supabaseAdmin();

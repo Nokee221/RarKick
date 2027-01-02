@@ -158,6 +158,10 @@ export interface GameRepo {
     questionIds: string[];
     snapshot: SnapshotRow[];
   }): Promise<boolean>;
+  /** The day and the answer list of each of its questions as they are in the database now, never from the cache. */
+  readDayForCheck(date: string, locale: string): Promise<{ day: DayInfo; answers: SnapshotAnswer[][] } | null>;
+  /** Adds answers to a prepared day; those already on its list stay as they are. */
+  addToSnapshot(date: string, locale: string, rows: SnapshotRow[]): Promise<void>;
   getDayQuestion(date: string, locale: string, position: number): Promise<DayQuestion>;
   getSnapshotAnswers(date: string, locale: string, questionId: string): Promise<SnapshotAnswer[]>;
   /** One question outside any daily set (Put do vrha). */

@@ -9,7 +9,7 @@ import { parseDuel } from "@/domain/duel";
 import { parseRush } from "@/domain/rush";
 import { resolveTier } from "@/domain/tiers";
 import { pageOf, rankWithout } from "./repo";
-import type { AnswerRow, Club, DayInfo, GameRepo, LeaderboardPage, LeaderboardRow, MatchRow, SnapshotAnswer, TierInputRow } from "./repo";
+import type { AnswerRow, Club, DayInfo, GameRepo, LeaderboardPage, LeaderboardRow, MatchRow, SnapshotAnswer, SnapshotRow, TierInputRow } from "./repo";
 
 function check<T>(result: { data: T; error: { message: string } | null }): T {
   if (result.error) throw new Error(result.error.message);
@@ -299,6 +299,22 @@ export class SupabaseRepo implements GameRepo {
         })),
       }),
     ) as boolean;
+  }
+
+  async readDayForCheck(date: string, locale: string) {
+    const day = await this.readDay(date, locale);
+    if (!day) return null;
+    return { day, answers: day.prepared ? await Promise.all(day.questionIds.map((id) => this.readSnapshotAnswers(date, locale, id))) : [] };
+  }
+
+  async addToSnapshot(date: string, locale: string, rows: SnapshotRow[]) {
+    for (let i = 0; i < rows.length; i += 500)
+      check(
+        await this.db.from("daily_tier_snapshot").upsert(
+          rows.slice(i, i + 500).map((r) => ({ date, locale, answer_id: r.answerId, question_id: r.questionId, tier: r.tier, source: r.source })),
+          { onConflict: "date,locale,answer_id", ignoreDuplicates: true },
+        ),
+      );
   }
 
   async getDayQuestion(date: string, locale: string, position: number) {

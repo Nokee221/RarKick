@@ -270,6 +270,25 @@ describe("game functions", () => {
     expect(used.rows[0].last_used_on).toBe(DAY);
   });
 
+  it("a missing answer goes back on a drawn day's list, and the others keep their tier", async () => {
+    // The statement SupabaseRepo.addToSnapshot sends.
+    const list = () => db.query<{ answer_id: string; tier: number }>(`select answer_id, tier from public.daily_tier_snapshot where date = '${DAY}' order by answer_id`);
+    const before = (await list()).rows;
+    await db.exec("begin");
+    try {
+      await db.query(`delete from public.daily_tier_snapshot where date = '${DAY}' and answer_id = $1`, [before[0].answer_id]);
+      await db.query(
+        `insert into public.daily_tier_snapshot (date, locale, answer_id, question_id, tier, source)
+         select '${DAY}', 'bs', id, question_id, case when id = $1 then $2::smallint else 4 end, 'editorial' from public.answers where id = any ($3::uuid[])
+         on conflict (date, locale, answer_id) do nothing`,
+        [before[0].answer_id, before[0].tier, before.map((r) => r.answer_id)],
+      );
+      expect((await list()).rows).toEqual(before);
+    } finally {
+      await db.exec("rollback");
+    }
+  });
+
   it("apply_answers stores an answer only for the current position", async () => {
     const { rows } = await db.query<{ id: string }>(
       `insert into public.matches (user_id, date) values ('${U3}', '${DAY}') returning id`,
